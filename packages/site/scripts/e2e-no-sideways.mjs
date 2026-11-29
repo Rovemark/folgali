@@ -85,14 +85,18 @@ const MEASURE = `(async () => {
   const W = document.documentElement.clientWidth, sw = document.documentElement.scrollWidth
   const nav = performance.getEntriesByType('navigation')[0]
   const status = nav && nav.responseStatus ? nav.responseStatus : 0
-  if (sw - W <= 1) return JSON.stringify({ W, sw, status, culprits: [] })
   const clipped = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { if (p.tagName === 'DETAILS' && !p.open) return true; if (/(hidden|auto|scroll|clip)/.test(getComputedStyle(p).overflowX)) { const b = p.getBoundingClientRect(); if (b.right <= W + 1 && b.left >= -1) return true } } return false }
+  // a fixed bar never makes the page scroll: what passes its edge simply disappears (the last tab of the bottom bar in German)
+  const fixedBars = [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().width > 0)
+  const offBar = fixedBars.flatMap((bar) => [...bar.querySelectorAll('*')]).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1 && (b.right > W + 1 || b.left < -1) && !clipped(e) })
+    .slice(0, 3).map((e) => e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0] + ' ' + JSON.stringify((e.innerText || '').slice(0, 30)))
+  if (sw - W <= 1) return JSON.stringify({ W, sw, status, culprits: [], offBar })
   const bad = [...document.querySelectorAll('body *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > W + 1 || b.left < -1) && getComputedStyle(e).position !== 'fixed' && !clipped(e) })
   const set = new Set(bad)
   const name = (e) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '')
   const trail = (e) => { const a = []; for (let p = e, i = 0; p && p !== document.body && i < 4; p = p.parentElement, i++) a.unshift(name(p)); return a.join(' > ') }
   const culprits = bad.filter((e) => ![...e.children].some((c) => set.has(c))).slice(0, 4).map((e) => { const b = e.getBoundingClientRect(); return trail(e) + ' [' + Math.round(b.left) + '..' + Math.round(b.right) + '] ' + JSON.stringify((e.innerText || e.getAttribute('src') || '').slice(0, 40).replace(/\\n/g, ' ')) })
-  return JSON.stringify({ W, sw, status, culprits })
+  return JSON.stringify({ W, sw, status, culprits, offBar })
 })()`
 
 const require = createRequire(import.meta.url)
@@ -130,6 +134,7 @@ async function measureAll(label, base, urls, cookies) {
       done++
       const wanted404 = EXPECTED_404.has(u.route)
       if (m.status >= 500 || (m.status === 404 && !wanted404)) failures.push(`${label} ${w}px ${u.url}: HTTP ${m.status}`)
+      if (m.offBar.length) failures.push(`${label} ${w}px ${u.url}: a fixed bar has pieces off the screen: ${m.offBar.join(', ')}`)
       if (m.sw - m.W > 1) failures.push(`${label} ${w}px ${u.url}: ${m.sw - m.W}px of sideways scroll (page ${m.sw}px on a ${m.W}px screen)\n      ${m.culprits.join('\n      ')}`)
     }
     try { await pilot.close() } catch { /* closed */ }
@@ -349,6 +354,7 @@ try {
   failures.push(...await measureAll('real mode, signed out', SITE, realUrls))
   if (KEEP) {
     // to look at the failures by hand: the seeded relay and the site stay up until this process is stopped
+    if (failures.length) console.error(`\n✗ ${failures.length} page(s) scroll sideways or failed:\n- ${failures.join('\n- ')}`)
     console.log(`▶ kept up: site ${SITE}, relay ${RELAY}; samples ${JSON.stringify(REAL_SAMPLES)}`)
     await new Promise(() => {})
   }

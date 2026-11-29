@@ -63,7 +63,7 @@
 .com-head-name h1 { font-size: clamp(28px, 6vw, 38px); overflow-wrap: anywhere; }
 .com-head-name .overline a { display: inline-block; padding: 8px 0; }
 .com-head-rest { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
-.com-head-desc { font-size: 17px; color: var(--tinta-2); text-wrap: pretty; max-width: 62ch; }
+.com-head-desc { font-size: 17px; color: var(--tinta-2); text-wrap: pretty; max-width: 62ch; overflow-wrap: anywhere; }
 .com-head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
 .com-tabs { padding: 6px 14px 12px; margin: 0; }
 @media (max-width: 520px) {

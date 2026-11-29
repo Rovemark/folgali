@@ -191,6 +191,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .tab[aria-current='page'] { color: var(--acao); font-weight: 800; }
 .tab[aria-current='page']::before { content: ''; position: absolute; top: -5px; width: 24px; height: 2px; background: var(--acao); }
 .tab svg { width: 22px; height: 22px; }
+/* 320 px: a long label (Benachrichtigungen) left no room for the fifth tab, and the bar is fixed, so it never scrolled: the Profile
+   tab just disappeared. Without the side paddings the five labels fit; a wider label keeps its own width (1fr = at least its word) */
+@media (max-width: 359px) { .tabs { padding-inline: 0; } .tab { padding-inline: 0; } }
+/* German compounds still do not fit at 320 px (Startseite, Communities, Benachrichtigungen): there the labels hyphenate */
+:lang(de) .tab > span:not(.badge-num, .portrait) { hyphens: auto; line-height: 1.15; }
 .badge-num {
   position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--raio-peq);
   background: var(--selo-num-fundo); color: var(--acao-tinta); font-family: var(--f-mono); font-size: 12px; font-weight: 700; display: grid; place-items: center;
