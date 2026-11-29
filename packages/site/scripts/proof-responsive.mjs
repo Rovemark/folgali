@@ -36,7 +36,7 @@ const MEASURE = `(() => {
   if (cab) {
     const pecas = [...cab.querySelectorAll('.pf-avatar, .pf-title, .spec-name > *:not(h1), .post-handle, .spec-intro, .pf-num, .pf-actions > *, .pf-relationship-row > *, .pf-join > *')]
       .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 })
-    const caixa = (e) => e.getBoundingClientRect()
+    const box = (e) => e.getBoundingClientRect()
     for (let i = 0; i < pecas.length; i++) for (let j = i + 1; j < pecas.length; j++) {
       const a = pecas[i], b = pecas[j]
       if (a.contains(b) || b.contains(a)) continue
@@ -49,7 +49,7 @@ const MEASURE = `(() => {
     if (t && t.scrollWidth > t.clientWidth + 1 && getComputedStyle(t).textOverflow !== 'ellipsis') sobre.push('pf-titulo cortado sem reticências')
     for (const n of cab.querySelectorAll('.pf-num')) if (n.getClientRects().length > 1) sobre.push('contador quebrado: ' + n.textContent.trim())
   }
-  return JSON.stringify({ largo, culpados, sobre })
+  return JSON.stringify({ overflow: largo, culprits: culpados, sobre })
 })()`
 
 async function main() {

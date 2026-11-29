@@ -55,6 +55,7 @@ npm run mutation      # guarda de base, guarda de defeito letal e Stryker (repor
 npm run visual-proof # fotos em docs/fotos, fora do git (precisa do Logica Pilot, LOGICA_PILOT, e do site rodando em :3911)
 node scripts/proof-folgali.mjs --base http://127.0.0.1:3941 --completa   # as telas da folgali em 390, 768 e 1440 px, fora do git
 node scripts/proof-social.mjs --area <perfil|comunidades|paginas|aprovar|integracao> --base http://127.0.0.1:3921   # fotos da rede social em docs/fotos-social
+npx next build && node scripts/e2e-no-sideways.mjs   # todas as rotas em 320 px (pt, ar, de), demonstração e modo real, com e sem login: reprova se a página rolar para o lado
 ```
 
 Números da última rodada (05/11/2026, rede social e fórum): 1148 testes passam (5 pulados: a paridade do filtro de texto com o protocolo 0.3, que roda sozinha quando `packages/protocol` tiver a 0.3), mutation de mutação **98,40 %** (2092 mortos, 33 sobreviventes, 1 sem cobertura), 46 de 46 defeitos letais plantados à mão acusados pelas guardas, gate de design com 0 reprovações em 16 rotas.

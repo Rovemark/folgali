@@ -23,7 +23,7 @@
 .vocab-chip[data-cor='cinza'] { --voc-h: 268; --voc-c: 0.012; }
 
 /* filters by brand: the chip inside a 44 px link, with the selected one highlighted by a ring (and not only by color) */
-.vocab-filters { display: grid; gap: 4px; }
+.vocab-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .vocab-filter { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border-radius: var(--raio-peq); flex: none; }
 .vocab-filter:hover { text-decoration: none; }
 .vocab-filter:hover .vocab-chip { filter: brightness(0.96); }

@@ -143,8 +143,10 @@ describe.skipIf(!existsSync(protocolPath))('messages in the browser, end to end 
 
     // Bia answers, with the protocol, to Ana's published key
     const reply = 'Combinado! Até já.'
-    const r = P.encryptMessage({ texto: reply, conversa: c.id, de: BIA, para: ANA, criadoEm: now(), networkPrivateKey: bia.net.chavePrivada, chavePrivadaDeCifra: bia.cipher.chavePrivada, otherCipherPublicKey: stored.publicKey })
-    relay.messages.unshift({ objeto: P.createObject({ v: '0.4', tipo: 'mensagem', autor: BIA, criadoEm: now(), previo: null, corpo: r.corpo, chavePrivada: bia.net.chavePrivada }) })
+    // one clock read for the letter and for the object: the signed letter carries the object's `criadoEm`, and two reads may straddle a second
+    const sentAt = now()
+    const r = P.encryptMessage({ texto: reply, conversa: c.id, de: BIA, para: ANA, criadoEm: sentAt, networkPrivateKey: bia.net.chavePrivada, chavePrivadaDeCifra: bia.cipher.chavePrivada, otherCipherPublicKey: stored.publicKey })
+    relay.messages.unshift({ objeto: P.createObject({ v: '0.4', tipo: 'mensagem', autor: BIA, criadoEm: sentAt, previo: null, corpo: r.corpo, chavePrivada: bia.net.chavePrivada }) })
     // and a forgery: Bia's cipher text moved under a new object signed by someone else
     const eve = P.generateKeyPair()
     relay.messages.unshift({ objeto: P.createObject({ v: '0.4', tipo: 'mensagem', autor: BIA, criadoEm: now(), previo: null, corpo: r.corpo, chavePrivada: eve.chavePrivada }) })
@@ -173,8 +175,9 @@ describe.skipIf(!existsSync(protocolPath))('messages in the browser, end to end 
     const stored = (await M.localCipherKey(ANA))!
     const c = await M.getConversation(ANA, relay.conversation.id as string)
     const text = 'mensagem que vai ser denunciada'
-    const r = P.encryptMessage({ texto: text, conversa: c.id, de: BIA, para: ANA, criadoEm: now(), networkPrivateKey: bia.net.chavePrivada, chavePrivadaDeCifra: bia.cipher.chavePrivada, otherCipherPublicKey: stored.publicKey })
-    const msg = P.createObject({ v: '0.4', tipo: 'mensagem', autor: BIA, criadoEm: now(), previo: null, corpo: r.corpo, chavePrivada: bia.net.chavePrivada })
+    const reportedAt = now() // one read: with two, a second ticking in between gave `nao_denunciavel` on a slow runner
+    const r = P.encryptMessage({ texto: text, conversa: c.id, de: BIA, para: ANA, criadoEm: reportedAt, networkPrivateKey: bia.net.chavePrivada, chavePrivadaDeCifra: bia.cipher.chavePrivada, otherCipherPublicKey: stored.publicKey })
+    const msg = P.createObject({ v: '0.4', tipo: 'mensagem', autor: BIA, criadoEm: reportedAt, previo: null, corpo: r.corpo, chavePrivada: bia.net.chavePrivada })
     relay.messages.unshift({ objeto: msg })
     const [item] = (await M.readMessages(ANA, c, issuers)).items
     expect(() => M.reportMessage({ ...item, mine: true }, 'spam')).toThrow()

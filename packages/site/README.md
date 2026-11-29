@@ -60,6 +60,7 @@ npm run mutation      # base guard, lethal-defect guard and Stryker (reports/mut
 npm run visual-proof # photos in docs/fotos, outside git (needs Logica Pilot, LOGICA_PILOT, and the site running on :3911)
 node scripts/proof-folgali.mjs --base http://127.0.0.1:3941 --completa   # the folgali screens at 390, 768 and 1440 px, outside git
 node scripts/proof-social.mjs --area <perfil|comunidades|paginas|aprovar|integracao> --base http://127.0.0.1:3921   # photos of the social network in docs/fotos-social
+npx next build && node scripts/e2e-no-sideways.mjs   # every route at 320 px (pt, ar, de), demo and real mode, signed in and out: fails on sideways scroll
 ```
 
 Numbers from the last round (2026-11-05, social network and forum): 1148 tests pass (5 skipped: the parity of the text filter with protocol 0.3, which runs by itself once `packages/protocol` has 0.3), mutation testing **98.40%** (2092 killed, 33 survivors, 1 without coverage), 46 of 46 lethal defects planted by hand caught by the guards, design gate with 0 failures in 16 routes.

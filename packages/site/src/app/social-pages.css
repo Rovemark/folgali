@@ -50,14 +50,14 @@ mark { background: color-mix(in oklch, var(--fio) 30%, transparent); color: inhe
 
 /* ---------- the page cover ---------- */
 .pg-cover {
-  position: relative; display: grid; gap: 14px; padding: 26px 20px 20px; margin: 6px 0 14px; border-radius: var(--raio) var(--raio) var(--raio) var(--raio-peq); 
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 26px 20px 20px; margin: 6px 0 14px; border-radius: var(--raio) var(--raio) var(--raio) var(--raio-peq); 
   background: color-mix(in oklch, var(--e-claro) 75%, var(--tecido));
 }
 .pg-cover::before { content: ''; position: absolute; top: 14px; inset-inline-end: 18px; width: 16px; height: 16px; border-radius: 50%; background: var(--fundo); box-shadow: inset 0 0 0 2.5px var(--e-ponto); }
 .pg-cover-top { display: flex; align-items: center; gap: 16px; padding-inline-end: 26px; }
 .pg-cover-name { display: grid; gap: 6px; min-width: 0; }
 .pg-cover-name h1 { font-size: clamp(28px, 7vw, 40px); overflow-wrap: anywhere; }
-.pg-desc { font-size: 18px; line-height: 1.5; text-wrap: pretty; max-width: 60ch; }
+.pg-desc { font-size: 18px; line-height: 1.5; text-wrap: pretty; max-width: 60ch; overflow-wrap: anywhere; }
 .pg-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 18px; margin: 0; padding-top: 14px; border-top: 1px solid color-mix(in oklch, var(--e-ponto) 45%, transparent); }
 .pg-meta > div { display: grid; gap: 4px; align-content: start; }
 .pg-meta dt { font-family: var(--f-mono); font-size: 14px; font-weight: 700; color: var(--tinta-2); }
@@ -76,7 +76,7 @@ mark { background: color-mix(in oklch, var(--fio) 30%, transparent); color: inhe
 .reasons { border: 0; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
 
 /* ---------- the update: notebook sheet with a stitched margin ---------- */
-.upd { position: relative; display: grid; gap: 10px; padding-block: 16px 12px; padding-inline: 20px 16px; background: var(--tecido); border-radius: var(--raio-peq) var(--raio) var(--raio) var(--raio-peq);  border-inline-start: 1px solid var(--e-ponto); min-width: 0; }
+.upd { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block: 16px 12px; padding-inline: 20px 16px; background: var(--tecido); border-radius: var(--raio-peq) var(--raio) var(--raio) var(--raio-peq);  border-inline-start: 1px solid var(--e-ponto); min-width: 0; }
 .upd-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .upd-head .post-menu { margin-block: -6px -6px; margin-inline: auto -8px; }
 .upd-page { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; min-width: 0; border-radius: var(--raio); }
@@ -89,6 +89,7 @@ mark { background: color-mix(in oklch, var(--fio) 30%, transparent); color: inhe
 .upd .labels { margin-top: 0; }
 .upd .labels .label-tag:hover { text-decoration: none; background: var(--tecido-2); }
 .upd-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.upd-foot > * { min-width: 0; overflow-wrap: anywhere; }
 .upd-author { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--tinta-2); border-radius: var(--raio); padding-inline-end: 8px; }
 .upd-author:hover { color: var(--tinta); }
 .upd .actions { margin-block: 0 0; margin-inline: 0 -10px; }
@@ -120,12 +121,12 @@ mark { background: color-mix(in oklch, var(--fio) 30%, transparent); color: inhe
 .topic-mini:has(.topic-mini-num) { grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--linha); }
 .results .topic-mini { background: var(--tecido); padding: 14px 16px; border-radius: var(--raio); border: 1px solid var(--linha); }
 .topic-mini-num { font-family: var(--f-display); font-weight: 800; font-size: 44px; line-height: 0.9; min-width: 34px; text-align: center; color: transparent; -webkit-text-stroke: 2px var(--fio-forte); }
-.topic-mini-body { min-width: 0; display: grid; gap: 4px; }
+.topic-mini-body { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .topic-mini-body h3 { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
 .topic-mini-body h3 a { display: inline-block; padding: 2px 0; }
 .topic-mini-excerpt { color: var(--tinta-2); font-size: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .topic-mini-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 4px; font-size: 14px; color: var(--tinta-3); }
-.topic-mini-where { font-weight: 800; color: var(--acao); padding: 12px 0; margin: -12px 0; }
+.topic-mini-where { min-width: 0; overflow-wrap: anywhere; font-weight: 800; color: var(--acao); padding: 12px 0; margin: -12px 0; }
 .topic-mini-author { display: inline-flex; align-items: center; gap: 10px; margin-inline-start: 4px; }
 
 /* ---------- busca ---------- */
@@ -140,11 +141,11 @@ mark { background: color-mix(in oklch, var(--fio) 30%, transparent); color: inhe
 .search-tips { display: grid; gap: 8px; padding-inline-start: 20px; list-style: disc; color: var(--tinta-2); }
 
 /* ---------- descobrir: a vitrine ---------- */
-.showcase { display: grid; gap: 40px; }
+.showcase { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
 .showcase h2 { font-size: 26px; display: flex; align-items: center; gap: 8px; }
 .showcase section { display: grid; gap: 12px; align-content: start; }
 .showcase-tags .tag-cloud { margin-top: 4px; }
-.topic-roll { display: grid; }
+.topic-roll { display: grid; grid-template-columns: minmax(0, 1fr); }
 .topic-roll li:last-child .topic-mini { border-bottom: 0; }
 .showcase-shelf { overflow: hidden; }
 .shelf { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 16px 16px; margin: 0 -16px; scrollbar-width: thin; }

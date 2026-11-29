@@ -2,10 +2,12 @@
    Only palette names and semantic tokens; no color code here (test/folgali-design.test.ts).*/
 
 /* ---------- feed ---------- */
-.feed { display: grid; gap: 14px; }
+/* one flexible track that never grows past the column: a long word, a horizontal list or a wide photo inside a card scrolls or
+   wraps in its own box instead of widening the page on the phone */
+.feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .feed-sep { font-family: var(--f-display); font-weight: 900; font-size: 22px; color: var(--titulo); margin: 12px 4px 0; }
 .feed-note { font-size: 14px; color: var(--tinta-3); text-align: center; padding: 8px 12px 0; text-wrap: pretty; }
-.moments-band { padding: 12px 14px 14px; display: grid; gap: 8px; }
+.moments-band { padding: 12px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .moments-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; scrollbar-width: none; }
 .moments-list li { scroll-snap-align: start; }
 .moment-card { position: relative; display: block; aspect-ratio: 3 / 4.2; border-radius: 14px; overflow: hidden; isolation: isolate; }
@@ -179,15 +181,15 @@
 }
 
 /* evento aberto */
-.ev-open { display: grid; gap: 16px; }
+.ev-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ev-cover { overflow: hidden; }
 .ev-cover-photo .photo { aspect-ratio: 16 / 7; max-height: 380px; }
-.ev-cover-info { display: grid; gap: 12px; padding: 14px 16px 8px; align-items: center; }
+.ev-cover-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px 8px; align-items: center; }
 .ev-date { justify-self: start; padding: 6px 14px; border-radius: 12px; background: var(--manga); color: var(--grafite); font-family: var(--f-display); font-weight: 900; font-size: 18px; }
 .ev-cover-text h1 { color: var(--titulo); font-size: clamp(30px, 4.4vw, 44px); }
 .ev-tabs { margin: 0 12px; }
-.ev-columns, .pf-columns { display: grid; gap: 16px; align-items: start; }
-.ev-col { display: grid; gap: 16px; }
+.ev-columns, .pf-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.ev-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ev-desc { font-size: 17px; }
 .ev-conversation { display: grid; gap: 0; }
 .ev-conversation li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linha); }
@@ -196,6 +198,7 @@
 .ev-who-item { display: grid; justify-items: center; gap: 6px; padding: 8px 4px; border-radius: 14px; font-weight: 800; font-family: var(--f-display); text-align: center; }
 .ev-who-item:hover { background: var(--tecido-2); text-decoration: none; }
 .ev-org { display: flex; align-items: center; gap: 14px; padding: 14px 16px; font-size: 18px; font-weight: 700; color: var(--tinta); }
+.ev-org > span:not(.portrait) { min-width: 0; overflow-wrap: anywhere; }
 .ev-org:hover { text-decoration: none; background: var(--tecido-2); }
 @media (min-width: 760px) {
   .ev-cover-info { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -357,6 +360,8 @@
 .pub-already span { display: none; }
 .pub-already a { display: inline-flex; align-items: center; min-height: 44px; color: var(--acao); font-weight: 800; font-size: 18px; }
 @media (min-width: 760px) { .pub-already span { display: inline; } .pub-join { display: inline-flex; } }
+/* 320 px: logo, menu, theme and a long "sign in" (Anmelden, Se connecter) only fit side by side with tighter edges */
+@media (max-width: 359px) { .pub-top-inside { padding-inline: 12px; gap: 4px; } .pub-already a { font-size: 16px; } }
 @media (min-width: 1000px) { .pub-nav { display: flex; } .pub-top .brand-logo { height: 48px; } }
 .pub-middle { max-width: 1320px; margin-inline: auto; padding: 20px 16px 48px; display: grid; gap: 36px; }
 .pub-hero { display: grid; gap: 22px; align-items: center; }

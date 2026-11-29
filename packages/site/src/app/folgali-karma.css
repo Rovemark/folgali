@@ -54,8 +54,17 @@
 .km-tab-n { font-variant-numeric: tabular-nums; opacity: .8; }
 
 /* ---------- feed orders and ranking filters ---------- */
-.km-order { display: grid; gap: 8px; margin-bottom: 12px; }
-.km-order-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.km-order { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; }
+.km-order-tabs, .km-ordem-janelas { display: flex; flex-wrap: wrap; gap: 6px; }
+/* phone: one row that scrolls inside itself (ScrollingChips brings the chosen chip into view). `contain: inline-size` keeps the
+   row's own width out of the page's sums: however many chips, it can never stretch the column or the page sideways. */
+@media (max-width: 699px) {
+  .km-order-tabs, .km-ordem-janelas {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; contain: inline-size;
+    padding: 3px; margin: -3px;
+  }
+  .km-order-tabs::-webkit-scrollbar, .km-ordem-janelas::-webkit-scrollbar { display: none; }
+}
 .km-chip { flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 15px; text-decoration: none; color: var(--tinta-2); background: var(--superficie); border: 1px solid var(--linha); }
 .km-chip:hover { border-color: var(--acao); color: var(--acao); }
 .km-chip[aria-current='page'] { background: var(--acao-fundo); color: var(--acao); border-color: var(--acao); }

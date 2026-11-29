@@ -6,6 +6,8 @@
 .evr-title > div { display: grid; gap: 6px; min-width: 0; flex: 1 1 320px; }
 .evr-title p { max-width: 60ch; text-wrap: pretty; }
 .evr-create { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+/* a long label ("Melde dich an, um ein Event zu erstellen") wraps on the phone instead of passing the edge */
+@media (max-width: 479px) { .evr-create { flex: 0 1 auto; max-width: 100%; text-align: center; } }
 .evr-create svg { width: 20px; height: 20px; }
 .evr-card .ev-body { gap: 6px; }
 .evr-card .ev-body h2 { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -32,8 +34,8 @@
 .evr-refusal { margin: 0; }
 .evr-invite { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--tinta-2); }
 .evr-state { margin: 0 16px 14px; }
-.evr-facts dl { display: grid; gap: 14px; margin: 0; }
-.evr-facts dl > div { display: grid; gap: 4px; }
+.evr-facts dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; }
+.evr-facts dl > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .evr-facts dt { display: flex; align-items: center; gap: 8px; font-weight: 800; font-family: var(--f-display); color: var(--titulo); }
 .evr-facts dt svg { width: 22px; height: 22px; color: var(--tinta-3); }
 .evr-facts dd { margin: 0; display: grid; gap: 4px; font-size: 17px; overflow-wrap: anywhere; }
@@ -46,7 +48,7 @@
 .evr-confirm { display: grid; gap: 10px; padding: 12px 14px; border-radius: var(--raio); background: var(--perigo-fundo); color: var(--tinta); }
 
 /* ── form ── */
-.evr-page-form { display: grid; gap: 12px; width: 100%; max-width: 760px; }
+.evr-page-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 760px; }
 .evr-back { font-weight: 700; }
 .evr-form-title { color: var(--titulo); font-size: clamp(28px, 4vw, 38px); font-weight: 900; letter-spacing: -0.02em; }
 .evr-form-notice { display: grid; gap: 12px; }

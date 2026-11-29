@@ -97,11 +97,15 @@ body {
   font-family: var(--f-corpo);
   font-size: 16px;
   line-height: 1.6;
+  /* a word or a link longer than its line breaks instead of passing the screen edge (only when it alone does not fit) */
+  overflow-wrap: break-word;
   font-feature-settings: 'ss01', 'cv11';
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
 }
-h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; margin: 0; text-wrap: balance; }
+/* a single word longer than the line (Datenschutzeinstellungen on a 320 px phone) breaks instead of passing the screen edge */
+h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; margin: 0; text-wrap: balance; overflow-wrap: break-word; }
+@media (max-width: 479px) { h1 { hyphens: auto; } }
 h2 { font-weight: 700; letter-spacing: -0.02em; }
 h3, h4 { font-weight: 700; letter-spacing: -0.015em; }
 p { margin: 0; }
@@ -111,7 +115,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 img { max-width: 100%; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: var(--raio-peq); }
-.reader-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* pinned to the start edge of its containing block: left at its static place, a hidden text inside a row that scrolls sideways
+   (the community filters) escapes the row's clipping and widens the whole page on the phone */
+.reader-only { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mono { font-family: var(--f-mono); font-size: 14px; letter-spacing: 0; }
 .skip { position: absolute; inset-inline-start: 8px; top: -60px; background: var(--acao); color: var(--acao-tinta); padding: 10px 16px; border-radius: 0 0 var(--raio) var(--raio); z-index: 100; font-weight: 700; }
 .skip:focus { top: 0; }
@@ -288,7 +294,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .removed { color: var(--tinta-3); font-style: italic; }
 
 /* ---------- page headers ---------- */
-.page-title { display: grid; gap: 8px; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--linha); }
+.page-title { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--linha); }
 .page-title h1 { font-size: clamp(30px, 4.6vw, 46px); letter-spacing: -0.03em; }
 .page-title p { color: var(--tinta-2); font-size: 17px; max-width: 58ch; text-wrap: pretty; }
 
