@@ -258,3 +258,12 @@ mark { background: color-mix(in oklch, var(--acao) 18%, transparent); box-shadow
 .steps p { font-size: 15px; color: var(--tinta-2); text-wrap: pretty; }
 @media (min-width: 700px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; } }
 .invite-line .cover-text { font-size: 17px; }
+
+/* the update's header on the phone: the page (badge and name) takes the line, sharing it only with the menu like a post's author does;
+   the time goes to its own line below. Before, a long page name was squeezed into a narrow column beside a floating time */
+@media (max-width: 599px) {
+  .upd-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 8px; row-gap: 2px; }
+  .upd-head > .upd-page, .upd-head > .pill { grid-column: 1; grid-row: 1; justify-self: start; max-width: 100%; }
+  .upd-head > time { grid-column: 1 / -1; grid-row: 2; margin-inline-start: 0; }
+  .upd-head > .post-menu { grid-column: 2; grid-row: 1; margin-block: -6px 0; margin-inline: 0 -8px; }
+}

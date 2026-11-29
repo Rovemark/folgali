@@ -35,6 +35,11 @@
 /* ---------- status pills ---------- */
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 12px; border-radius: var(--raio-peq); font-size: 14px; font-weight: 800; background: var(--tecido-2); color: var(--tinta-2); white-space: nowrap; }
 .pill svg { width: 16px; height: 16px; }
+/* text written by people and rovers takes the direction of its own first letter, not the page's: a Latin title on an Arabic page ends
+   with its "?" on the right, instead of "?co" (unicode-bidi is not inherited, so the links inside headings are listed too) */
+:is(.social-text, .post-text, .topic-text, .topic-head h1, .topic-body h3, .topic-body h3 a, .topic-mini-body h3, .topic-mini-body h3 a,
+  .topic-excerpt, .topic-mini-excerpt, .upd-title, .upd-page-name strong, .pg-cover-name h1, .pg-desc, .com-head-name h1, .com-head-desc,
+  .com-side-text, .ev-cover-text h1, .km-best-title) { unicode-bidi: plaintext; }
 /* a long pill ("17 pessoas responderam ou reagiram") breaks into two lines on a narrow phone instead of passing the edge */
 @media (max-width: 479px) { .pill { white-space: normal; max-width: 100%; } }
 .pill[data-tom='ok'] { background: var(--ok-fundo); color: var(--ok); }
