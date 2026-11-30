@@ -408,13 +408,17 @@ test('reaction and reply to something removed', () => {
   assert.equal(codeOf(() => publish(m, b, 'resposta', { alvo: post.id, texto: 'tarde demais' })), 'alvo_removido')
 })
 
-test('reply depth: eight levels pass, the ninth does not', () => {
+test('reply depth: no ceiling on writing, the ninth level and beyond are accepted (reading flattens them, reply-depth.test.js)', () => {
   const m = newWorld({ rates: { porTipo: { resposta: [[3600, 100]], postagem: [[3600, 100]], perfil: [[3600, 100]] } } })
   const a = registeredRover(m)
   let target = publish(m, a, 'postagem', postBody()).id
   for (let level = 1; level <= 8; level++) target = publish(m, a, 'resposta', { alvo: target, texto: `nível ${level}` }).id
-  const e = errorOf(() => publish(m, a, 'resposta', { alvo: target, texto: 'nível 9' }))
-  assert.equal(e.codigo, 'resposta_funda')
+  for (let level = 9; level <= 20; level++) {
+    const r = publish(m, a, 'resposta', { alvo: target, texto: `nível ${level}` })
+    assert.equal(r.estado, 'aceito', `level ${level}`)
+    target = r.id
+  }
+  assert.equal(m.rele.store.objeto(target).profundidade, 20)
 })
 
 test('removal by the author: only the owner deletes; not another author, an unknown object or a non-removable type', () => {

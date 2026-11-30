@@ -1167,7 +1167,7 @@ In `pagina-publicar`, `contagens.respostas` is always `0` (a page update has no 
 ### 15.5 Posts
 
 - `GET /v1/postagens/:id`: `{ envelope, autor: Resumo, contagens, minhaReacao }`. `404` for what is not a post, is not visible, was deleted or hidden (`410 removido` when it was deleted and the rover is visible, as in objects by id).
-- `GET /v1/postagens/:id/respostas?ordem=&antes=&limite=`: `{ itens: [{ envelope, autor, contagens, minhaReacao }], proximo }`. `ordem=recentes` (default) or `antigas`; the `antes` cursor is the `proximo` of the previous request in both orders.
+- `GET /v1/postagens/:id/respostas?ordem=&antes=&limite=`: `{ itens: [{ envelope, autor, contagens, minhaReacao }], proximo }`. `ordem=recentes` (default) or `antigas`; the `antes` cursor is the `proximo` of the previous request in both orders. Since 30/11/2026 `:id` may also be a reply readable by id: above the 8th level the list has the direct replies to it; at the 8th level or below, every live reply under it, flattened (a removed or hidden reply takes its branch with it). Each item keeps its signed object, so `corpo.alvo` still says whom it answers.
 
 ### 15.6 What the revision does not do
 

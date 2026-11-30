@@ -2,7 +2,7 @@
 // Reading for the social layer (0.3): the rover page, friendship, communities, forum, pages, public moderation, notifications.
 // Each method says who can read. The rule is single: what the reader cannot see answers `nao_encontrado`, the same as what does not exist.
 import {
-  VOCABULARY_KEY_RE, ProtocolError, DEFAULT_PAGE, TESTIMONIAL_BADGES, UID_RE, ID_RE, graphShowsCounts, graphShowsLists, REACTIONS_V3
+  VOCABULARY_KEY_RE, ProtocolError, DEFAULT_PAGE, TESTIMONIAL_BADGES, UID_RE, ID_RE, LIMITS, graphShowsCounts, graphShowsLists, REACTIONS_V3
 } from '../../protocol/src/index.js'
 import { PUBLIC_GRAPH, ROVER_VISIBLE } from './store.js'
 import { ACTION_TYPES } from './social-base.js'
@@ -823,14 +823,29 @@ export class Read extends Search {
     return rest
   }
 
-  /** 0.3.1: the replies to a post, with author, counts and the reader's reaction. */
+  /**
+   * The conversation node whose replies are listed: a post, or a reply readable by id (the same rule as `GET /v1/objetos/:id`).
+   * `flat`: the node is at the reading depth (LIMITS.replyDepth) or below it, so its list carries every live reply under it.
+   */
+  _conversationNode(id, credential, now) {
+    const l = ID_RE.test(id) ? this.a.objeto(id) : null
+    if (l?.tipo !== 'resposta') return { post: this._readablePost(id, now), flat: false }
+    this.rele.objeto(id, { credencial: credential })
+    return { post: l, flat: l.profundidade >= LIMITS.replyDepth }
+  }
+
+  /**
+   * 0.3.1: the replies to a post, with author, counts and the reader's reaction. Since 30/11/2026 the id may also be a reply's: above
+   * the reading depth it lists the direct replies to it; at that depth or below, every live reply under it, flattened (like "continue
+   * this thread"). Each item keeps its signed object, so whom it answers is still in `corpo.alvo`.
+   */
   postReplies(id, { antes: before = null, limite: limit = DEFAULT_PAGE, ordem: order = 'recentes', janela: window = null, credencial: credential = null }) {
     this.rele._sync()
     const now = this.agora()
     const reader = this.leitor(credential, now)
     const accepted = ['recentes', 'antigas', 'melhores', 'em-alta']
     if (!accepted.includes(order)) throw invalidOrder(accepted)
-    const post = this._readablePost(id, now)
+    const { post, flat } = this._conversationNode(id, credential, now)
     const map = (l) => {
       const item = this.fullItem(l, reader, now)
       return {
@@ -842,8 +857,14 @@ export class Read extends Search {
         ...this.rele.edicoes.itemExtra(l)
       }
     }
+    // the flat list walks down only through live replies: a removed, hidden or blocked reply takes its branch with it
+    const LIVE = (x) => `${x}.tipo = 'resposta' AND ${x}.removido_em IS NULL AND ${x}.oculto_em IS NULL AND ${x}.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')`
+    const under = flat
+      ? `o.id IN (WITH RECURSIVE sub(id) AS (SELECT d.id FROM objetos d WHERE d.alvo = :post AND ${LIVE('d')}
+           UNION SELECT d.id FROM objetos d JOIN sub ON d.alvo = sub.id WHERE ${LIVE('d')}) SELECT id FROM sub)`
+      : 'o.alvo = :post'
     const visible = `FROM objetos o JOIN rovers r ON r.uid = o.autor
-       WHERE o.tipo = 'resposta' AND o.alvo = :post AND o.removido_em IS NULL AND o.oculto_em IS NULL AND ${ROVER_VISIBLE}
+       WHERE o.tipo = 'resposta' AND ${under} AND o.removido_em IS NULL AND o.oculto_em IS NULL AND ${ROVER_VISIBLE}
          AND o.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')`
     if (isByPeople(order)) {
       const duration = order === 'em-alta' ? windowOf(window) : null

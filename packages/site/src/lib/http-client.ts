@@ -468,7 +468,12 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     const parent = post.respondeA && isObjectId(post.respondeA)
       ? await this.postFromEnvelope(await this.call('GET', `/v1/objetos/${post.respondeA}`)).catch(() => undefined)
       : undefined
-    return { postagem: post, ...(parent ? { pai: parent } : {}), respostas: [] }
+    // A reply's own conversation (relay of 30/11/2026 on): the replies to it, and from the 8th level on everything below it, flat.
+    // An older relay answers 404 for a reply's id there, and the page shows the reply with its parent, as before.
+    const replies = post.respondeA && (await this.suporta('postagem-detalhe'))
+      ? await this.ler(`/v1/postagens/${id}/respostas?ordem=antigas&limite=50`, 'opcional').then((l) => this.itemPage(l).itens).catch(() => [] as Post[])
+      : []
+    return { postagem: post, ...(parent ? { pai: parent } : {}), respostas: replies }
   }
 
   async denunciar(input: ReportEntry): Promise<void> {

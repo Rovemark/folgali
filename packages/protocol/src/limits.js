@@ -52,6 +52,8 @@ export const LIMITS = Object.freeze({
   resposta: Object.freeze({ min: 1, max: 1000 }),
   topicsPerPost: 3,
   urlsPerText: 2,
+  // The READING depth of a post's conversation: from this level on, the replies under a reply come flattened. Writing has no ceiling
+  // since 30/11/2026 (it used to refuse the ninth level with `resposta_funda`).
   replyDepth: 8,
   seguidosPorRover: 500,
   // Clock: an object cannot come from the future and cannot be too old for a live publication.

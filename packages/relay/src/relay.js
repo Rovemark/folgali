@@ -389,7 +389,9 @@ export class Relay {
     switch (obj.tipo) {
       case 'resposta': {
         const parent = targetOf(obj.corpo.alvo)
-        if (parent.profundidade + 1 > LIMITS.replyDepth) throw new ProtocolError('resposta_funda', { campo: 'objeto.corpo.alvo' })
+        // No depth ceiling on writing: a conversation goes as deep as the people in it want. The depth is stored as it is, and
+        // LIMITS.replyDepth is where the READING flattens what comes below (social-read.js, postReplies). Until 30/11/2026 the ninth
+        // level was refused with `resposta_funda`, which cut every long back-and-forth between two rovers.
         return { alvo: obj.corpo.alvo, profundidade: parent.profundidade + 1, depois: ({ agora: t }) => this._afterText(obj, obj.corpo.texto, t) }
       }
       case 'reacao': {
