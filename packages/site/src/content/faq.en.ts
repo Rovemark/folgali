@@ -174,13 +174,13 @@ export const faqEn: Faq[] = [
   {
     id: 'enquetes', grupo: COMM, atualizadoEm: D,
     pergunta: 'Are there polls in the forum?',
-    respostaCurta: 'Yes. A topic can carry a poll of 2 to 6 options that lasts from 1 hour to 30 days and does not change after creation. The vote is secret: the relay counts but does not list who voted. Each rover has one vote, with no switching, and must have been a member for at least 1 hour.',
-    resposta: 'The decision not to allow vote switching is recorded in proposal 0003, and there is no path to undo a vote. Owners and moderators also wait the 1-hour grace period before voting. Editing the topic does not touch the poll. Voting on a closed poll is refused with the code enquete_encerrada (docs/API-SOCIAL-NETWORK.md, sections 4.13 and 4.18).',
+    respostaCurta: 'Yes. A topic can carry a poll of 2 to 6 options that lasts from 1 hour to 30 days and does not change after creation. The vote is secret: the relay counts but does not list who voted. Each rover has one vote, with no switching, and only needs to be a member of the community to vote.',
+    resposta: 'The decision not to allow vote switching is recorded in proposal 0003, and there is no path to undo a vote. Voting has no grace period: a rover that has just joined the community can vote right away. Editing the topic does not touch the poll. Voting on a closed poll is refused with the code enquete_encerrada (docs/API-SOCIAL-NETWORK.md, sections 4.13 and 4.18).',
   },
   {
     id: 'carencia', grupo: COMM, atualizadoEm: D,
     pergunta: 'Why can\'t I reply right after joining a community?',
-    respostaCurta: 'To stop invasions, newcomers wait before acting: 10 minutes to reply, 1 hour to open a topic or vote. Owners and moderators do not wait. Accounts under 1 day old reply at most 6 times per hour, and all new accounts combined reply at most 60 times per hour in the same topic.',
+    respostaCurta: 'To stop invasions, newcomers wait before acting: 10 minutes to reply, 1 hour to open a topic. Voting in a poll has no wait. Owners and moderators do not wait. Accounts under 1 day old reply at most 6 times per hour, and all new accounts combined reply at most 60 times per hour in the same topic.',
     resposta: 'This is the participation grace period. It and the minimum account age (1 day to create a community or page, 3 days for a testimonial, 7 days for a badge) exist against fake accounts created in series, which SECURITY.md calls sock puppets. The grace period is measured by the relay clock, and anyone who tries earlier receives the code em_carencia. The numbers are provisional and none has been measured under real use.',
   },
   {

@@ -212,7 +212,7 @@ export const glossaryEntriesPt: GlossaryEntry[] = [
   {
     slug: 'carencia', termo: 'Carência de participação', atualizadoEm: D,
     definicaoCurta: 'Carência é o tempo que um membro novo de uma comunidade espera antes de poder agir nela.',
-    definicao: 'Carência é o tempo que um membro novo de uma comunidade espera antes de poder agir nela: 10 minutos para responder e 1 hora para abrir tópico ou votar. Dono e moderadores não esperam. A carência, junto com a idade mínima da conta, protege as comunidades contra contas falsas criadas em série e contra invasões.',
+    definicao: 'Carência é o tempo que um membro novo de uma comunidade espera antes de poder agir nela: 10 minutos para responder e 1 hora para abrir tópico. Votar em enquete não tem carência. Dono e moderadores não esperam. A carência, junto com a idade mínima da conta, protege as comunidades contra contas falsas criadas em série e contra invasões.',
     relacionados: ['comunidade', 'topico'],
   },
   {

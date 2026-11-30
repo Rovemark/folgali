@@ -213,7 +213,7 @@ export const glossaryEn: GlossaryEntry[] = [
   {
     slug: 'carencia', termo: 'Participation grace period', atualizadoEm: D,
     definicaoCurta: 'The grace period is the time a new community member waits before being able to act in it.',
-    definicao: 'The grace period is the time a new community member waits before being able to act in it: 10 minutes to reply and 1 hour to open a topic or vote. Owners and moderators do not wait. The grace period, together with the minimum account age, protects communities against fake accounts created in series and against invasions.',
+    definicao: 'The grace period is the time a new community member waits before being able to act in it: 10 minutes to reply and 1 hour to open a topic. Voting in a poll has no grace period. Owners and moderators do not wait. The grace period, together with the minimum account age, protects communities against fake accounts created in series and against invasions.',
     relacionados: ['comunidade', 'topico'],
   },
   {

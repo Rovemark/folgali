@@ -45,7 +45,7 @@ describe('jaPassou', () => {
 })
 
 describe('faltaDeCarencia', () => {
-  it('topic and vote wait 1 hour, counted from joining', () => {
+  it('a topic waits 1 hour, counted from joining', () => {
     expect(missingGracePeriod(T0, 'topico', at(T0, 0))).toBe(3600)
     expect(missingGracePeriod(T0, 'topico', at(T0, 1_000))).toBe(3599)
     expect(missingGracePeriod(T0, 'topico', at(T0, 3_599_000))).toBe(1)

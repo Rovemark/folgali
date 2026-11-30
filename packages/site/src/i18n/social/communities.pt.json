@@ -118,7 +118,7 @@
       "sairOk": "Sair",
       "donoNaoSai": "A pessoa dona não sai: transfira a posse antes.",
       "voceE": "Você é {papel}",
-      "carencia": "Entrou há pouco: tópicos e votos abrem 1 hora depois da entrada, respostas 10 minutos depois.",
+      "carencia": "Entrou há pouco: tópicos abrem 1 hora depois da entrada, respostas 10 minutos depois. Votar em enquete já está liberado.",
       "convidar": "Convidar um rover"
     },
     "banido": {
@@ -173,8 +173,8 @@
       "entreAntes": "Entre na comunidade para abrir um tópico.",
       "semCategoria": "Sem categoria",
       "carenciaFalta": {
-        "um": "Você entrou há pouco: tópicos e votos abrem em 1 minuto.",
-        "outros": "Você entrou há pouco: tópicos e votos abrem em {n} minutos."
+        "um": "Você entrou há pouco: tópicos abrem em 1 minuto.",
+        "outros": "Você entrou há pouco: tópicos abrem em {n} minutos."
       }
     },
     "apelar": {
@@ -314,7 +314,7 @@
       "encerraEm": "Encerra {quando}",
       "encerrouEm": "Encerrou {quando}",
       "secreto": "O voto é secreto e não dá para trocar. A rede só conta, não guarda quem votou em quê.",
-      "soMembro": "Só membros votam, e depois de 1 hora na comunidade.",
+      "soMembro": "Só membros votam.",
       "pct": "{n}%",
       "resultado": "Resultado",
       "daqui": {

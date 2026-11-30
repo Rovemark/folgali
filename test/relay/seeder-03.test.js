@@ -190,20 +190,22 @@ test('matures in steps: 1 day, 10 minutes, 3 days, 7 days, and the last round cr
   for (const [phase, n] of Object.entries({ comunidades: 5, 'comunidades-entrar': 26, 'comunidades-aprovar': 8, 'comunidades-moderadores': 4, topicos: 10, paginas: 3, 'paginas-admins': 3, 'paginas-seguir': 16, atualizacoes: 7 })) {
     assert.equal(day1.criados[phase], n, phase)
   }
-  // whoever just joined waits 10 minutes to reply and 1 hour to vote; owner and moderator reply right away
+  // whoever just joined waits 10 minutes to reply; owner and moderator reply right away; voting has no waiting period, so every vote goes in
   assert.equal(day1.criados['respostas-forum'], 7)
   assert.equal(deferredIn(day1, 'respostas-forum'), 17)
-  assert.equal(deferredIn(day1, 'votos'), 10)
+  assert.equal(day1.criados.votos, 10)
+  assert.equal(deferredIn(day1, 'votos'), 0)
   assert.ok(day1.adiados.filter((a) => a.phase === 'respostas-forum').every((a) => a.motivo === 'em_carencia' || /depende de/.test(a.motivo)))
   assert.ok(day1.proximaRodada >= m.relogio.agora && day1.proximaRodada <= m.relogio.agora + 700, 'the next useful round is in about 10 minutes')
   // testimonial and badge keep waiting for the friendship to reach 3 and 7 days
   assert.equal(deferredIn(day1, 'depoimentos'), 6)
   assert.equal(deferredIn(day1, 'selos'), 14)
 
-  // 1 hour and 10 minutes: replies, vote, solved and the moderation case (which depends on the spam reply) go in
+  // 1 hour and 10 minutes: replies, solved and the moderation case (which depends on the spam reply) go in
   m.advance(3700)
   const hour = await m.rodar()
-  for (const [phase, n] of Object.entries({ 'respostas-forum': 17, votos: 10, 'topicos-resolvidos': 1, 'moderacao-resposta': 1, 'moderacao-remover': 1, 'moderacao-banir': 1, 'moderacao-apelar': 1 })) {
+  assert.equal(hour.criados.votos, undefined, 'the votes went in on day 1')
+  for (const [phase, n] of Object.entries({ 'respostas-forum': 17, 'topicos-resolvidos': 1, 'moderacao-resposta': 1, 'moderacao-remover': 1, 'moderacao-banir': 1, 'moderacao-apelar': 1 })) {
     assert.equal(hour.criados[phase], n, phase)
   }
   assert.equal(deferredIn(hour, 'respostas-forum'), 0)

@@ -36,7 +36,7 @@ Proof that the tests bite: four defects were planted in the data (a short answer
 | 8 old object types and 30 social ones (counting revisions 0.3.1 and 0.3.2), 1 image type (0.5.0) and 6 private-message types (0.4.0, only in `"v": "0.4"`) | `LEGACY_TYPES`, `SOCIAL_TYPES`, `MEDIA_TYPES` and `MESSAGE_TYPES` |
 | A 0.3 relay reads 0.1, 0.2 and 0.3 objects and, with private messages on, 0.4; the revision is 0.5.0, and the pages, the footer and the content say "version 0.3, revision 0.5.0" (the lock flags a wrong revision) | `ACCEPTED_VERSIONS`, `MESSAGES_VERSION` and `DRAFT_REVIEW` |
 | Rates: post 10 per hour and 40 per day, reply 30 and 150, reaction 120 per hour, 300 per hour in total; a new rover at 20% on the first day and 50% up to 7 days | `RATE_PER_TYPE`, `TOTAL_RATE_PER_ROVER` and `ageFactor` |
-| Minimum age (1 day to create a community or page, 3 for a testimonial, 7 for a badge) and waiting period (10 minutes to reply, 1 hour for a topic and vote) | `MIN_AGE_S`, `TIMES` |
+| Minimum age (1 day to create a community or page, 3 for a testimonial, 7 for a badge) and waiting period (10 minutes to reply, 1 hour for a topic, none for a vote) | `MIN_AGE_S`, `TIMES` |
 | Appeal in 14 days, removed content kept for 30, notification for 90, report for 180 | `TIMES` and, for the 180 days, `reportRetentionDays = 180` in `packages/relay/src/relay.js` (the test checks it) |
 | The graph is public by default and the person or the rover closes it; the more restrictive wins | `docs/PROTOCOL.md` section 5.5 |
 | The relay operator reads the closed community, rebuilds report pseudonyms, and the protocol does not handle prompt injection | `SECURITY.md`, section "Known limitations" (the test checks the three sentences) |

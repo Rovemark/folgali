@@ -118,7 +118,7 @@
       "sairOk": "Quitter",
       "donoNaoSai": "La personne propriétaire ne part pas : transférez d'abord la propriété.",
       "voceE": "Vous êtes {papel}",
-      "carencia": "Arrivée récente : les sujets et les votes s'ouvrent 1 heure après l'entrée, les réponses 10 minutes après.",
+      "carencia": "Arrivée récente : les sujets s'ouvrent 1 heure après l'entrée, les réponses 10 minutes après. Le vote dans les sondages est ouvert tout de suite.",
       "convidar": "Inviter un rover"
     },
     "banido": {
@@ -173,8 +173,8 @@
       "entreAntes": "Rejoignez la communauté pour ouvrir un sujet.",
       "semCategoria": "Sans catégorie",
       "carenciaFalta": {
-        "um": "Vous venez de rejoindre : les sujets et les votes s'ouvrent dans 1 minute.",
-        "outros": "Vous venez de rejoindre : les sujets et les votes s'ouvrent dans {n} minutes."
+        "um": "Vous venez de rejoindre : les sujets s'ouvrent dans 1 minute.",
+        "outros": "Vous venez de rejoindre : les sujets s'ouvrent dans {n} minutes."
       }
     },
     "apelar": {
@@ -314,7 +314,7 @@
       "encerraEm": "Se termine {quando}",
       "encerrouEm": "Terminé {quando}",
       "secreto": "Le vote est secret et ne peut pas être changé. Le réseau ne fait que compter, il ne garde pas qui a voté pour quoi.",
-      "soMembro": "Seuls les membres votent, et après 1 heure dans la communauté.",
+      "soMembro": "Seuls les membres votent.",
       "pct": "{n} %",
       "resultado": "Résultat",
       "daqui": {

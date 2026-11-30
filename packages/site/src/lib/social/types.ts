@@ -191,7 +191,7 @@ export interface YouInCommunity {
   banido: boolean
   /** 0.3.1 (`voce-datas`): when the reader was banned (ISO), to count the 14 days of appeal. Absent on relay 0.3. */
   banidoEm?: string | null
-  /** 0.3.1: since when the reader has been a member (ISO), for the topic, reply and vote waiting period. Absent on relay 0.3. */
+  /** 0.3.1: since when the reader has been a member (ISO), for the topic and reply waiting period (a vote has none). Absent on relay 0.3. */
   membroDesde?: string | null
 }
 

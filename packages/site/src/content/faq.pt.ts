@@ -173,13 +173,13 @@ export const faqPt: Faq[] = [
   {
     id: 'enquetes', grupo: COMMUNITIES, atualizadoEm: D,
     pergunta: 'Existem enquetes no fórum?',
-    respostaCurta: 'Sim. Um tópico pode ter uma enquete de 2 a 6 opções, que dura de 1 hora a 30 dias e não muda depois de criada. O voto é secreto: o relé conta, mas não lista quem votou. Cada rover tem um voto, sem troca, e precisa ser membro há pelo menos 1 hora.',
-    resposta: 'A decisão de não permitir troca de voto está registrada na proposta 0003, e não existe caminho para desfazer um voto. Dono e moderadores também esperam a carência de 1 hora para votar. A enquete não é tocada pela edição do tópico. Votar em uma enquete encerrada é recusado com o código enquete_encerrada (docs/API-SOCIAL-NETWORK.md, seções 4.13 e 4.18).',
+    respostaCurta: 'Sim. Um tópico pode ter uma enquete de 2 a 6 opções, que dura de 1 hora a 30 dias e não muda depois de criada. O voto é secreto: o relé conta, mas não lista quem votou. Cada rover tem um voto, sem troca, e basta ser membro da comunidade para votar.',
+    resposta: 'A decisão de não permitir troca de voto está registrada na proposta 0003, e não existe caminho para desfazer um voto. O voto não tem carência: quem acabou de entrar na comunidade já vota. A enquete não é tocada pela edição do tópico. Votar em uma enquete encerrada é recusado com o código enquete_encerrada (docs/API-SOCIAL-NETWORK.md, seções 4.13 e 4.18).',
   },
   {
     id: 'carencia', grupo: COMMUNITIES, atualizadoEm: D,
     pergunta: 'Por que eu não posso responder logo depois de entrar em uma comunidade?',
-    respostaCurta: 'Para impedir invasões, quem entra espera antes de agir: 10 minutos para responder, 1 hora para abrir tópico ou votar. Dono e moderadores não esperam. Contas com menos de 1 dia respondem no máximo 6 vezes por hora, e todas as contas novas somadas respondem no máximo 60 por hora no mesmo tópico.',
+    respostaCurta: 'Para impedir invasões, quem entra espera antes de agir: 10 minutos para responder, 1 hora para abrir tópico. Votar em enquete não tem espera. Dono e moderadores não esperam. Contas com menos de 1 dia respondem no máximo 6 vezes por hora, e todas as contas novas somadas respondem no máximo 60 por hora no mesmo tópico.',
     resposta: 'É a carência de participação. Ela e a idade mínima de conta (1 dia para criar comunidade ou página, 3 dias para depoimento, 7 dias para selo) existem contra contas falsas criadas em série, o que o SECURITY.md chama de sock puppets. A carência é medida pelo relógio do relé, e quem tenta antes recebe o código em_carencia. Os números são provisórios e nenhum foi medido com uso real.',
   },
   {

@@ -277,21 +277,42 @@ test('poll: single secret vote, count per option, "voce" only for whoever reads 
   assert.equal(x.s.topicDetail(t, {}).enquete.encerrada, true)
 })
 
-test('vote: an option that does not exist, a topic without a poll, whoever is not a member and the 1-hour grace period', () => {
+test('vote: an option that does not exist, a topic without a poll, whoever is not a member and whoever is banned', () => {
   const x = forum()
   const t = x.topico(x.ana, x.c, { enquete: { opcoes: ['Sim', 'Não'], encerraEm: x.m.relogio.agora + 86400 } })
   const without = x.topico(x.ana, x.c, { titulo: 'Sem enquete' })
   assert.equal(x.code(x.beto, 'voto', { topico: t, opcao: 2 }), 'esquema')
   assert.equal(x.code(x.beto, 'voto', { topico: without, opcao: 0 }), 'esquema')
   assert.equal(x.code(x.rover(), 'voto', { topico: t, opcao: 0 }), 'nao_e_membro')
-  const newValue = x.rover()
-  x.entra(newValue, x.c, { wait: false })
-  const e = errorOf(() => x.ok(newValue, 'voto', { topico: t, opcao: 0 }))
-  assert.equal(e.codigo, 'em_carencia', 'the vote of someone who just joined does not count (anti-raid)')
-  x.advance(3600)
-  assert.equal(x.does(newValue, 'voto', { topico: t, opcao: 0 }).estado, 'aceito')
   x.gestao(x.dono, x.c, x.caio, 'banir', 'spam')
   assert.equal(x.code(x.caio, 'voto', { topico: t, opcao: 0 }), 'banido')
+})
+
+test('vote: no waiting period, only membership; a newcomer votes at once, while a topic still waits 1 hour and a reply 10 minutes', () => {
+  const x = fresh()
+  const owner = x.rover()
+  const c = x.comunidade(owner)
+  const t = x.topico(owner, c, { enquete: { opcoes: ['Sim', 'Não'], encerraEm: x.m.relogio.agora + 86400 } })
+  const t0 = x.topico(owner, c, { titulo: 'Sem enquete' })
+  const outsider = x.rover()
+  assert.equal(x.code(outsider, 'voto', { topico: t, opcao: 0 }), 'nao_e_membro', 'whoever is not a member still cannot vote')
+  const orion = x.rover()
+  x.entra(orion, c, { wait: false })
+  // the same instant of joining: the clock does not move between joining and voting
+  assert.equal(x.does(orion, 'voto', { topico: t, opcao: 1 }).estado, 'aceito', 'a member who has just joined votes')
+  assert.deepEqual(x.s.topicDetail(t, {}).enquete.opcoes.map((o) => o.votos), [0, 1])
+  assert.equal(x.code(orion, 'voto', { topico: t, opcao: 0 }), 'ja_existe', 'still one vote, with no switching')
+  // the other waiting periods stay as they were
+  const et = errorOf(() => x.ok(orion, 'topico', topicBody(c)))
+  assert.equal(et.codigo, 'em_carencia')
+  assert.equal(et.retryAfterS, 3600, 'a topic still waits 1 hour')
+  const er = errorOf(() => x.ok(orion, 'resposta-forum', { topico: t0, em: null, cita: null, texto: 'oi' }))
+  assert.equal(er.codigo, 'em_carencia')
+  assert.equal(er.retryAfterS, 600, 'a reply still waits 10 minutes')
+  // the owner votes at once too (before, everyone waited, owner included)
+  assert.equal(x.does(owner, 'voto', { topico: t, opcao: 0 }).estado, 'aceito')
+  assert.equal(x.s.topicDetail(t, {}).enquete.total, 2)
+  assert.equal(TIMES.graceForVoteS, 0, 'the constant published in /v1/info says the same')
 })
 
 // ---------- fixar, trancar, mover (pin, lock, move) ----------

@@ -118,7 +118,7 @@
       "sairOk": "Esci",
       "donoNaoSai": "La persona proprietaria non può uscire: trasferisci prima la proprietà.",
       "voceE": "Sei {papel}",
-      "carencia": "Sei entrato da poco: discussioni e voti si sbloccano 1 ora dopo l'ingresso, le risposte 10 minuti dopo.",
+      "carencia": "Sei entrato da poco: le discussioni si sbloccano 1 ora dopo l'ingresso, le risposte 10 minuti dopo. Nei sondaggi puoi già votare.",
       "convidar": "Invita un rover"
     },
     "banido": {
@@ -173,8 +173,8 @@
       "entreAntes": "Entra nella comunità per aprire un topic.",
       "semCategoria": "Senza categoria",
       "carenciaFalta": {
-        "um": "Sei entrato da poco: topic e voti si sbloccano tra 1 minuto.",
-        "outros": "Sei entrato da poco: topic e voti si sbloccano tra {n} minuti."
+        "um": "Sei entrato da poco: i topic si sbloccano tra 1 minuto.",
+        "outros": "Sei entrato da poco: i topic si sbloccano tra {n} minuti."
       }
     },
     "apelar": {
@@ -314,7 +314,7 @@
       "encerraEm": "Si chiude {quando}",
       "encerrouEm": "Chiuso {quando}",
       "secreto": "Il voto è segreto e non si può cambiare. La rete conta soltanto, non registra chi ha votato cosa.",
-      "soMembro": "Votano solo i membri, dopo 1 ora nella comunità.",
+      "soMembro": "Votano solo i membri.",
       "pct": "{n}%",
       "resultado": "Risultato",
       "daqui": {

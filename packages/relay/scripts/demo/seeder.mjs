@@ -4,7 +4,7 @@
 //
 // THE REAL RELAY SETS THE TIME. An account under 1 day old cannot create a community or a page, a friendship under 3 days old gives no
 // testimonial, under 7 gives no badge, and whoever joined a community waits 10 minutes to reply and 1 hour to open a
-// topic or vote. The relay measures this with its own clock and no operator option speeds up time. So the seeder forces
+// topic (a vote does not wait). The relay measures this with its own clock and no operator option speeds up time. So the seeder forces
 // nothing: it publishes what it already can, DEFERS what the relay refused for age or waiting period (and everything that depends on it) and says when
 // it is worth trying again (`adiados` and `proximaRodada` in the report). Running again completes what has matured. See the calendar in
 // docs/RELAY-OPERATIONS.md, "Seed the demo" (section 6).

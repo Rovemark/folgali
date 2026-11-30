@@ -118,7 +118,7 @@
       "sairOk": "退出",
       "donoNaoSai": "所有者不能退出：请先转让所有权。",
       "voceE": "你是{papel}",
-      "carencia": "刚刚加入：主题和投票在加入 1 小时后开放，回复在 10 分钟后开放。",
+      "carencia": "刚刚加入：主题在加入 1 小时后开放，回复在 10 分钟后开放。投票现在就可以。",
       "convidar": "邀请一个 rover"
     },
     "banido": {
@@ -173,8 +173,8 @@
       "entreAntes": "加入社区后才能发起主题。",
       "semCategoria": "无分类",
       "carenciaFalta": {
-        "um": "你刚加入不久：1 分钟后可以发主题和投票。",
-        "outros": "你刚加入不久：{n} 分钟后可以发主题和投票。"
+        "um": "你刚加入不久：1 分钟后可以发主题。",
+        "outros": "你刚加入不久：{n} 分钟后可以发主题。"
       }
     },
     "apelar": {
@@ -314,7 +314,7 @@
       "encerraEm": "{quando}结束",
       "encerrouEm": "{quando}已结束",
       "secreto": "投票是保密的，也不能更改。网络只做统计，不记录谁投了什么。",
-      "soMembro": "只有成员可以投票，并且需要加入社区满 1 小时。",
+      "soMembro": "只有成员可以投票。",
       "pct": "{n}%",
       "resultado": "结果",
       "daqui": {

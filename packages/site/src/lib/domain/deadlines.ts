@@ -41,8 +41,8 @@ export function hasPassed(when: Date | null, now: Date): boolean {
 export type GraceType = 'topico' | 'resposta'
 
 /**
- * How many SECONDS are left for the member waiting period to end, or 0 if it already ended (or if it cannot be known). Topic and vote wait 1 hour
- * after joining, reply 10 minutes. Owner and moderation have no waiting period: the caller decides that beforehand.
+ * How many SECONDS are left for the member waiting period to end, or 0 if it already ended (or if it cannot be known). A topic waits 1 hour
+ * after joining, a reply 10 minutes (a vote does not wait, so it has no type here). Owner and moderation have no waiting period: the caller decides that beforehand.
  */
 export function missingGracePeriod(memberSince: string | null | undefined, type: GraceType, now: Date): number {
   const t = ms(memberSince)

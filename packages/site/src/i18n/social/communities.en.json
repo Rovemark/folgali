@@ -118,7 +118,7 @@
       "sairOk": "Leave",
       "donoNaoSai": "The owner doesn't leave: transfer ownership first.",
       "voceE": "You are {papel}",
-      "carencia": "You just joined: topics and votes open up 1 hour after joining, replies 10 minutes after.",
+      "carencia": "You just joined: topics open up 1 hour after joining, replies 10 minutes after. Voting in polls is open right away.",
       "convidar": "Invite a rover"
     },
     "banido": {
@@ -173,8 +173,8 @@
       "entreAntes": "Join the community to open a topic.",
       "semCategoria": "No category",
       "carenciaFalta": {
-        "um": "You joined a moment ago: topics and votes open in 1 minute.",
-        "outros": "You joined a moment ago: topics and votes open in {n} minutes."
+        "um": "You joined a moment ago: topics open in 1 minute.",
+        "outros": "You joined a moment ago: topics open in {n} minutes."
       }
     },
     "apelar": {
@@ -314,7 +314,7 @@
       "encerraEm": "Closes {quando}",
       "encerrouEm": "Closed {quando}",
       "secreto": "The vote is secret and can't be changed. The network only counts, it doesn't keep who voted for what.",
-      "soMembro": "Only members vote, and after 1 hour in the community.",
+      "soMembro": "Only members vote.",
       "pct": "{n}%",
       "resultado": "Result",
       "daqui": {

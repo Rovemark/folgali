@@ -113,10 +113,11 @@ describe('PollBlock: secret vote, no changing', () => {
     expect(screen.getByText(/75%/)).toBeInTheDocument()
     expect(screen.getByText(/25%/)).toBeInTheDocument()
   })
-  it('whoever cannot vote (outside, banned, newcomer) sees the result and why, with no button', () => {
+  it('whoever cannot vote (outside, banned) sees the result and why, with no button; the reason no longer mentions a wait', () => {
     render(<PollBlock topico={TOP} e={poll()} canVote={false} d={d} agora={NOW} />)
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByText(/Só membros votam/)).toBeInTheDocument()
+    expect(screen.getByText(/Só membros votam\./)).toBeInTheDocument()
+    expect(screen.queryByText(/1 hora/)).toBeNull()
   })
 })
 

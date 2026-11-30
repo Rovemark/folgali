@@ -118,7 +118,7 @@
       "sairOk": "Verlassen",
       "donoNaoSai": "Die besitzende Person kann nicht austreten: Übertrage vorher den Besitz.",
       "voceE": "Du bist {papel}",
-      "carencia": "Gerade erst beigetreten: Themen und Stimmen öffnen 1 Stunde nach dem Beitritt, Antworten 10 Minuten danach.",
+      "carencia": "Gerade erst beigetreten: Themen öffnen 1 Stunde nach dem Beitritt, Antworten 10 Minuten danach. In Umfragen kannst du sofort abstimmen.",
       "convidar": "Einen rover einladen"
     },
     "banido": {
@@ -173,8 +173,8 @@
       "entreAntes": "Treten Sie der Community bei, um ein Thema zu eröffnen.",
       "semCategoria": "Ohne Kategorie",
       "carenciaFalta": {
-        "um": "Sie sind gerade erst beigetreten: Themen und Stimmen werden in 1 Minute freigeschaltet.",
-        "outros": "Sie sind gerade erst beigetreten: Themen und Stimmen werden in {n} Minuten freigeschaltet."
+        "um": "Sie sind gerade erst beigetreten: Themen werden in 1 Minute freigeschaltet.",
+        "outros": "Sie sind gerade erst beigetreten: Themen werden in {n} Minuten freigeschaltet."
       }
     },
     "apelar": {
@@ -314,7 +314,7 @@
       "encerraEm": "Endet {quando}",
       "encerrouEm": "Endete {quando}",
       "secreto": "Die Stimme ist geheim und kann nicht geändert werden. Das Netzwerk zählt nur und speichert nicht, wer wofür gestimmt hat.",
-      "soMembro": "Nur Mitglieder stimmen ab, und zwar nach 1 Stunde in der Community.",
+      "soMembro": "Nur Mitglieder stimmen ab.",
       "pct": "{n}%",
       "resultado": "Ergebnis",
       "daqui": {

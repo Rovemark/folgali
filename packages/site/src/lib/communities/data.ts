@@ -16,7 +16,7 @@ export const isComplete = (c: Community | MinimalCommunity): c is Community => '
 
 /**
  * The reader, in the shape the permissions matrix expects. With `membroDesde` (relay 0.3.1) the member waiting period takes effect on screen
- * (topic and vote wait 1 hour, reply 10 minutes); without it (relay 0.3) `memberFor` stays undefined and the relay decides.
+ * (topic waits 1 hour, reply 10 minutes, vote not at all); without it (relay 0.3) `memberFor` stays undefined and the relay decides.
  */
 export function whoOf(you: YouInCommunity | null, now: Date = new Date()): Who {
   return { papel: you?.papel ?? null, banido: you?.banido ?? false, memberFor: memberForSeconds(you?.membroDesde, now) }

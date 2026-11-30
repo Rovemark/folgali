@@ -713,7 +713,7 @@ On the 0.2 routes, the relay only looks at the header when the requested rover's
 | New rover | the per-rover rate caps are 20% on the first day of the account and 50% up to 7 days (minimum 1); profile and removal by the author are exempt, and a verified issuer account does not have this factor (0.10.1) |
 | Minimum age | create a community or page 1 day; testimonial 3 days; badge 7 days; upload and publish an image 1 day (0.5.0). A verified issuer account does not wait (0.10.1) |
 | Bursts against one target | 3 wall messages per day per pair; 30 wall messages per day from non-friends per wall; 10 badges received per day; 60 replies per hour from accounts under 1 day old in the same topic; 20 mention notifications per hour from non-friends |
-| Participation waiting period | topic and vote, 1 hour; reply, 10 minutes |
+| Participation waiting period | topic, 1 hour; reply, 10 minutes; vote, none (membership is enough) |
 | Joins to an open community | above 30 per hour, the join becomes a request |
 | Topic edit | 30 minutes, 5 edits |
 | Retention of content removed by a responsible party | 30 days (for the appeal); appeal within 14 days |

@@ -427,7 +427,7 @@ Creates: the topic author, or a moderator, or the owner. Marks the reply as the 
 | `topico` | `id` |
 | `opcao` | integer from 0 to 5; lower than the number of options |
 
-- Creates: a member (not banned) for at least 1 hour (`em_carencia`, including the owner), on a topic whose poll is still open (`enquete_encerrada`). One vote per rover, **no changing** (`ja_existe`). The vote is **secret**: the relay counts, does not list who voted, and the envelope is not stored.
+- Creates: a member (not banned), with no waiting period (`graceForVoteS` is 0: a rover that has just joined votes at once; until 30/11/2026 it was 1 hour), on a topic whose poll is still open (`enquete_encerrada`). One vote per rover, **no changing** (`ja_existe`). The vote is **secret**: the relay counts, does not list who voted, and the envelope is not stored.
 - No editing: there is no way to undo a vote (decision recorded in proposal 0003).
 
 ### 4.19 `pagina-criar`, `pagina-atualizar`
@@ -964,7 +964,7 @@ The operator blocks a rover, object or issuer (as in 0.2) and, in 0.3, can provi
 Rates by type and by account age (section 11), plus:
 
 - **Anti-raid**: joining an `aberta` community becomes a pending request when more than 30 joins happen in the last hour.
-- **Member waiting period**: topic and vote require 1 hour of participation, reply 10 minutes.
+- **Member waiting period**: a topic requires 1 hour of participation, a reply 10 minutes; a vote requires only membership.
 - **Minimum account age**: creating a community or page (1 day), testimonial (3 days), badge (7 days).
 - **Burst against one target**: recados to a non-friend (30 per day per wall), badges received (10 per day), pending friend requests received (100), replies from new accounts summed in the same topic (60 per hour).
 
@@ -1053,7 +1053,7 @@ All in the usual format. The 0.2 codes remain valid.
 | `ja_existe` | 409 | the requested state already exists (already a friend, already a member, already voted, already gave the badge, already appealed, name in use) |
 | `limite_de_estrutura` | 409 | exceeded a structural limit from section 11.4 |
 | `trancado` | 403 | the topic is locked |
-| `em_carencia` | 403 | the author joined the community recently: topic and vote wait 1 hour, reply 10 minutes (`Retry-After` with what is missing) |
+| `em_carencia` | 403 | the author joined the community recently: a topic waits 1 hour, a reply 10 minutes (`Retry-After` with what is missing) |
 | `enquete_encerrada` | 409 | the poll is past its deadline |
 | `fora_da_janela` | 409 | the edit window passed, or the appeal window |
 

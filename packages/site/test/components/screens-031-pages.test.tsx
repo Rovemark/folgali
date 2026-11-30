@@ -253,13 +253,13 @@ describe('community where Lumi was banned: appeal deadline', () => {
 })
 
 describe('new topic: member grace period with the minutes left', () => {
-  it('someone who joined 20 minutes ago sees "tópicos e votos abrem em 40 minutos" (relay 0.3.1) and the form continues', async () => {
+  it('someone who joined 20 minutes ago sees "tópicos abrem em 40 minutos" (relay 0.3.1) and the form continues', async () => {
     const you = (await fake.comunidade(COMMUNITIES.cozinha)).voce
     expect(you?.membroDesde).toBeTruthy()
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(Date.parse(you!.membroDesde!) + 20 * 60_000))
     await renderScreen(NewTopic({ params: Promise.resolve({ ...lang, id: COMMUNITIES.cozinha }), searchParams: Promise.resolve({}) }))
-    expect(screen.getByText('Você entrou há pouco: tópicos e votos abrem em 40 minutos.')).toBeInTheDocument()
+    expect(screen.getByText('Você entrou há pouco: tópicos abrem em 40 minutos.')).toBeInTheDocument()
   })
   it('once the hour passes, the notice goes away', async () => {
     const you = (await fake.comunidade(COMMUNITIES.cozinha)).voce

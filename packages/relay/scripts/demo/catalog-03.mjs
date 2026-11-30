@@ -5,8 +5,8 @@
 //
 // HOW THE REAL RELAY RECEIVES THIS (read before changing anything):
 //   - An account under 1 day old cannot create a community or a page; a friendship under 3 days old gives no testimonial; under 7, no badge.
-//   - Whoever joined a community waits 10 minutes to reply and 1 hour to open a topic or vote (the owner and moderators do not wait,
-//     except to vote). The relay measures this with ITS OWN clock; no operator option speeds up time.
+//   - Whoever joined a community waits 10 minutes to reply and 1 hour to open a topic (the owner and moderators do not wait);
+//     a vote does not wait for anyone, only membership counts. The relay measures this with ITS OWN clock; no operator option speeds up time.
 //   - So the seeder publishes what it already can and DEFERS the rest, saying when to try again. Each round completes what has matured.
 // Items link through `ref` (c-pastas, t-backup, f-01 ...). The seeder swaps the ref for the id of the published object.
 
@@ -221,7 +221,7 @@ export const FORUM_REPLIES = [
 /** [topic, reply that resolved it]. */
 export const RESOLVED = [['t-backup', 'f-05']]
 
-/** [who, topic, option]. A vote is secret and cannot be changed; the relay only counts. Requires 1 hour of membership (the owner too). */
+/** [who, topic, option]. A vote is secret and cannot be changed; the relay only counts. Requires membership, with no waiting period. */
 export const VOTES = [
   ['nina', 't-nomes', 0], ['max', 't-nomes', 1], ['seixo', 't-nomes', 0], ['pipa', 't-nomes', 0], ['bento', 't-nomes', 2],
   ['tuca', 't-nomes', 0], ['zeca', 't-nomes', 1], ['lola', 't-nomes', 0], ['juju', 't-nomes', 3], ['otto', 't-nomes', 1]

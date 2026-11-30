@@ -117,7 +117,7 @@ export const PHASES_03 = [
     corpo: (i, ctx) => ({ topico: ctx.idOf(i.t), acao: 'trancar', comunidade: null, categoria: null })
   },
   {
-    // voting requires 1 hour in the community for everyone, owner included; it is secret and cannot be changed.
+    // voting requires membership only, with no waiting period; it is secret and cannot be changed.
     nome: 'votos', tipo: 'voto', exige: '0.3', acao: true, adia: BY_TIME, jaFeito: ALREADY_EXISTS,
     itens: (c) => list(c, 'votos'), autor: (i) => i[0], rotulo: (i) => `${i[0]} vota em ${i[1]}`,
     chave: (i, ctx) => `${ctx.idOf(i[1])}|${i[0]}`,

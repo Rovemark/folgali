@@ -167,7 +167,8 @@ export const TIMES = Object.freeze({
   friendshipForTestimonialS: 3 * 86400,
   friendshipForBadgeS: 7 * 86400,
   graceForTopicS: 3600,
-  graceForVoteS: 3600,
+  // a member votes as soon as they join: only membership is required (0 = no waiting period)
+  graceForVoteS: 0,
   graceForReplyS: 600,
   janelaDeEdicaoDoTopicoS: 1800,
   retencaoDeRemovidoS: 30 * 86400,

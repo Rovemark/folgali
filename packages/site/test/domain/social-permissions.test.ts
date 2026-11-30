@@ -3,7 +3,7 @@
 // n (non-member) and B (banned). The expected result is `true` (can) or the CODE the relay would return.
 import { describe, expect, it } from 'vitest'
 import {
-  REPLY_GRACE_S, TOPIC_GRACE_S, DAYS_FOR_TESTIMONIAL, DAYS_FOR_BADGE, TOPIC_EDIT_S, MAX_TOPIC_EDITS, canEditTopic, canMoveTopic,
+  REPLY_GRACE_S, TOPIC_GRACE_S, VOTE_GRACE_S, DAYS_FOR_TESTIMONIAL, DAYS_FOR_BADGE, TOPIC_EDIT_S, MAX_TOPIC_EDITS, canEditTopic, canMoveTopic,
   canInCommunity, canOnPage, canOnProfile, type CommunityAction, type Extra, type Denial, type Who, type OwnerRelation,
 } from '@/lib/domain/permissions'
 import type { Access } from '@/lib/social/types'
@@ -119,16 +119,20 @@ describe('matrix edge cases', () => {
 })
 
 describe('member grace period', () => {
-  it('topic and vote wait 1 hour; reply, 10 minutes; reaction does not wait', () => {
+  it('topic waits 1 hour; reply, 10 minutes; vote and reaction do not wait', () => {
     expect(TOPIC_GRACE_S).toBe(3600)
     expect(REPLY_GRACE_S).toBe(600)
-    for (const a of ['postar-topico', 'votar'] as const) {
-      expect(verdict(canInCommunity(a, { ...m, memberFor: 3599 }, 'aberta'))).toBe('conta-nova')
-      expect(verdict(canInCommunity(a, { ...m, memberFor: 3600 }, 'aberta'))).toBe(true)
-    }
+    expect(VOTE_GRACE_S).toBe(0)
+    expect(verdict(canInCommunity('postar-topico', { ...m, memberFor: 3599 }, 'aberta'))).toBe('conta-nova')
+    expect(verdict(canInCommunity('postar-topico', { ...m, memberFor: 3600 }, 'aberta'))).toBe(true)
     expect(verdict(canInCommunity('responder', { ...m, memberFor: 599 }, 'aberta'))).toBe('conta-nova')
     expect(verdict(canInCommunity('responder', { ...m, memberFor: 600 }, 'aberta'))).toBe(true)
+    expect(verdict(canInCommunity('votar', { ...m, memberFor: 0 }, 'aberta'))).toBe(true)
     expect(verdict(canInCommunity('reagir', { ...m, memberFor: 0 }, 'aberta'))).toBe(true)
+  })
+  it('a vote still asks for membership: the non-member and the banned one are stopped even with no waiting period', () => {
+    expect(verdict(canInCommunity('votar', { ...n, memberFor: 0 }, 'aberta'))).toBe('nao-e-membro')
+    expect(verdict(canInCommunity('votar', { ...B, memberFor: 0 }, 'aberta'))).toBe('banido')
   })
   it('owner and moderator do not wait; without `memberFor` there is no grace period to check', () => {
     for (const q of [D, M]) for (const a of ['postar-topico', 'responder', 'votar'] as const) expect(verdict(canInCommunity(a, { ...q, memberFor: 0 }, 'aberta'))).toBe(true)

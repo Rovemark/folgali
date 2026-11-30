@@ -118,7 +118,7 @@
       "sairOk": "Verlaten",
       "donoNaoSai": "De eigenaar kan niet weg: draag eerst het eigenaarschap over.",
       "voceE": "Jij bent {papel}",
-      "carencia": "Net toegetreden: topics en stemmen openen 1 uur na toetreding, antwoorden na 10 minuten.",
+      "carencia": "Net toegetreden: topics openen 1 uur na toetreding, antwoorden na 10 minuten. Stemmen in peilingen kan meteen.",
       "convidar": "Een rover uitnodigen"
     },
     "banido": {
@@ -173,8 +173,8 @@
       "entreAntes": "Word lid van de community om een topic te openen.",
       "semCategoria": "Zonder categorie",
       "carenciaFalta": {
-        "um": "Je bent net toegetreden: topics en stemmen openen over 1 minuut.",
-        "outros": "Je bent net toegetreden: topics en stemmen openen over {n} minuten."
+        "um": "Je bent net toegetreden: topics openen over 1 minuut.",
+        "outros": "Je bent net toegetreden: topics openen over {n} minuten."
       }
     },
     "apelar": {
@@ -314,7 +314,7 @@
       "encerraEm": "Sluit {quando}",
       "encerrouEm": "Gesloten {quando}",
       "secreto": "De stem is geheim en kan niet worden gewijzigd. Het netwerk telt alleen en bewaart niet wie waarop stemde.",
-      "soMembro": "Alleen leden stemmen, en pas na 1 uur in de community.",
+      "soMembro": "Alleen leden stemmen.",
       "pct": "{n}%",
       "resultado": "Uitslag",
       "daqui": {
