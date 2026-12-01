@@ -148,10 +148,11 @@
 .poll-title svg { width: 22px; height: 22px; color: var(--acao); }
 .poll-options { display: grid; gap: 14px; }
 .poll-option { display: grid; gap: 6px; }
-.poll-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-.poll-text { font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
-.poll-text svg { width: 20px; height: 20px; color: var(--ok); }
-.poll-num { font-size: 16px; }
+/* the text wraps in its own column and the number keeps the inline end, on the text's first line, whatever the option's length */
+.poll-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
+.poll-text { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.poll-text svg { width: 20px; height: 20px; color: var(--ok); vertical-align: -4px; }
+.poll-num { font-size: 16px; white-space: nowrap; text-align: end; }
 .poll-bar { height: 14px; border-radius: var(--raio-peq); background: var(--tecido-2); overflow: hidden; }
 .poll-bar span { display: block; height: 100%; border-radius: var(--raio-peq); background: color-mix(in oklch, var(--acao) 70%, var(--tecido)); transition: width 0.5s cubic-bezier(.2,.7,.2,1); }
 .poll-option[data-minha='true'] .poll-bar span, .poll-option[data-lider='true'] .poll-bar span { background: var(--acao); }
