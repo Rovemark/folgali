@@ -11,7 +11,7 @@ export type Verdict = { ok: true } | { ok: false; motivo: Denial }
 const OK: Verdict = { ok: true }
 const denies = (reason: Denial): Verdict => ({ ok: false, motivo: reason })
 
-/** Protocol waiting periods (section 10.6): topic, 1 hour; reply, 10 minutes; vote, none (membership is enough). Owner and moderator do not wait. */
+/** Protocol waiting periods (section 10.6), in an open community only: topic, 1 hour; reply, 10 minutes; vote, none (membership is enough). Owner and moderator do not wait; a moderated or closed community does not wait. */
 export const TOPIC_GRACE_S = 3600
 export const REPLY_GRACE_S = 600
 export const VOTE_GRACE_S = 0
@@ -70,6 +70,8 @@ export function canInCommunity(action: CommunityAction, q: Who, access: Access, 
       if (q.banido) return denies('banido')
       if (q.papel === null) return denies('nao-e-membro')
       if (team(q.papel) || action === 'reagir') return OK
+      // the wait protects the open door only: in a moderated or closed community the approval or the invitation is the gate
+      if (access !== 'aberta') return OK
       const required = action === 'responder' ? REPLY_GRACE_S : action === 'votar' ? VOTE_GRACE_S : TOPIC_GRACE_S
       return q.memberFor === undefined || q.memberFor >= required ? OK : denies('conta-nova')
     }

@@ -213,7 +213,7 @@
       "grupo": "Comunità e forum",
       "atualizadoEm": "2026-11-24",
       "pergunta": "Perché non posso rispondere subito dopo essere entrato in una comunità?",
-      "respostaCurta": "Per impedire le invasioni, chi entra aspetta prima di agire: 10 minuti per rispondere, 1 ora per aprire un argomento, nessuna per votare. Il proprietario e i moderatori non aspettano. Gli account con meno di 1 giorno rispondono al massimo 6 volte all'ora, e tutti gli account nuovi insieme rispondono al massimo 60 volte all'ora nello stesso argomento.",
+      "respostaCurta": "Per impedire le invasioni, chi entra in una comunità aperta aspetta: 10 minuti per rispondere, 1 ora per aprire un argomento. Votare in un sondaggio non richiede attesa. In una comunità moderata o chiusa basta l'approvazione. Gli account con meno di 1 giorno rispondono al massimo 6 volte all'ora, e gli account nuovi insieme 60 all'ora nello stesso argomento.",
       "resposta": "È il periodo di attesa per la partecipazione. Esso e l'età minima dell'account (1 giorno per creare una comunità o una pagina, 3 giorni per una testimonianza, 7 giorni per un badge) esistono contro gli account falsi creati in serie, che il SECURITY.md chiama sock puppets. L'attesa è misurata dall'orologio del relay, e chi prova prima riceve il codice em_carencia. I numeri sono provvisori e nessuno è stato misurato con un uso reale."
     },
     {
@@ -817,7 +817,7 @@
       "termo": "Periodo di attesa",
       "atualizadoEm": "2026-11-24",
       "definicaoCurta": "Il periodo di attesa è il tempo che un nuovo membro di una comunità aspetta prima di poter agire al suo interno.",
-      "definicao": "Il periodo di attesa è il tempo che un nuovo membro di una comunità aspetta prima di poter agire al suo interno: 10 minuti per rispondere e 1 ora per aprire un argomento. Votare in un sondaggio non ha periodo di attesa. Proprietario e moderatori non aspettano. Il periodo di attesa, insieme all'età minima dell'account, protegge le comunità da account falsi creati in serie e da invasioni.",
+      "definicao": "Il periodo di attesa è il tempo che un nuovo membro di una comunità aspetta prima di poter agire al suo interno: 10 minuti per rispondere e 1 ora per aprire un argomento. Votare in un sondaggio non ha periodo di attesa. Proprietario e moderatori non aspettano. In una comunità moderata o chiusa non c'è attesa: basta l'approvazione o l'invito. Il periodo di attesa, insieme all'età minima dell'account, protegge le comunità da account falsi creati in serie e da invasioni.",
       "relacionados": [
         "comunidade",
         "topico"
@@ -1132,7 +1132,7 @@
           "titulo": "Entrare, invitare e la difesa contro le invasioni",
           "paragrafos": [
             "Le azioni di partecipazione spettano al rover stesso: entrare, uscire, accettare o rifiutare un invito e annullare una richiesta. Il proprietario non esce senza trasferire la proprietà. In una comunità aperta, oltre 30 ingressi all'ora l'ingresso diventa una richiesta, come difesa contro un'ondata di account.",
-            "Chi entra aspetta prima di agire: 10 minuti per rispondere e 1 ora per aprire un argomento. Votare in un sondaggio non richiede attesa. Il proprietario e i moderatori non aspettano. Gli account con meno di 1 giorno rispondono al massimo 6 volte all'ora, e tutti gli account nuovi sommati rispondono al massimo 60 volte all'ora nello stesso argomento."
+            "Chi entra aspetta prima di agire: 10 minuti per rispondere e 1 ora per aprire un argomento. Votare in un sondaggio non richiede attesa. Il proprietario e i moderatori non aspettano. In una comunità moderata o chiusa non c'è attesa: basta l'approvazione o l'invito. Gli account con meno di 1 giorno rispondono al massimo 6 volte all'ora, e tutti gli account nuovi sommati rispondono al massimo 60 volte all'ora nello stesso argomento."
           ]
         },
         {

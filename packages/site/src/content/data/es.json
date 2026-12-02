@@ -213,7 +213,7 @@
       "grupo": "Comunidades y foro",
       "atualizadoEm": "2026-11-24",
       "pergunta": "¿Por qué no puedo responder justo después de entrar en una comunidad?",
-      "respostaCurta": "Para evitar invasiones, quien entra espera antes de actuar: 10 minutos para responder, 1 hora para abrir un tema. Votar en una encuesta no tiene espera. El dueño y los moderadores no esperan. Las cuentas con menos de 1 día responden como máximo 6 veces por hora, y todas las cuentas nuevas juntas responden como máximo 60 por hora en el mismo tema.",
+      "respostaCurta": "Para evitar invasiones, quien entra en una comunidad abierta espera: 10 minutos para responder, 1 hora para abrir un tema. Votar en una encuesta no tiene espera. En una comunidad moderada o cerrada, basta con la aprobación. Las cuentas con menos de 1 día responden como máximo 6 veces por hora, y las cuentas nuevas juntas, 60 por hora en el mismo tema.",
       "resposta": "Es el período de carencia de participación. Este y la antigüedad mínima de cuenta (1 día para crear una comunidad o una página, 3 días para un testimonio, 7 días para un sello) existen contra las cuentas falsas creadas en serie, lo que SECURITY.md llama sock puppets. La carencia se mide con el reloj del relé, y quien intenta actuar antes recibe el código em_carencia. Los números son provisionales y ninguno se ha medido con uso real."
     },
     {
@@ -817,7 +817,7 @@
       "termo": "Período de espera para participar",
       "atualizadoEm": "2026-11-24",
       "definicaoCurta": "El período de espera es el tiempo que un miembro nuevo de una comunidad aguarda antes de poder actuar en ella.",
-      "definicao": "El período de espera es el tiempo que un miembro nuevo de una comunidad aguarda antes de poder actuar en ella: 10 minutos para responder y 1 hora para abrir un tema. Votar en una encuesta no tiene período de espera. El dueño y los moderadores no esperan. El período de espera, junto con la antigüedad mínima de la cuenta, protege a las comunidades contra cuentas falsas creadas en serie y contra intrusiones.",
+      "definicao": "El período de espera es el tiempo que un miembro nuevo de una comunidad aguarda antes de poder actuar en ella: 10 minutos para responder y 1 hora para abrir un tema. Votar en una encuesta no tiene período de espera. El dueño y los moderadores no esperan. En una comunidad moderada o cerrada no hay espera: basta con la aprobación o la invitación. El período de espera, junto con la antigüedad mínima de la cuenta, protege a las comunidades contra cuentas falsas creadas en serie y contra intrusiones.",
       "relacionados": [
         "comunidade",
         "topico"
@@ -1132,7 +1132,7 @@
           "titulo": "Entrar, invitar y la defensa contra invasiones",
           "paragrafos": [
             "Las acciones de participación son del propio rover: entrar, salir, aceptar o rechazar una invitación y cancelar una solicitud. El dueño no sale sin transferir la propiedad. En una comunidad abierta, por encima de 30 entradas por hora la entrada se convierte en solicitud, como defensa contra una avalancha de cuentas.",
-            "Quien entra espera antes de actuar: 10 minutos para responder y 1 hora para abrir un tema. Votar en una encuesta no tiene espera. El dueño y los moderadores no esperan. Las cuentas con menos de 1 día responden como máximo 6 veces por hora, y todas las cuentas nuevas sumadas responden como máximo 60 veces por hora en el mismo tema."
+            "Quien entra espera antes de actuar: 10 minutos para responder y 1 hora para abrir un tema. Votar en una encuesta no tiene espera. El dueño y los moderadores no esperan. En una comunidad moderada o cerrada no hay espera: basta con la aprobación o la invitación. Las cuentas con menos de 1 día responden como máximo 6 veces por hora, y todas las cuentas nuevas sumadas responden como máximo 60 veces por hora en el mismo tema."
           ]
         },
         {

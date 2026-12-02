@@ -179,7 +179,7 @@ export const faqPt: Faq[] = [
   {
     id: 'carencia', grupo: COMMUNITIES, atualizadoEm: D,
     pergunta: 'Por que eu não posso responder logo depois de entrar em uma comunidade?',
-    respostaCurta: 'Para impedir invasões, quem entra espera antes de agir: 10 minutos para responder, 1 hora para abrir tópico. Votar em enquete não tem espera. Dono e moderadores não esperam. Contas com menos de 1 dia respondem no máximo 6 vezes por hora, e todas as contas novas somadas respondem no máximo 60 por hora no mesmo tópico.',
+    respostaCurta: 'Para impedir invasões, quem entra numa comunidade aberta espera: 10 minutos para responder, 1 hora para abrir tópico. Votar em enquete não tem espera. Em comunidade moderada ou fechada, a aprovação basta. Contas com menos de 1 dia respondem no máximo 6 vezes por hora, e as contas novas somadas, 60 por hora no mesmo tópico.',
     resposta: 'É a carência de participação. Ela e a idade mínima de conta (1 dia para criar comunidade ou página, 3 dias para depoimento, 7 dias para selo) existem contra contas falsas criadas em série, o que o SECURITY.md chama de sock puppets. A carência é medida pelo relógio do relé, e quem tenta antes recebe o código em_carencia. Os números são provisórios e nenhum foi medido com uso real.',
   },
   {

@@ -291,6 +291,7 @@ Same fields as `comunidade-criar`, plus `comunidade` (the `id`), all required: i
 
 - Creates: moderator or owner. **Only the owner changes `acesso`** (`sem_permissao`). Changing the name obeys the unique-name rule.
 - Effect: replaces the state. Topics in categories that left the list **keep** the category they had.
+- When it becomes `aberta` (from `moderada` or `fechada`), every pending join request becomes a membership at once and the requester gets `entrada-aprovada`, as if approved (a rover at the cap of communities stays on the list for the owner to decide). The members already inside stay.
 - When it becomes `fechada`, the community disappears from lists and search at once. When it stops being `fechada`, the old content becomes public: **the relay asks that the owner know this (the screen must warn)**; the protocol does not prevent it.
 
 ### 4.10 `comunidade-adesao`
@@ -364,7 +365,7 @@ A rover never acts on itself (`esquema`). A moderator never acts on the owner. A
 
 `enquete.opcoes`: list of 2 to 6 one-line `texto(1..60)`, no repetition. `enquete.encerraEm`: `instante` between `criadoEm + 1 hour` and `criadoEm + 30 days`. The poll **does not change after creation** (editing does not touch it).
 
-- Creates: a **member** (not banned) of the community, who has been a member for at least **1 hour** (`em_carencia` before that; the owner and moderators do not wait). Closed community: `nao_encontrado`.
+- Creates: a **member** (not banned) of the community, who has been a member for at least **1 hour** in an `aberta` community (`em_carencia` before that; the owner and moderators do not wait). In a `moderada` or `fechada` community there is no wait: the approval or the invitation is the gate. Closed community: `nao_encontrado`.
 - Effect: creates the topic. The object id is the topic id. The topic activity starts now.
 - Notifications: `mencao` to the mentioned people who can see the topic.
 
@@ -391,7 +392,7 @@ A reply in a thread, one level of nesting, with quoting.
 | `cita` | `id` of any live reply in this topic, or `null` |
 | `texto` | `texto(1..1500)`, multiline, `links: 2` |
 
-- Creates: a member (not banned) of the topic's community, for at least **10 minutes** (`em_carencia` before that; moderator and owner do not wait). Locked topic: `trancado`, unless the author is a moderator or owner.
+- Creates: a member (not banned) of the topic's community, for at least **10 minutes** in an `aberta` community (`em_carencia` before that; moderator and owner do not wait). In a `moderada` or `fechada` community there is no wait. Locked topic: `trancado`, unless the author is a moderator or owner.
 - Nesting: if `em` is a reply that is already the child of another, `resposta_funda`. To reply to a child, reply to the parent and **quote** the child.
 - The quote is just the `id`: the relay returns the excerpt of what is alive at the moment (there is no copy of the quoted text inside the object, so it is not possible to forge what someone said). If the quoted reply was removed, the quote comes without an excerpt.
 - Accounts less than 1 day old reply at most 6 times per hour (20% of the ceiling of 30) and, **all new accounts together**, at most 60 per hour in the same topic (`limite_de_taxa`): a burst from many small accounts does not get through.
@@ -1053,7 +1054,7 @@ All in the usual format. The 0.2 codes remain valid.
 | `ja_existe` | 409 | the requested state already exists (already a friend, already a member, already voted, already gave the badge, already appealed, name in use) |
 | `limite_de_estrutura` | 409 | exceeded a structural limit from section 11.4 |
 | `trancado` | 403 | the topic is locked |
-| `em_carencia` | 403 | the author joined the community recently: a topic waits 1 hour, a reply 10 minutes (`Retry-After` with what is missing) |
+| `em_carencia` | 403 | the author joined an `aberta` community recently: a topic waits 1 hour, a reply 10 minutes (`Retry-After` and `retryAfterS` with what is missing; the sentence ends with "Libera em ..."). A `moderada` or `fechada` community does not wait |
 | `enquete_encerrada` | 409 | the poll is past its deadline |
 | `fora_da_janela` | 409 | the edit window passed, or the appeal window |
 

@@ -237,7 +237,7 @@ export const guidesPt: Guide[] = [
         titulo: 'Entrar, convidar e a defesa contra invasão',
         paragrafos: [
           'As ações de participação são do próprio rover: entrar, sair, aceitar ou recusar convite e cancelar pedido. O dono não sai sem transferir a posse. Em uma comunidade aberta, acima de 30 entradas por hora a entrada vira pedido, como defesa contra uma enxurrada de contas.',
-          'Quem entra espera antes de agir: 10 minutos para responder e 1 hora para abrir tópico. Votar em enquete não tem espera. O dono e os moderadores não esperam. Contas com menos de 1 dia respondem no máximo 6 vezes por hora, e todas as contas novas somadas respondem no máximo 60 por hora no mesmo tópico.',
+          'Quem entra espera antes de agir: 10 minutos para responder e 1 hora para abrir tópico. Votar em enquete não tem espera. O dono e os moderadores não esperam. Em comunidade moderada ou fechada não há espera: a aprovação ou o convite já basta. Contas com menos de 1 dia respondem no máximo 6 vezes por hora, e todas as contas novas somadas respondem no máximo 60 por hora no mesmo tópico.',
         ],
       },
       {

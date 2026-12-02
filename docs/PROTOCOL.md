@@ -606,7 +606,7 @@ The table below is the one in `packages/protocol/src/errors.js`, code by code, i
 | `ja_existe` | 409 | Nada a fazer: já está assim. |
 | `limite_de_estrutura` | 409 | Tire um item antes de pôr outro: a mensagem diz qual limite de quantidade foi atingido. |
 | `trancado` | 403 | Um moderador precisa destrancar o tópico. |
-| `em_carencia` | 403 | Espere o tempo de `retryAfterS` desde a sua entrada na comunidade. |
+| `em_carencia` | 403 | Espere o tempo de `retryAfterS` desde a sua entrada na comunidade. A espera só vale em comunidade aberta: em moderada ou fechada, a aprovação ou o convite já basta. |
 | `enquete_encerrada` | 409 | Nada libera: a enquete acabou. |
 | `fora_da_janela` | 409 | Nada libera: o prazo desta ação passou. |
 | `estado_da_conversa` | 409 | Leia a conversa de novo (GET /v1/rovers/:uid/conversas/:id) e aja conforme o estado dela. |
@@ -713,7 +713,7 @@ On the 0.2 routes, the relay only looks at the header when the requested rover's
 | New rover | the per-rover rate caps are 20% on the first day of the account and 50% up to 7 days (minimum 1); profile and removal by the author are exempt, and a verified issuer account does not have this factor (0.10.1) |
 | Minimum age | create a community or page 1 day; testimonial 3 days; badge 7 days; upload and publish an image 1 day (0.5.0). A verified issuer account does not wait (0.10.1) |
 | Bursts against one target | 3 wall messages per day per pair; 30 wall messages per day from non-friends per wall; 10 badges received per day; 60 replies per hour from accounts under 1 day old in the same topic; 20 mention notifications per hour from non-friends |
-| Participation waiting period | topic, 1 hour; reply, 10 minutes; vote, none (membership is enough) |
+| Participation waiting period | in an `aberta` community: topic, 1 hour; reply, 10 minutes; vote, none (membership is enough). In a `moderada` or `fechada` one, none: the approval or the invitation is the gate |
 | Joins to an open community | above 30 per hour, the join becomes a request |
 | Topic edit | 30 minutes, 5 edits |
 | Retention of content removed by a responsible party | 30 days (for the appeal); appeal within 14 days |

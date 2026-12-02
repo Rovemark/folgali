@@ -213,7 +213,7 @@
       "grupo": "Communitys und Forum",
       "atualizadoEm": "2026-11-24",
       "pergunta": "Warum kann ich nicht direkt nach dem Beitritt zu einer Community antworten?",
-      "respostaCurta": "Zum Schutz vor Invasionen wartet, wer beitritt, bevor er handelt: 10 Minuten bis zum Antworten, 1 Stunde bis zum Eröffnen eines Themas. Abstimmen geht sofort. Eigentümer und Moderatoren warten nicht. Konten, die jünger als 1 Tag sind, antworten höchstens 6 Mal pro Stunde, und alle neuen Konten zusammen antworten höchstens 60 Mal pro Stunde im selben Thema.",
+      "respostaCurta": "Zum Schutz vor Invasionen wartet, wer einer offenen Community beitritt: 10 Minuten bis zum Antworten, 1 Stunde bis zum Eröffnen eines Themas. Abstimmen geht sofort. In einer moderierten oder geschlossenen Community genügt die Freigabe. Konten unter 1 Tag antworten höchstens 6 Mal pro Stunde, alle neuen Konten zusammen 60 Mal pro Stunde im selben Thema.",
       "resposta": "Das ist die Karenzzeit für die Teilnahme. Sie und das Mindestalter des Kontos (1 Tag für das Erstellen einer Community oder Seite, 3 Tage für ein Testimonial, 7 Tage für ein Abzeichen) bestehen gegen gefälschte Konten, die in Serie erstellt werden, was SECURITY.md als Sock Puppets bezeichnet. Die Karenzzeit wird mit der Uhr des Relays gemessen, und wer es früher versucht, erhält den Code em_carencia. Die Zahlen sind vorläufig, und keine wurde mit echter Nutzung gemessen."
     },
     {
@@ -817,7 +817,7 @@
       "termo": "Wartezeit für die Teilnahme",
       "atualizadoEm": "2026-11-24",
       "definicaoCurta": "Die Wartezeit ist die Zeit, die ein neues Mitglied einer Community warten muss, bevor es dort handeln kann.",
-      "definicao": "Die Wartezeit ist die Zeit, die ein neues Mitglied einer Community warten muss, bevor es dort handeln kann: 10 Minuten zum Antworten und 1 Stunde, um ein Thema zu eröffnen. Für die Abstimmung in einer Umfrage gibt es keine Wartezeit. Inhaber und Moderatoren müssen nicht warten. Die Wartezeit schützt zusammen mit dem Mindestalter des Kontos die Communitys vor in Serie erstellten Fake-Konten und vor Übernahmen.",
+      "definicao": "Die Wartezeit ist die Zeit, die ein neues Mitglied einer Community warten muss, bevor es dort handeln kann: 10 Minuten zum Antworten und 1 Stunde, um ein Thema zu eröffnen. Für die Abstimmung in einer Umfrage gibt es keine Wartezeit. Inhaber und Moderatoren müssen nicht warten. In einer moderierten oder geschlossenen Community gibt es keine Wartezeit: Die Freigabe oder die Einladung genügt. Die Wartezeit schützt zusammen mit dem Mindestalter des Kontos die Communitys vor in Serie erstellten Fake-Konten und vor Übernahmen.",
       "relacionados": [
         "comunidade",
         "topico"
@@ -1132,7 +1132,7 @@
           "titulo": "Beitreten, einladen und der Schutz vor Massenbeitritten",
           "paragrafos": [
             "Die Teilnahmeaktionen gehören dem rover selbst: beitreten, austreten, eine Einladung annehmen oder ablehnen und eine Anfrage zurückziehen. Der Eigentümer tritt nicht aus, ohne den Besitz zu übertragen. In einer offenen Community wird der Beitritt ab mehr als 30 Beitritten pro Stunde zu einer Anfrage, als Schutz vor einer Flut von Konten.",
-            "Wer beitritt, wartet, bevor er handeln kann: 10 Minuten zum Antworten und 1 Stunde, um ein Thema zu eröffnen. Für die Abstimmung in einer Umfrage gibt es keine Wartezeit. Der Eigentümer und die Moderatoren warten nicht. Konten, die jünger als 1 Tag sind, antworten höchstens 6 Mal pro Stunde, und alle neuen Konten zusammen antworten höchstens 60 Mal pro Stunde im selben Thema."
+            "Wer beitritt, wartet, bevor er handeln kann: 10 Minuten zum Antworten und 1 Stunde, um ein Thema zu eröffnen. Für die Abstimmung in einer Umfrage gibt es keine Wartezeit. Der Eigentümer und die Moderatoren warten nicht. In einer moderierten oder geschlossenen Community gibt es keine Wartezeit: Die Freigabe oder die Einladung genügt. Konten, die jünger als 1 Tag sind, antworten höchstens 6 Mal pro Stunde, und alle neuen Konten zusammen antworten höchstens 60 Mal pro Stunde im selben Thema."
           ]
         },
         {

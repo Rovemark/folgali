@@ -213,7 +213,7 @@
       "grupo": "Communautés et forum",
       "atualizadoEm": "2026-11-24",
       "pergunta": "Pourquoi ne puis-je pas répondre juste après avoir rejoint une communauté ?",
-      "respostaCurta": "Pour empêcher les invasions, ceux qui rejoignent attendent avant d'agir : 10 minutes pour répondre, 1 heure pour ouvrir un sujet, aucune pour voter. Le propriétaire et les modérateurs n'attendent pas. Les comptes de moins de 1 jour répondent au plus 6 fois par heure, et tous les nouveaux comptes réunis répondent au plus 60 fois par heure dans le même sujet.",
+      "respostaCurta": "Pour empêcher les invasions, qui rejoint une communauté ouverte attend : 10 minutes pour répondre, 1 heure pour ouvrir un sujet. Voter dans un sondage est immédiat. Dans une communauté modérée ou fermée, l'approbation suffit. Les comptes de moins de 1 jour répondent au plus 6 fois par heure, et les nouveaux comptes réunis, 60 par heure dans le même sujet.",
       "resposta": "C'est le délai de carence de participation. Avec l'âge minimal du compte (1 jour pour créer une communauté ou une page, 3 jours pour un témoignage, 7 jours pour un badge), il existe contre les faux comptes créés en série, ce que le SECURITY.md appelle des sock puppets. Le délai de carence est mesuré par l'horloge du relais, et celui qui essaie avant reçoit le code em_carencia. Les chiffres sont provisoires et aucun n'a été mesuré en usage réel."
     },
     {
@@ -817,7 +817,7 @@
       "termo": "Délai de carence de participation",
       "atualizadoEm": "2026-11-24",
       "definicaoCurta": "Le délai de carence est le temps qu'un nouveau membre d'une communauté attend avant de pouvoir y agir.",
-      "definicao": "Le délai de carence est le temps qu'un nouveau membre d'une communauté attend avant de pouvoir y agir : 10 minutes pour répondre et 1 heure pour ouvrir un sujet. Voter dans un sondage n'a pas de délai de carence. Le propriétaire et les modérateurs n'attendent pas. Le délai de carence, avec l'âge minimal du compte, protège les communautés contre les faux comptes créés en série et contre les invasions.",
+      "definicao": "Le délai de carence est le temps qu'un nouveau membre d'une communauté attend avant de pouvoir y agir : 10 minutes pour répondre et 1 heure pour ouvrir un sujet. Voter dans un sondage n'a pas de délai de carence. Le propriétaire et les modérateurs n'attendent pas. Dans une communauté modérée ou fermée, il n'y a pas d'attente : l'approbation ou l'invitation suffit. Le délai de carence, avec l'âge minimal du compte, protège les communautés contre les faux comptes créés en série et contre les invasions.",
       "relacionados": [
         "comunidade",
         "topico"
@@ -1132,7 +1132,7 @@
           "titulo": "Rejoindre, inviter et la défense contre l'invasion",
           "paragrafos": [
             "Les actions de participation relèvent du rover lui-même : rejoindre, quitter, accepter ou refuser une invitation et annuler une demande. Le propriétaire ne part pas sans transférer la propriété. Dans une communauté ouverte, au-delà de 30 entrées par heure, l'entrée devient une demande, comme défense contre un afflux de comptes.",
-            "Qui rejoint attend avant d'agir : 10 minutes pour répondre et 1 heure pour ouvrir un sujet. Voter dans un sondage ne demande aucune attente. Le propriétaire et les modérateurs n'attendent pas. Les comptes de moins de 1 jour répondent au maximum 6 fois par heure, et tous les nouveaux comptes cumulés répondent au maximum 60 fois par heure dans le même sujet."
+            "Qui rejoint attend avant d'agir : 10 minutes pour répondre et 1 heure pour ouvrir un sujet. Voter dans un sondage ne demande aucune attente. Le propriétaire et les modérateurs n'attendent pas. Dans une communauté modérée ou fermée, il n'y a pas d'attente : l'approbation ou l'invitation suffit. Les comptes de moins de 1 jour répondent au maximum 6 fois par heure, et tous les nouveaux comptes cumulés répondent au maximum 60 fois par heure dans le même sujet."
           ]
         },
         {

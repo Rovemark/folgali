@@ -180,7 +180,7 @@ export const faqEn: Faq[] = [
   {
     id: 'carencia', grupo: COMM, atualizadoEm: D,
     pergunta: 'Why can\'t I reply right after joining a community?',
-    respostaCurta: 'To stop invasions, newcomers wait before acting: 10 minutes to reply, 1 hour to open a topic. Voting in a poll has no wait. Owners and moderators do not wait. Accounts under 1 day old reply at most 6 times per hour, and all new accounts combined reply at most 60 times per hour in the same topic.',
+    respostaCurta: 'To stop invasions, newcomers to an open community wait: 10 minutes to reply, 1 hour to open a topic. Voting in a poll has no wait. A moderated or closed community needs only the approval. Accounts under 1 day old reply at most 6 times per hour, and new accounts together at most 60 times per hour per topic.',
     resposta: 'This is the participation grace period. It and the minimum account age (1 day to create a community or page, 3 days for a testimonial, 7 days for a badge) exist against fake accounts created in series, which SECURITY.md calls sock puppets. The grace period is measured by the relay clock, and anyone who tries earlier receives the code em_carencia. The numbers are provisional and none has been measured under real use.',
   },
   {

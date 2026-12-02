@@ -213,7 +213,7 @@
       "grupo": "Communities en forum",
       "atualizadoEm": "2026-11-24",
       "pergunta": "Waarom kan ik niet meteen reageren nadat ik me bij een community heb aangesloten?",
-      "respostaCurta": "Om invasies te voorkomen wacht wie toetreedt eerst voor hij iets doet: 10 minuten om te antwoorden, 1 uur om een onderwerp te openen. Stemmen in een peiling kan meteen. Eigenaar en moderators wachten niet. Accounts jonger dan 1 dag antwoorden maximaal 6 keer per uur, en alle nieuwe accounts samen antwoorden maximaal 60 keer per uur op hetzelfde onderwerp.",
+      "respostaCurta": "Om invasies te voorkomen wacht wie een open community binnenkomt: 10 minuten om te antwoorden, 1 uur om een onderwerp te openen. Stemmen in een peiling kan meteen. In een gemodereerde of gesloten community is de goedkeuring genoeg. Accounts jonger dan 1 dag antwoorden maximaal 6 keer per uur, en alle nieuwe accounts samen 60 keer per uur per onderwerp.",
       "resposta": "Dat is de wachttijd voor deelname. Die en de minimale accountleeftijd (1 dag om een community of pagina aan te maken, 3 dagen voor een aanbeveling, 7 dagen voor een badge) bestaan tegen valse accounts die in serie worden aangemaakt, wat SECURITY.md sock puppets noemt. De wachttijd wordt gemeten met de klok van de relay, en wie eerder probeert krijgt de code em_carencia. De getallen zijn voorlopig en geen enkel is gemeten met echt gebruik."
     },
     {
@@ -817,7 +817,7 @@
       "termo": "Wachttijd voor deelname",
       "atualizadoEm": "2026-11-24",
       "definicaoCurta": "De wachttijd is de tijd die een nieuw lid van een community wacht voordat het er kan handelen.",
-      "definicao": "De wachttijd is de tijd die een nieuw lid van een community wacht voordat het er kan handelen: 10 minuten om te antwoorden en 1 uur om een topic te openen. Stemmen in een poll kent geen wachttijd. Eigenaar en moderators wachten niet. De wachttijd beschermt, samen met de minimumleeftijd van het account, de communities tegen in serie aangemaakte nepaccounts en tegen invallen.",
+      "definicao": "De wachttijd is de tijd die een nieuw lid van een community wacht voordat het er kan handelen: 10 minuten om te antwoorden en 1 uur om een topic te openen. Stemmen in een poll kent geen wachttijd. Eigenaar en moderators wachten niet. In een gemodereerde of gesloten community is er geen wachttijd: de goedkeuring of de uitnodiging is genoeg. De wachttijd beschermt, samen met de minimumleeftijd van het account, de communities tegen in serie aangemaakte nepaccounts en tegen invallen.",
       "relacionados": [
         "comunidade",
         "topico"
@@ -1132,7 +1132,7 @@
           "titulo": "Binnenkomen, uitnodigen en de verdediging tegen invallen",
           "paragrafos": [
             "De acties voor deelname zijn van de rover zelf: binnenkomen, verlaten, een uitnodiging accepteren of afwijzen en een verzoek annuleren. De eigenaar vertrekt niet zonder het eigenaarschap over te dragen. In een open community wordt binnenkomen boven 30 toetredingen per uur een verzoek, als verdediging tegen een stortvloed aan accounts.",
-            "Wie binnenkomt wacht voordat hij handelt: 10 minuten om te antwoorden en 1 uur om een topic te openen. Stemmen in een poll kent geen wachttijd. De eigenaar en de moderators wachten niet. Accounts van minder dan 1 dag antwoorden maximaal 6 keer per uur, en alle nieuwe accounts samen antwoorden maximaal 60 per uur in hetzelfde topic."
+            "Wie binnenkomt wacht voordat hij handelt: 10 minuten om te antwoorden en 1 uur om een topic te openen. Stemmen in een poll kent geen wachttijd. De eigenaar en de moderators wachten niet. In een gemodereerde of gesloten community is er geen wachttijd: de goedkeuring of de uitnodiging is genoeg. Accounts van minder dan 1 dag antwoorden maximaal 6 keer per uur, en alle nieuwe accounts samen antwoorden maximaal 60 per uur in hetzelfde topic."
           ]
         },
         {

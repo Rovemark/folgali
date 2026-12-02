@@ -330,16 +330,33 @@ export class Write extends Index {
     const { com: using, papel: role } = this.requireRole(c.comunidade, obj.autor, 'moderador')
     if (c.acesso !== using.acesso && role !== 'dono') throw new ProtocolError('sem_permissao', { campo: 'objeto.corpo.acesso' })
     this._nameFree(c.nome, c.acesso, using.id)
+    const opening = using.acesso !== 'aberta' && c.acesso === 'aberta'
     return {
       ctx: using.id,
       alvo: using.id,
-      depois: () => {
+      depois: ({ agora: t }) => {
         this.a.executar(
           'UPDATE comunidades SET nome = :nome, chave_nome = :chave, descricao = :descricao, regras = :regras, tema = :tema, acesso = :acesso, categorias = :categorias, versao_id = :versao, adulto = :adulto WHERE id = :id',
           { id: using.id, nome: c.nome, chave: nameKey(c.nome), descricao: c.descricao, regras: c.regras, tema: c.tema, acesso: c.acesso, categorias: JSON.stringify(c.categorias), versao: obj.id, adulto: c.adulto === true ? 1 : 0 }
         )
         this.index('comunidade', using.id, using.id, c.nome, `${c.descricao} ${c.tema}`)
+        if (opening) this._admitPendingRequests(using.id, obj, t)
       }
+    }
+  }
+
+  /**
+   * The owner opened the door: whoever was waiting for an answer comes in, as if approved, and hears it with `entrada-aprovada`.
+   * Left on the list, the request would hang forever (an open community has no one deciding requests and the requester cannot ask
+   * again). A rover already at the cap of communities stays on the list, for the owner to decide like any request.
+   */
+  _admitPendingRequests(id, obj, t) {
+    const waiting = this.a.todos('SELECT uid FROM pedidos_de_entrada WHERE comunidade = :id ORDER BY em, uid', { id })
+    for (const { uid } of waiting) {
+      if (this.contar('FROM membros WHERE uid = :uid', { uid }) >= STRUCTURE.communitiesAsMember) continue
+      this.a.executar('DELETE FROM pedidos_de_entrada WHERE comunidade = :id AND uid = :uid', { id, uid })
+      this.a.executar("INSERT OR IGNORE INTO membros (comunidade, uid, papel, desde) VALUES (:id, :uid, 'membro', :t)", { id, uid, t })
+      this.notify(uid, 'entrada-aprovada', { origem: obj.autor, objeto: obj.id, comunidade: id }, t)
     }
   }
 
@@ -524,7 +541,14 @@ export class Write extends Index {
   // FORUM
   // ====================================================================================================
 
+  /**
+   * The wait of whoever has just joined. It protects the OPEN door, where anyone walks in at once (a raid of fresh members flooding
+   * the forum). In a moderated or closed community the owner or a moderator already chose who came in (approval or invitation), so
+   * that choice is the gate and the approved rover writes at once. The rule follows the access the community has NOW: the owner who
+   * closes the door also lifts the wait of whoever is inside, and the one who opens it brings the wait back for newcomers.
+   */
   _requireGracePeriod(using, uid, seconds, now) {
+    if (using.acesso !== 'aberta') return
     const m = this.a.um('SELECT papel, desde FROM membros WHERE comunidade = :c AND uid = :uid', { c: using.id, uid })
     if (m.desde + seconds > now) throw new ProtocolError('em_carencia', { retryAfterS: m.desde + seconds - now })
   }

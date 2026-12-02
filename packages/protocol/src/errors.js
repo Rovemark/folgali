@@ -56,7 +56,7 @@ const TABLE = Object.freeze({
   ja_existe: [409, 'Isso já existe ou já está nesse estado.', 'Nada a fazer: já está assim.'],
   limite_de_estrutura: [409, 'Passou de um limite de quantidade do protocolo.', 'Tire um item antes de pôr outro: a mensagem diz qual limite de quantidade foi atingido.'],
   trancado: [403, 'O tópico está trancado.', 'Um moderador precisa destrancar o tópico.'],
-  em_carencia: [403, 'Ainda não passou o tempo mínimo de participação na comunidade.', 'Espere o tempo de `retryAfterS` desde a sua entrada na comunidade.'],
+  em_carencia: [403, 'Ainda não passou o tempo mínimo de participação na comunidade.', 'Espere o tempo de `retryAfterS` desde a sua entrada na comunidade. A espera só vale em comunidade aberta: em moderada ou fechada, a aprovação ou o convite já basta.'],
   enquete_encerrada: [409, 'A enquete já encerrou.', 'Nada libera: a enquete acabou.'],
   fora_da_janela: [409, 'Passou o prazo desta ação.', 'Nada libera: o prazo desta ação passou.'],
   // 0.4.0: private messages (PROTOCOL.md section 15.11)

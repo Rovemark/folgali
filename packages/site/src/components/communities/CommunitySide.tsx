@@ -21,6 +21,10 @@ export default function CommunitySide({ c, team, d, lang, demonstration, nextEve
       <section className="box lat-block" aria-labelledby="com-lado-sobre">
         <h2 id="com-lado-sobre" className="lat-title">{t.sobre}</h2>
         <p className="com-side-text">{c.descricao}</p>
+        {/* how one gets in, in the words the community-creation screen already uses (all 12 languages) */}
+        <p className="fine com-side-access">
+          <strong>{d.socComum.acessos[c.acesso].nome}.</strong> {d.socComum.acessos[c.acesso].texto}
+        </p>
         <p className="fine">{plural(t.membros, c.membros)}</p>
       </section>
       {nextEvents}

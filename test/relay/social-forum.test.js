@@ -75,6 +75,43 @@ test('grace period: a new member opens a topic only after 1 hour; moderator and 
   assert.equal(x.does(mod, 'topico', topicBody(c, { titulo: 'Do moderador' })).estado, 'aceito', 'a new moderator does not wait')
 })
 
+test('grace period: approval is the gate; a rover approved into a moderated community, or invited into a closed one, writes at once', () => {
+  const x = fresh()
+  const owner = x.rover()
+  const orion = x.rover()
+  const invited = x.rover()
+  const moderated = x.comunidade(owner, { acesso: 'moderada' })
+  const closed = x.comunidade(owner, { acesso: 'fechada' })
+  const t0 = x.topico(owner, moderated)
+  const t1 = x.topico(owner, closed)
+  // moderated: the request, then the approval, and the same instant a reply and a topic
+  assert.equal(x.ok(orion, 'comunidade-adesao', { comunidade: moderated, acao: 'entrar' }).resultado, 'pendente')
+  x.gestao(owner, moderated, orion, 'aprovar-pedido')
+  assert.equal(x.does(orion, 'resposta-forum', { topico: t0, em: null, cita: null, texto: 'Cheguei com um mapa.' }).estado, 'aceito', 'an approved rover replies at once')
+  assert.equal(x.does(orion, 'topico', topicBody(moderated, { titulo: 'Frislanda, 1558' })).estado, 'aceito', 'and opens a topic at once')
+  // closed: the invitation, then accepting it, and the same instant a reply and a topic
+  x.gestao(owner, closed, invited, 'convidar')
+  x.ok(invited, 'comunidade-adesao', { comunidade: closed, acao: 'aceitar-convite' })
+  assert.equal(x.does(invited, 'resposta-forum', { topico: t1, em: null, cita: null, texto: 'Obrigado pelo convite.' }).estado, 'aceito')
+  assert.equal(x.does(invited, 'topico', topicBody(closed, { titulo: 'Do convidado' })).estado, 'aceito')
+})
+
+test('grace period: an open community keeps the wait, and the refusal says when it unlocks, in the field and in the sentence', () => {
+  const x = fresh()
+  const owner = x.rover()
+  const orion = x.rover()
+  const c = x.comunidade(owner)
+  const t0 = x.topico(owner, c)
+  x.entra(orion, c, { wait: false })
+  x.advance(60)
+  const e = errorOf(() => x.ok(orion, 'resposta-forum', { topico: t0, em: null, cita: null, texto: 'oi' }))
+  assert.equal(e.codigo, 'em_carencia')
+  assert.equal(e.retryAfterS, TIMES.graceForReplyS - 60)
+  assert.match(e.message, /Libera em 9 minutos\.$/)
+  assert.equal(e.toJson().erro.retryAfterS, TIMES.graceForReplyS - 60, 'the wire carries the wait the app already reads')
+  assert.match(e.toJson().erro.libera, /aberta/, 'what unblocks it names the open door')
+})
+
 test('topic: the text goes through the filters and hashtags become usage tags; a mention notifies only whoever can read', () => {
   const x = forum()
   assert.equal(x.code(x.ana, 'topico', topicBody(x.c, { texto: 'fale com ana@exemplo.com' })), 'vazamento')

@@ -138,6 +138,13 @@ describe('member grace period', () => {
     for (const q of [D, M]) for (const a of ['postar-topico', 'responder', 'votar'] as const) expect(verdict(canInCommunity(a, { ...q, memberFor: 0 }, 'aberta'))).toBe(true)
     expect(verdict(canInCommunity('postar-topico', m, 'aberta'))).toBe(true)
   })
+  it('a moderated or closed community has no grace period: the approval or the invitation is the gate', () => {
+    for (const access of ['moderada', 'fechada'] as const) {
+      expect(verdict(canInCommunity('postar-topico', { ...m, memberFor: 0 }, access))).toBe(true)
+      expect(verdict(canInCommunity('responder', { ...m, memberFor: 0 }, access))).toBe(true)
+    }
+    expect(verdict(canInCommunity('responder', { ...n, memberFor: 0 }, 'moderada'))).toBe('nao-e-membro')
+  })
   it('the banned one is stopped before the grace period, and so is the non-member', () => {
     expect(verdict(canInCommunity('postar-topico', { ...B, memberFor: 99999 }, 'aberta'))).toBe('banido')
     expect(verdict(canInCommunity('postar-topico', { ...n, memberFor: 99999 }, 'aberta'))).toBe('nao-e-membro')

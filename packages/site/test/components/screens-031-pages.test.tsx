@@ -253,7 +253,15 @@ describe('community where Lumi was banned: appeal deadline', () => {
 })
 
 describe('new topic: member grace period with the minutes left', () => {
-  it('someone who joined 20 minutes ago sees "tópicos abrem em 40 minutos" (relay 0.3.1) and the form continues', async () => {
+  /** The same community seen as OPEN: the wait protects only the open door. */
+  const asOpen = (c: FakeClient) => {
+    const x = Object.create(c) as FakeClient
+    const community = c.comunidade.bind(c)
+    x.comunidade = async (id: string) => ({ ...(await community(id)), acesso: 'aberta' }) as Awaited<ReturnType<FakeClient['comunidade']>>
+    return x
+  }
+  it('in an open community, someone who joined 20 minutes ago sees "tópicos abrem em 40 minutos" (relay 0.3.1) and the form continues', async () => {
+    current = asOpen(fake)
     const you = (await fake.comunidade(COMMUNITIES.cozinha)).voce
     expect(you?.membroDesde).toBeTruthy()
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -261,7 +269,16 @@ describe('new topic: member grace period with the minutes left', () => {
     await renderScreen(NewTopic({ params: Promise.resolve({ ...lang, id: COMMUNITIES.cozinha }), searchParams: Promise.resolve({}) }))
     expect(screen.getByText('Você entrou há pouco: tópicos abrem em 40 minutos.')).toBeInTheDocument()
   })
+  it('in the moderated community the approved member waits for nothing: the approval is the gate', async () => {
+    const c = await fake.comunidade(COMMUNITIES.cozinha)
+    expect(c.acesso).toBe('moderada')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(Date.parse(c.voce!.membroDesde!) + 20 * 60_000))
+    await renderScreen(NewTopic({ params: Promise.resolve({ ...lang, id: COMMUNITIES.cozinha }), searchParams: Promise.resolve({}) }))
+    expect(screen.queryByText(/Você entrou há pouco/)).toBeNull()
+  })
   it('once the hour passes, the notice goes away', async () => {
+    current = asOpen(fake)
     const you = (await fake.comunidade(COMMUNITIES.cozinha)).voce
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(Date.parse(you!.membroDesde!) + 61 * 60_000))

@@ -100,6 +100,26 @@ test('moderated: joining is a request; the moderator approves or refuses; the re
   assert.equal(x.code(x.dono, 'comunidade-gestao', { comunidade: c, alvo: x.m3.uid, acao: 'aprovar-pedido', motivo: null }), 'nao_encontrado')
 })
 
+test('access: the owner opens a moderated community and every pending request becomes a member, with the approval notice', () => {
+  const x = base()
+  const c = x.comunidade(x.dono, { acesso: 'moderada' })
+  const before = x.s.comunidade(c)
+  x.ok(x.m1, 'comunidade-adesao', { comunidade: c, acao: 'entrar' })
+  x.ok(x.m2, 'comunidade-adesao', { comunidade: c, acao: 'entrar' })
+  const body = (acesso) => ({ comunidade: c, nome: before.nome, descricao: before.descricao, regras: before.regras, tema: before.tema, acesso, categorias: [] })
+  assert.equal(x.does(x.dono, 'comunidade-atualizar', body('aberta')).estado, 'aceito', 'the owner opens it')
+  assert.equal(x.s.comunidade(c).acesso, 'aberta')
+  assert.deepEqual([x.s.papel(c, x.m1.uid), x.s.papel(c, x.m2.uid)], ['membro', 'membro'], 'whoever was waiting is in')
+  assert.equal(x.s.pedidosDe(c, { credencial: x.como(x.dono) }).itens.length, 0, 'no request is left hanging')
+  assert.ok(notices(x, x.m1).includes('entrada-aprovada'))
+  assert.equal(x.ok(x.m3, 'comunidade-adesao', { comunidade: c, acao: 'entrar' }).resultado, 'membro', 'from now on joining is direct')
+  // and back: closing the door again keeps the members and turns new joins into requests
+  assert.equal(x.does(x.dono, 'comunidade-atualizar', body('moderada')).estado, 'aceito')
+  assert.equal(x.s.papel(c, x.m1.uid), 'membro')
+  const late = x.rover()
+  assert.equal(x.ok(late, 'comunidade-adesao', { comunidade: c, acao: 'entrar' }).resultado, 'pendente')
+})
+
 test('closed: nobody joins without an invitation (404, as if it did not exist); with an invitation, accepting joins; refusing does not', () => {
   const x = base()
   const c = x.comunidade(x.dono, { acesso: 'fechada' })

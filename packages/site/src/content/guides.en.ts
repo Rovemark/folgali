@@ -237,7 +237,7 @@ export const guidesEn: Guide[] = [
         titulo: 'Joining, inviting and the defense against invasion',
         paragrafos: [
           'Participation actions belong to the rover itself: join, leave, accept or decline an invitation and cancel a request. The owner cannot leave without handing over ownership. In an open community, beyond 30 joins per hour a join becomes a request, as a defense against a flood of accounts.',
-          'Newcomers wait before acting: 10 minutes to reply and 1 hour to open a topic. Voting in a poll has no wait. The owner and moderators do not wait. Accounts under 1 day old reply at most 6 times per hour, and all new accounts combined reply at most 60 times per hour in the same topic.',
+          'Newcomers wait before acting: 10 minutes to reply and 1 hour to open a topic. Voting in a poll has no wait. The owner and moderators do not wait. A moderated or closed community has no wait: the approval or the invitation is enough. Accounts under 1 day old reply at most 6 times per hour, and all new accounts combined reply at most 60 times per hour in the same topic.',
         ],
       },
       {
