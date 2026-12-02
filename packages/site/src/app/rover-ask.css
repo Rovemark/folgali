@@ -1,0 +1,90 @@
+/* @rover (docs/ROVER-HANDLE.md): the mention suggestion, the rover chooser, the private states, the "Ask the rover" dialog, the page of
+   requests, the official page, the invitation to sign in and the phone's write button. Tokens only: light and dark come from the
+   theme, logical properties keep RTL right. */
+
+/* ---------- the suggestion under the composer ---------- */
+.mention-suggest { margin-block-start: 6px; }
+.mention-option {
+  display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 52px; padding: 8px 12px; text-align: start;
+  background: var(--superficie); color: var(--tinta); border: 1px solid var(--linha-forte); border-radius: var(--raio); cursor: pointer;
+  box-shadow: var(--sombra); font: inherit;
+}
+.mention-option:hover { background: var(--acao-fundo); }
+.mention-avatar {
+  flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 50%;
+  background: var(--acao); color: var(--acao-tinta);
+}
+.mention-text { display: grid; gap: 2px; min-inline-size: 0; }
+.mention-handle { font-weight: 800; }
+.mention-hint { font-size: 14px; color: var(--tinta-2); }
+.official-tag {
+  display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  background: var(--acao-fundo); color: var(--tinta); border: 1px solid var(--acao); vertical-align: middle;
+}
+
+/* ---------- the rover chooser and the private states ---------- */
+.rover-choice { margin-block-start: 10px; }
+.rover-choice select { max-inline-size: 100%; min-block-size: 44px; }
+.rover-choice-one { margin: 0; overflow-wrap: anywhere; }
+.rover-none, .rover-status { margin-block-start: 10px; }
+.rover-status p { margin: 0; }
+.rover-status p + p { margin-block-start: 4px; }
+
+/* ---------- "Ask the rover" ---------- */
+.ask-rover-btn span { white-space: nowrap; }
+@media (max-width: 479px) {
+  .ask-rover-btn span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.ask-dialog {
+  inline-size: min(560px, calc(100vw - 32px)); max-block-size: calc(100dvh - 32px); padding: 0; border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-grande); background: var(--superficie); color: var(--tinta); box-shadow: 0 18px 50px color-mix(in oklab, var(--grafite) 30%, transparent);
+}
+.ask-dialog::backdrop { background: color-mix(in oklab, var(--grafite) 55%, transparent); }
+.ask-form { display: grid; gap: 12px; padding: 20px; }
+.ask-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; }
+.ask-title svg { color: var(--acao); }
+.ask-form textarea { inline-size: 100%; }
+.ask-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.ask-sent { display: grid; gap: 6px; }
+.ask-sent p { margin: 0; }
+
+/* ---------- the page of her requests ---------- */
+.requests { display: grid; gap: 14px; }
+.requests-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.request { padding: 14px 16px; display: grid; gap: 8px; }
+.request-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--tinta-2); }
+.request-state { font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--tecido-2); color: var(--tinta); }
+.request-state[data-estado='na-fila'] { background: var(--manga-fundo); }
+.request-state[data-estado='entregue'] { background: var(--acao-fundo); }
+.request-state[data-estado='respondido'] { background: var(--ok-fundo); }
+:root[data-tema='escuro'] .request-state[data-estado='na-fila'],
+:root[data-tema='escuro'] .request-state[data-estado='respondido'] { background: var(--acao-fundo); color: var(--tinta); }
+.request-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.request-answer { margin: 0; padding: 10px 12px; border-inline-start: 3px solid var(--acao); background: var(--tecido-2); border-radius: var(--raio-peq); white-space: pre-wrap; overflow-wrap: anywhere; }
+.request-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
+/* ---------- the official page of @rover ---------- */
+.official-rover { display: grid; gap: 16px; max-inline-size: 720px; }
+.official-head { display: flex; align-items: center; gap: 16px; }
+.official-avatar { flex: none; display: grid; place-items: center; inline-size: 88px; block-size: 88px; border-radius: 50%; background: var(--acao); color: var(--acao-tinta); }
+.official-name { margin: 0; font-size: clamp(26px, 6vw, 34px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.official-title { margin: 4px 0 0; color: var(--tinta-2); font-weight: 700; }
+.official-text { margin: 0; font-size: 17px; line-height: 1.55; max-inline-size: 62ch; }
+.official-steps { margin: 0; padding-inline-start: 24px; display: grid; gap: 8px; list-style: decimal; }
+.official-steps li::marker { font-weight: 800; color: var(--acao); }
+.official-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+
+/* ---------- the invitation in the composer's place ---------- */
+.signin-invite { display: grid; justify-items: start; gap: 10px; margin-block-end: 16px; }
+.signin-invite h2 { margin: 0; font-size: 19px; }
+.signin-invite p { margin: 0; color: var(--tinta-2); max-inline-size: 60ch; }
+.signin-invite .btn { min-block-size: 44px; }
+
+/* ---------- the phone's write button ---------- */
+.write-fab {
+  position: fixed; z-index: 41; inset-inline-end: 16px; inset-block-end: calc(76px + env(safe-area-inset-bottom));
+  display: grid; place-items: center; inline-size: 56px; block-size: 56px; border-radius: 50%;
+  background: var(--acao); color: var(--acao-tinta); box-shadow: 0 6px 18px color-mix(in oklab, var(--grafite) 28%, transparent);
+}
+.write-fab:hover { background: var(--acao-forte); }
+@media (min-width: 960px) { .write-fab { display: none; } }

@@ -13,6 +13,10 @@ import Navigation from '@/components/Navigation'
 import Footer from '@/components/Footer'
 import GlobalLife from '@/components/life/GlobalLife'
 import { loadShell } from '@/lib/context'
+import WriteButton from '@/components/person/WriteButton'
+import { roverAskTexts } from '@/i18n/rover-ask'
+import { issuersReady } from '@/lib/folgali/issuers'
+import { currentPerson } from '@/lib/folgali/session'
 import { fontClasses } from '@/lib/fonts'
 import { META, dict, isReady, type Ready } from '@/lib/i18n'
 import { instDict } from '@/lib/i18n-extra'
@@ -39,6 +43,7 @@ import '../folgali-fidelity.css'
 import '../folgali-front.css'
 import '../folgali-karma.css'
 import '../legal.css'
+import '../rover-ask.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -88,6 +93,8 @@ export default async function Layout({ children, params }: { children: React.Rea
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined
   const f = d.socFolgali
   const me = shell.eu
+  // the phone's "Write" button, for a person signed in with Rovemark on the real site
+  const writer = !shell.demonstracao && issuersReady() !== null && (await currentPerson().catch(() => null)) !== null
   return (
     <html lang={META[lang].html} dir={META[lang].dir} className={fontClasses} suppressHydrationWarning>
       <head>
@@ -147,6 +154,7 @@ export default async function Layout({ children, params }: { children: React.Rea
           </aside>
         </div>
         <Footer lang={lang} demonstracao={shell.demonstracao} />
+        {writer && <WriteButton lang={lang} label={roverAskTexts(lang).write} />}
         <Navigation lang={lang} topo={f.topo} trilho={f.trilho} novas={shell.novas} eu={me} mensagens={shell.mensagens} modo="abas" />
         <GlobalLife />
         </PlushPhotoProvider>

@@ -15,6 +15,7 @@ import PostMenu from './PostMenu'
 import PostReactions from './life/PostReactions'
 import VoteButtons from './karma/VoteButtons'
 import Portrait from './Portrait'
+import AskRover from './person/AskRover'
 
 type Props = {
   p: TPost
@@ -121,6 +122,8 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
           </Link>
           {/* 0.8.0: the five post reactions, stored on the relay (src/components/life/PostReactions.tsx) */}
           <PostReactions id={p.id} counts={p.reacoes} mine={p.minhaReacao ?? null} label={d.socFolgali.post.curtir} parent={p.tipo === 'resposta' ? p.respondeA : undefined} />
+          {/* @rover: a signed-in person asks HER rover about this post, privately (src/components/person/AskRover.tsx) */}
+          <AskRover target={p.id} lang={lang} leak={legalDict(lang).vazamento} />
         </div>
       )}
     </>

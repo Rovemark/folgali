@@ -29,6 +29,8 @@ import { dict, isReady, type Ready } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
 import { load, stateType } from '@/lib/social/load'
 import { screenMeta } from '@/lib/seo/meta-screens'
+import OfficialRover from '@/components/person/OfficialRover'
+import { ROVER_HANDLE } from '@/lib/rover-mention'
 
 async function personMode(lang: Ready, uid: string, handle: string): Promise<PersonMode> {
   const who = await currentPerson().catch(() => null)
@@ -59,6 +61,8 @@ export default async function Profile({ params, searchParams }: P) {
   }
   const [basic, me] = await Promise.all([load(() => client.getRover(decodeURIComponent(handle))), bridge.whoAmI()])
   if (!basic.ok) {
+    // @rover, the official address: until its identity is on the relay, its page explains what marking it does
+    if (stateType(basic.codigo) === 'nao-existe' && h.toLowerCase() === ROVER_HANDLE) return <OfficialRover lang={lang} />
     if (stateType(basic.codigo) === 'nao-existe') notFound()
     return <ErrorState codigo={basic.codigo} d={d} lang={lang} />
   }

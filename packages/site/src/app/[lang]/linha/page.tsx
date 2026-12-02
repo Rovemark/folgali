@@ -22,6 +22,8 @@ import { isDemo } from '@/lib/site'
 import { load } from '@/lib/social/load'
 import { routeMeta } from '@/lib/seo/metadata'
 import PersonWriter from '@/components/person/PersonWriter'
+import SignInInvite from '@/components/person/SignInInvite'
+import { rovemarkTargets } from '@/lib/folgali/rovemark'
 import { attachTexts } from '@/i18n/attach'
 import { videoTexts } from '@/i18n/video'
 import { personTexts } from '@/i18n/person'
@@ -97,7 +99,10 @@ export default async function Timeline({ params, searchParams }: { params: Promi
   const now = new Date().toISOString()
   const demoMode = isDemo(client.modo)
   // 0.7.0: in the real mode a signed-in person writes here, with the device key (src/components/person/PersonWriter.tsx)
-  const writes = !demoMode && issuersReady() !== null && (await currentPerson()) !== null
+  const person = !demoMode && issuersReady() !== null ? await currentPerson() : null
+  const writes = person !== null
+  // @rover: a visitor who is not signed in sees, in the composer's place, what signing in gives and the button
+  const signIn = !demoMode && !writes ? rovemarkTargets(lang, `/${lang}/linha`).entrar : null
   // 0.11.0: "attach image" only while the relay takes attachments without approval (`midia-livre`); `RELAY_MEDIA=nao` turns it off here too
   // 0.11.0 part 3: "attach video" only while the relay announces `video` (`RELAY_VIDEO=sim`)
   const [freeMedia, withVideo] = writes ? await Promise.all([client.suporta('midia-livre').catch(() => false), client.suporta('video').catch(() => false)]) : [false, false]
@@ -145,6 +150,7 @@ export default async function Timeline({ params, searchParams }: { params: Promi
       )}
       {demoMode && <MomentsStrip itens={moments(today)} d={d} lang={lang} />}
       {writes && <PersonWriter t={personTexts(lang)} at={attachTexts(lang)} media={freeMedia} video={withVideo} vt={videoTexts(lang)} leak={legalDict(lang).vazamento} lang={lang} consentHref={`/${lang}/entrar`} />}
+      {signIn && <SignInInvite lang={lang} href={signIn} />}
 
       {ofTimeOff.map((p, i) => (
         <PostCard key={p.id} p={p} d={d} lang={lang} agora={today} prioridade={i === 0} late={i >= 2} />

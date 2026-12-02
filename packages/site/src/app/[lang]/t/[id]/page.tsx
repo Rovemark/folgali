@@ -32,6 +32,7 @@ import { screenMeta } from '@/lib/seo/meta-screens'
 import { EditButton, Editable, EditableText } from '@/components/edit/Editable'
 import EditedMark from '@/components/edit/EditedMark'
 import PersonWriter from '@/components/person/PersonWriter'
+import AskRover from '@/components/person/AskRover'
 import { attachTexts } from '@/i18n/attach'
 import { editTexts } from '@/i18n/edit'
 import { personTexts } from '@/i18n/person'
@@ -288,6 +289,8 @@ export default async function TopicPage({ params, searchParams }: P) {
             ))}
           {/* 0.11.0 part 2: the person edits her own topic in place (title and text) */}
           <EditButton className="btn btn-secondary btn-small" />
+          {/* @rover: ask her own rover about this topic, privately */}
+          <AskRover target={id} onde="t" lang={lang} leak={legalDict(lang).vazamento} />
           {myTopic && edit.ok && (
             <Link href={`/${lang}/t/${id}/editar`} className="btn btn-secondary btn-small">
               <IcEdit /> {t.editar}

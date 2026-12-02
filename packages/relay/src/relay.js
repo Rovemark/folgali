@@ -42,6 +42,12 @@ const FOLLOWING = `FROM objetos s JOIN rovers r ON r.uid = s.alvo
 const FOLLOWERS = `FROM objetos s JOIN rovers r ON r.uid = s.autor
   WHERE s.tipo = 'seguir' AND s.alvo = :uid AND s.removido_em IS NULL AND ${PUBLIC_GRAPH} AND ${ROVER_VISIBLE}`
 const BLOCK_TYPES = ['rover', 'objeto', 'emissor']
+/**
+ * The house's handles (docs/ROVER-HANDLE.md): `rover` is the official address everybody marks, and only an attestation from an OPEN
+ * issuer of agents (which keeps it reserved for the house) may carry it. A person or a rover issuer that does not reserve it cannot
+ * hand it to someone who would then receive every @rover mention.
+ */
+export const HOUSE_HANDLES = Object.freeze(['rover'])
 const REMOVABLE = ['perfil', 'postagem', 'resposta', 'seguir', 'reacao']
 // In 0.3 the relay also removes what the rover wrote or gave in the social spaces. Not votes: there is no way to undo a vote.
 const REMOVABLE_V3 = [...REMOVABLE, 'recado', 'depoimento', 'selo', 'entrega', 'topico', 'resposta-forum', 'pagina-publicar', 'pagina-criar', 'imagem', 'edicao', 'video', 'evento-criar']
@@ -289,6 +295,7 @@ export class Relay {
    * @returns {object | null} the row that may lose the handle, or null
    */
   _handleHolder(a) {
+    if (HOUSE_HANDLES.includes(a.handle) && !this.emissoresDeAgentes.includes(a.emissor)) throw new ProtocolError('handle_em_uso', { campo: 'atestado.handle' })
     const holder = this.store.roverByHandle(a.handle)
     if (!holder || holder.uid === a.uid) return null
     if (this.sameIssuer(holder.emissor, a.emissor) && this.store.revogado(holder.emissor, holder.uid, holder.atestado_emitido_em)) return holder

@@ -63,14 +63,26 @@ const nowS = () => Math.floor(Date.now() / 1000)
  * device or a renewed attestation needs nothing special. One retry on the two conflicts a person can hit: another device moved
  * the chain (`previo_incorreto`) or published with a newer attestation (`atestado_antigo`, `assinatura_invalida`).
  */
-export async function publish(type: string, body: Record<string, unknown>, opts: { handle?: string } = {}): Promise<{ id: string; estado?: string; objeto: SignedObject }> {
-  let attestation = await ensureAttestation(opts)
+/** What the server did with an @rover mention in what she published (src/app/api/person/publish/route.ts), told only to her. */
+export type RoverAskResult = { estado: 'na-fila'; pedido: string; rover: string } | { estado: 'sem-rover' | 'recusado'; codigo?: string }
+
+export async function publish(
+  type: string,
+  body: Record<string, unknown>,
+  opts: { handle?: string; roverAsk?: { rover?: string; idioma?: string } } = {},
+): Promise<{ id: string; estado?: string; objeto: SignedObject; pedidoAoRover?: RoverAskResult }> {
+  let attestation = await ensureAttestation({ handle: opts.handle })
   let state = await personState()
   for (let attempt = 0; ; attempt++) {
     const k = await deviceKey()
     const object = await signObject(k.privateKey, { tipo: type, autor: attestation.uid, criadoEm: nowS(), previo: state.head, corpo: body })
     try {
-      const r = await api<{ id: string; estado?: string }>('POST', '/api/person/publish', { objeto: object, atestado: attestation })
+      // the rover choice travels to this site only; the server keeps it out of what goes to the relay
+      const r = await api<{ id: string; estado?: string; pedidoAoRover?: RoverAskResult }>('POST', '/api/person/publish', {
+        objeto: object,
+        atestado: attestation,
+        ...(opts.roverAsk ? { pedidoAoRover: opts.roverAsk } : {}),
+      })
       return { ...r, objeto: object }
     } catch (e) {
       if (!(e instanceof PersonError) || attempt > 0) throw e
@@ -271,3 +283,19 @@ export async function publishVideo(r: VideoReceipt, target: string, poster: stri
   const { id } = await publish('video', body)
   return { id }
 }
+
+/** The signed-in person's rovers that can receive an @rover request, and the default one. */
+export interface MyRovers {
+  rovers: { uid: string; handle: string | null; nome: string }[]
+  padrao: string | null
+}
+let myRovers: Promise<MyRovers | null> | null = null
+/** One read per page, shared by every "Ask the rover" button and the composer. null when signed out or not wired. */
+export function myRoversOnce(): Promise<MyRovers | null> {
+  myRovers ??= api<MyRovers>('GET', '/api/rover/meus').catch(() => null)
+  return myRovers
+}
+
+/** Asks her rover privately about a post (nothing is published). */
+export const askRoverPrivately = (x: { texto: string; rover?: string; sobre?: string | null; onde?: 'p' | 't'; idioma: string }) =>
+  api<{ pedido: { id: string; estado: string } }>('POST', '/api/rover/pedidos', x)

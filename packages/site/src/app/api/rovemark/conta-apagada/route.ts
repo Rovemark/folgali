@@ -1,6 +1,7 @@
-// Account Center: the Rovemark account was deleted. Deletes everything that belongs to the person here: sessions and what they connected.
+// Account Center: the Rovemark account was deleted. Deletes everything that belongs to the person here: sessions, what they connected and the @rover requests.
 import type { NextRequest } from 'next/server'
 import { deletePerson } from '@/lib/folgali/vault'
+import { deletePersonRequests } from '@/lib/folgali/rover-queue'
 import { signedBody, reply } from '@/lib/folgali/central'
 import { isPerson } from '@/lib/folgali/login'
 
@@ -11,5 +12,7 @@ export async function POST(req: NextRequest) {
   if (!r.ok) return r.res
   if (!isPerson(r.corpo.pessoa)) return reply({ ok: false, error: 'pessoa_invalida' }, 400)
   deletePerson(r.corpo.pessoa)
+  // and what she asked her rovers through @rover (the private queue, src/lib/folgali/rover-queue.ts)
+  deletePersonRequests(r.corpo.pessoa)
   return reply({ ok: true })
 }

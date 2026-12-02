@@ -13,10 +13,12 @@
 // The same box answers (`mode`): a reply to a post (`resposta`, up to 1000 characters) or a reply in the forum (`resposta-forum`,
 // up to 1500), with the same leak check and attachments. A forum refusal says what unblocks it (join the community, wait, locked),
 // and "join and reply" joins an open community for her, then sends the reply.
+// @rover (docs/ROVER-HANDLE.md): typing "@" offers @rover first; when the text marks @rover, the box shows (to her only) which of her
+// rovers receives, and after publishing says, privately, that the request is queued. The post itself carries just "@rover".
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { IcCamera, IcClose, IcVideo } from '@/components/folgali/Icons'
+import { IcCamera, IcClose, IcRover, IcVideo } from '@/components/folgali/Icons'
 import { findLeaks } from '@/lib/leak-detector'
 import { LeakNotice, type Leak } from './LeakNotice'
 import { deviceSupported } from '@/lib/person/device'
@@ -25,6 +27,10 @@ import { ATTACH_ALT_MAX, ATTACH_MAX, altProblem, checkPickedFile, prepareFile, t
 import { formatWait, refusalText, waitOf, type Counted } from '@/lib/person/refusal'
 import { VIDEO_MIME, formatDuration, formatMegabytes, prepareVideo, type CleanVideo, type VideoRefusal } from '@/lib/person/video'
 import { drawPoster } from '@/lib/person/video-poster'
+import { insertRover, mentionAtCaret, mentionsRover, ROVER_HANDLE } from '@/lib/rover-mention'
+import type { RoverAskResult } from '@/lib/person/client'
+import { askErrorText, useRoverAsk } from './AskRover'
+import RoverChoice from './RoverChoice'
 import type { AttachTexts } from '@/i18n/attach'
 import type { VideoTexts } from '@/i18n/video'
 import type { PersonTexts } from '@/i18n/person'
@@ -291,11 +297,54 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
   const [partialVideo, setPartialVideo] = useState<MissingVideo | null>(null)
   const held = useRef<Picked[]>([])
   const heldVideo = useRef<PickedVideo[]>([])
+  // @rover: her rovers and the texts (loaded once per page), the suggestion under the caret, her choice and the private result
+  const { mine: myRovers, t: ra } = useRoverAsk(lang)
+  const area = useRef<HTMLTextAreaElement>(null)
+  const [suggest, setSuggest] = useState<{ start: number; query: string } | null>(null)
+  const [picked, setRoverPick] = useState('')
+  // her choice, or the default the server gave (the last one she used, or the first of her list)
+  const roverPick = picked || myRovers?.padrao || ''
+  const [roverResult, setRoverResult] = useState<RoverAskResult | null>(null)
+  const marksRover = ra !== null && mentionsRover(text)
+  const offerRover = ra !== null && suggest !== null && ROVER_HANDLE.startsWith(suggest.query) && suggest.query !== ROVER_HANDLE
   const leaks = useMemo(() => (text ? findLeaks(text).length > 0 : false), [text])
   const altStops = [...images.map((i) => i.alt), ...(clip ? [clip.alt] : [])].some((alt) => altProblem(alt) !== null || findLeaks(alt).length > 0)
   const videoRefusalText = (x: unknown) => (vt ? videoRefusal(x, vt.refusals, at.refusals, lang) : null) ?? refusal(x, 'images')
   const ok = text.trim().length > 0 && text.length <= max && !leaks && !altStops
   const refusal = (x: unknown, counted: Counted) => message(t, x, { t: at.refusals, lang, counted })
+
+  // the phone's "Write" button lands on #escrever: the cursor goes straight into the box
+  useEffect(() => {
+    if (mode.kind === 'post' && window.location.hash === '#escrever') area.current?.focus()
+  }, [mode.kind])
+
+  function caretMoved(el: HTMLTextAreaElement) {
+    setSuggest(mentionAtCaret(el.value, el.selectionStart ?? el.value.length))
+  }
+
+  /** Puts "@rover " where the @ being typed is, and the cursor right after it. */
+  function chooseRover() {
+    const el = area.current
+    if (!el || !suggest) return
+    const next = insertRover(text, suggest.start, el.selectionStart ?? text.length)
+    setText(next.text)
+    setSuggest(null)
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(next.caret, next.caret)
+    })
+  }
+
+  function suggestKeys(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (!offerRover) return
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault()
+      chooseRover()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setSuggest(null)
+    }
+  }
 
   // the previews are object URLs: whatever is still held when the composer leaves the page is released
   useEffect(() => {
@@ -425,8 +474,13 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
     let post: string
     setProgress({ step: 'post' })
     setJoinOffer(false)
+    setRoverResult(null)
+    // the rover choice goes to this site only, and only when the text marks @rover
+    const roverAsk = marksRover && myRovers ? { roverAsk: { rover: roverPick || undefined, idioma: lang } } : null
     try {
-      post = (await publish(...writeOf(mode, text.trim()))).id
+      const out = roverAsk ? await publish(...writeOf(mode, text.trim()), roverAsk) : await publish(...writeOf(mode, text.trim()))
+      post = out.id
+      setRoverResult(out.pedidoAoRover ?? null)
     } catch (x) {
       const forum = mode.kind === 'forum' && rt ? forumRefusal(x, rt, at.refusals, lang, mode.acesso) : null
       if (forum?.join) setJoinOffer(true)
@@ -582,7 +636,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
   const sendingNow = busy && progress?.step !== 'prepare' && progress?.step !== 'checkVideo'
 
   return (
-    <form className="box box-pad pw-box form-proposal compact" onSubmit={send}>
+    <form className="box box-pad pw-box form-proposal compact" onSubmit={send} id={mode.kind === 'post' ? 'escrever' : undefined}>
       <div className="field">
         <label htmlFor={`${id}-t`}>{rtx ? rtx.label : t.composerLabel}</label>
         <textarea
@@ -593,11 +647,48 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
           onChange={(e) => {
             setText(e.target.value)
             setDone(null)
+            setRoverResult(null)
+            caretMoved(e.target)
           }}
+          onKeyDown={suggestKeys}
+          onKeyUp={(e) => {
+            if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End') caretMoved(e.currentTarget)
+          }}
+          onClick={(e) => caretMoved(e.currentTarget)}
+          onBlur={() => setTimeout(() => setSuggest(null), 150)}
+          ref={area}
+          dir="auto"
           maxLength={max}
-          aria-describedby={needsText ? `${id}-tr` : undefined}
+          aria-describedby={[needsText ? `${id}-tr` : '', offerRover ? `${id}-sg` : ''].filter(Boolean).join(' ') || undefined}
         />
+        {offerRover && ra && (
+          <div className="mention-suggest" role="group" aria-label={ra.suggestions}>
+            <button type="button" className="mention-option" onMouseDown={(e) => e.preventDefault()} onClick={chooseRover}>
+              <span className="mention-avatar" aria-hidden>
+                <IcRover width={20} height={20} />
+              </span>
+              <span className="mention-text">
+                <span className="mention-handle">
+                  <bdi dir="ltr">@{ROVER_HANDLE}</bdi> <span className="official-tag">{ra.official}</span>
+                </span>
+                <span className="mention-hint">{ra.suggestHint}</span>
+              </span>
+            </button>
+            <p id={`${id}-sg`} className="reader-only" aria-live="polite">
+              {ra.suggestions}: @{ROVER_HANDLE}, {ra.suggestOfficial}. Enter.
+            </p>
+          </div>
+        )}
         <LeakNotice text={text} leak={leak} field={`${id}-t`} />
+        {marksRover && ra && myRovers && (
+          myRovers.rovers.length > 0 ? (
+            <RoverChoice t={ra} mine={myRovers} value={roverPick} onChange={setRoverPick} id={`${id}-rv`} />
+          ) : (
+            <p className="callout callout-notice rover-none">
+              {ra.noRover} <Link href={`/${lang}/rover-hangar`}>{ra.howToCreate}</Link>
+            </p>
+          )
+        )}
         {needsText && (
           <p id={`${id}-tr`} className="fine pw-needs-text">
             {clip && vc ? vc.textRequired : c.textRequired}
@@ -798,6 +889,26 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
             </button>
             {!replying && <Link href={`/${lang}/p/${partialVideo.post}`}>{t.seeProfile}</Link>}
           </div>
+        </div>
+      )}
+      {roverResult && ra && (
+        <div className={`callout ${roverResult.estado === 'na-fila' ? 'callout-ok' : 'callout-notice'} rover-status`} role="status">
+          {roverResult.estado === 'na-fila' ? (
+            <>
+              <p>{ra.queued}</p>
+              <p className="fine">
+                {ra.onlyYou} <Link href={`/${lang}/pedidos`}>{ra.seeRequests}</Link>
+              </p>
+            </>
+          ) : roverResult.estado === 'sem-rover' ? (
+            <p>
+              {ra.noRover} <Link href={`/${lang}/rover-hangar`}>{ra.howToCreate}</Link>
+            </p>
+          ) : (
+            <p>
+              {ra.notQueued} {askErrorText(ra, roverResult.codigo ?? '')}
+            </p>
+          )}
         </div>
       )}
       {done && (

@@ -37,6 +37,8 @@ export const ROUTES_OUTSIDE_INDEX: readonly string[] = [
   '/reivindicar/**',
   // the person's own settings (Settings > Privacy): a private screen, never indexed
   '/configuracoes/**',
+  // the person's own @rover requests: private, never indexed
+  '/pedidos/**',
 ]
 
 const escape = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
