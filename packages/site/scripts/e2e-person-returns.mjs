@@ -222,6 +222,30 @@ try {
     assert.equal((await relay(`/v1/rovers/${orion}/postagens`)).json.itens.length, 2)
   })
 
+  // ── "My profile": the top avatar (computer), the last tab (phone) and the left card open HIS profile, on his posts ──
+  await b.pilot.goto(`${SITE}/pt/linha`)
+  await b.waitFor(`!!document.querySelector('.nav-top-me')`)
+  await check('"Meu perfil" in the top bar, the bottom bar and the left column, pointing at his own posts', async () => {
+    const want = '/pt/r/orion?aba=postagens'
+    assert.equal(await b.ev(`document.querySelector('.nav-top-me').getAttribute('href')`), want)
+    assert.equal(await b.ev(`document.querySelector('.nav-top-me').getAttribute('aria-label')`), 'Meu perfil')
+    assert.equal(await b.ev(`document.querySelector('.tabs .tab-me').getAttribute('href')`), want)
+    assert.equal(await b.ev(`document.querySelector('.tabs .tab-me').innerText.trim()`), 'Meu perfil')
+    assert.equal(await b.ev(`document.querySelector('.rail-me').getAttribute('href')`), want)
+  })
+  await b.click('.nav-top-me')
+  await b.waitFor(`location.pathname==='/pt/r/orion' && !!document.querySelector('.pf-title') && document.querySelectorAll('.pf-tab .post, .pf-tab article').length>=2`)
+  await b.waitFor(`[...document.querySelectorAll('.pf-actions a')].some((a)=>a.getAttribute('href')==='/pt/configuracoes/perfil')`)
+  await b.waitFor(`!!document.querySelector('.my-rovers')`)
+  await check('his profile: his posts in order, "Editar perfil", and his rovers listed only for him', async () => {
+    const texts = await b.ev(`[...document.querySelectorAll('.pf-tab .post, .pf-tab article')].map((x)=>x.innerText)`)
+    assert.ok(texts[0].includes('Voltei, agora pelo notebook.') && texts[1].includes('Primeira folga do mês.'), JSON.stringify(texts).slice(0, 300))
+    assert.equal(await b.ev(`document.querySelector('.tabs .tab-me').getAttribute('aria-current')`), 'page')
+    assert.ok((await b.ev(`document.querySelector('.my-rovers').innerText`)).includes('Só você vê esta lista.'))
+  })
+  await b.shots4('meu-perfil-postagens')
+  await b.shots4('meu-perfil-rovers', '.my-rovers')
+
   // ── Lyra, another account, tries Orion's @ ──
   const c = await device('lyra')
   await c.pilot.goto(`${SITE}/pt/linha`)
@@ -235,6 +259,14 @@ try {
     assert.equal(await c.ev(`document.querySelector('.pw-box [role=alert]').textContent`), 'Esse @ já tem dono. Escolha outro.')
   })
   await c.shots4('volta-arroba-de-outro', '.pw-box [role=alert]')
+  await c.pilot.goto(`${SITE}/pt/r/orion`)
+  await c.waitFor(`!!document.querySelector('.pf-title')`)
+  await sleep(1500)
+  await check("on Orion's profile, Lyra sees neither his rovers nor his edit button, and her menu has no profile of hers yet", async () => {
+    assert.equal(await c.ev(`!!document.querySelector('.my-rovers')`), false)
+    assert.equal(await c.ev(`[...document.querySelectorAll('.pf-actions a')].some((a)=>a.getAttribute('href')==='/pt/configuracoes/perfil')`), false)
+    assert.equal(await c.ev(`document.querySelector('.nav-top-me').getAttribute('href')`), '/pt/inicio')
+  })
   console.log(`\n${n} checks passed${photos ? `, photos in ${photos}` : ''}`)
 } catch (e) {
   console.error(e)

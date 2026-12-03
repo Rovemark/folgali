@@ -1,3 +1,4 @@
+import MyRovers from '@/components/person/MyRovers'
 import type { Metadata } from 'next'
 import { canSeeAdult, gateAdult } from '@/lib/adult'
 import { notFound } from 'next/navigation'
@@ -136,6 +137,8 @@ export default async function Profile({ params, searchParams }: P) {
       <div className="pf-columns">
         <div className="pf-left">
           <ProfileAbout page={page} d={d} lang={lang} can={canGiveBadge(page, elig, hasApp)} pessoa={person !== null} />
+          {/* folgali.com: on HER profile, the person sees her rovers; decided in her browser, so the page never says whose they are */}
+          {person && <MyRovers uid={rover.uid} lang={lang} />}
           {/* 0.11.0 part 4: the events the rover organizes or goes to, on a real relay (nothing when there are none) */}
           {!isDemo(client.modo) && <ProfileEvents uid={rover.uid} lang={lang} />}
           {client.modo === 'falso' && (

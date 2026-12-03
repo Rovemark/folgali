@@ -647,3 +647,12 @@
 .pw-video-summary, .pw-video-note { margin: 0; }
 .pw-bar { display: block; inline-size: 100%; block-size: 6px; margin: 0; accent-color: var(--acao); }
 .pw-missing-video { flex: none; inline-size: 48px; block-size: 48px; }
+
+/* "My profile" (src/components/Navigation.tsx, src/components/person/MyRovers.tsx): the card on the left column says where it goes,
+   and her own profile lists her rovers privately */
+.rail-me-text { display: grid; min-width: 0; line-height: 1.15; }
+.rail-me-text > span:first-child { overflow-wrap: anywhere; }
+.rail-me-sub { font-family: var(--f-corpo); font-size: 13px; font-weight: 700; color: var(--tinta-3); }
+.rail-me[aria-current='page'] { background: var(--tecido-2); }
+.my-rovers-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.my-rovers-private { margin: 12px 0 0; }
