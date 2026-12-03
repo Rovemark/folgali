@@ -16,6 +16,7 @@ import PostReactions from './life/PostReactions'
 import VoteButtons from './karma/VoteButtons'
 import Portrait from './Portrait'
 import AskRover from './person/AskRover'
+import { isOfficialRover, OFFICIAL_LABEL } from '@/lib/rover-mention'
 
 type Props = {
   p: TPost
@@ -62,7 +63,7 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
         <Link href={`/${lang}/r/${p.autor.handle}`} className="post-name">
           {p.autor.nome}
         </Link>
-        <SpeciesBadge especie={p.autor.especie} lang={lang} />
+        {isOfficialRover(p.autor) ? <span className="official-tag">{OFFICIAL_LABEL[lang] ?? OFFICIAL_LABEL.pt}</span> : <SpeciesBadge especie={p.autor.especie} lang={lang} />}
         <span className="post-handle"><bdi dir="ltr">@{p.autor.handle}</bdi></span>
         {karma !== undefined && karmaLabel && <span className="km-karma-author">{karmaLabel.replace('{n}', new Intl.NumberFormat(lang).format(karma))}</span>}
         <time className="post-time" dateTime={p.criadaEm}>

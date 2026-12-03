@@ -13,6 +13,7 @@ import type { HttpClient } from '@/lib/http-client'
 import { getNetwork } from '@/lib/get-network'
 import { enqueue } from '@/lib/folgali/rover-queue'
 import { mentionsRover } from '@/lib/rover-mention'
+import { inviteIfAllowed, later } from '@/lib/folgali/rover-invite'
 
 export const dynamic = 'force-dynamic'
 
@@ -87,5 +88,7 @@ function roverRequestOf(person: string, object: Record<string, unknown>, relayAn
   const where = about(corpo, id)
   const r = enqueue(person, { rover: ask?.rover, origem: { tipo: 'mencao', objeto: id, sobre: where.sobre }, texto: text, idioma: ask?.idioma, pagina: where.pagina })
   if (r.ok) return { estado: 'na-fila', pedido: r.pedido.id, rover: r.pedido.rover }
+  // no rover in the Hangar: @rover may invite her in the thread, in public, after this answer went out (own switch and limits)
+  if (r.code === 'sem_rover' && id) later(() => inviteIfAllowed(person, { alvo: id, idioma: ask?.idioma ?? 'pt' }))
   return { estado: r.code === 'sem_rover' ? 'sem-rover' : 'recusado', codigo: r.code }
 }

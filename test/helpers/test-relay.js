@@ -33,7 +33,7 @@ export function newWorld(options = {}) {
     owners = new TestOwnerIssuer({ relogio: () => clock.agora })
     issuer = new OpenIssuer({
       chavePrivada: generateKeyPair().chavePrivada, segredo: randomBytes(32), ownerIssuers: [owners.publicKey],
-      claimLink: 'https://folgali.test/reivindicar/', relogio: () => clock.agora
+      claimLink: 'https://folgali.test/reivindicar/', relogio: () => clock.agora, tokenDaCasa: options.tokenDaCasa ?? null
     })
     relayProvider = new CompositeProvider([provider, issuer.provedor])
   }

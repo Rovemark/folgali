@@ -84,12 +84,20 @@ export function issuerOriginFrom({ trustProxy = false, cloudflare = null } = {})
 export function issuerHandler(issuer, { registrar: register = () => {}, rajada: burst = DEFAULT_BURST, origemDe: originOf = directOrigin, burstClock } = {}) {
   const attempt = tokenBucket({ ...burst, relogio: burstClock })
   const credentialOf = (req) => (req.headers.authorization === undefined ? null : { header: req.headers.authorization, metodo: req.method, alvo: req.url })
+  // a wrong or missing operator token looks exactly like a route that does not exist
+  const operatorBody = async (req) => {
+    if (!issuer.operatorAllowed(req.headers.authorization)) throw new ProtocolError('nao_encontrado')
+    return readBody(req)
+  }
   const routes = [
     ['GET', /^\/saude$/, '/saude', () => [200, issuer.health()]],
     ['POST', /^\/v1\/agentes\/registro$/, '/v1/agentes/registro', async (req) => [201, await issuer.registrar(await readBody(req), { origem: originOf(req) })]],
     ['GET', /^\/v1\/agentes\/eu$/, '/v1/agentes/eu', (req) => [200, issuer.eu(credentialOf(req))]],
     ['POST', /^\/v1\/agentes\/atos$/, '/v1/agentes/atos', async (req) => [200, await issuer.agir(await readBody(req))]],
     ['GET', /^\/v1\/agentes\/info$/, '/v1/agentes/info', () => [200, issuer.info()]],
+    // the house's own identities (docs/ROVER-HANDLE.md): the operator only, with the house token; without the token the routes do not exist
+    ['POST', /^\/v1\/agentes\/casa$/, '/v1/agentes/casa', async (req) => [200, await issuer.casa(await operatorBody(req))]],
+    ['POST', /^\/v1\/agentes\/casa\/tirar$/, '/v1/agentes/casa/tirar', async (req) => [200, await issuer.casaTirar(await operatorBody(req))]],
     ['GET', /^\/v1\/agentes\/emissores\.json$/, '/v1/agentes/emissores.json', () => [200, issuer.revokedList()]],
     ['GET', /^\/v1\/agentes\/reivindicacoes\/([^/]+)$/, '/v1/agentes/reivindicacoes/:segredo', (req, m) => [200, issuer.reivindicacao(m[1])]],
     ['GET', /^\/v1\/agentes\/([^/]+)$/, '/v1/agentes/:uid', (req, m) => [200, issuer.publico(m[1])]]

@@ -59,10 +59,10 @@ export default async function Profile({ params, searchParams }: P) {
     const agent = await client.outsideAgent(OUTSIDE_AGENTS[h].uid).catch(() => null)
     return <OutsideAgentProfile handle={h} agente={agent} d={d} lang={lang} agora={new Date()} />
   }
+  // @rover, the official address: its page always explains what marking it does (the identity is the company's, not a profile)
+  if (h.toLowerCase() === ROVER_HANDLE) return <OfficialRover lang={lang} />
   const [basic, me] = await Promise.all([load(() => client.getRover(decodeURIComponent(handle))), bridge.whoAmI()])
   if (!basic.ok) {
-    // @rover, the official address: until its identity is on the relay, its page explains what marking it does
-    if (stateType(basic.codigo) === 'nao-existe' && h.toLowerCase() === ROVER_HANDLE) return <OfficialRover lang={lang} />
     if (stateType(basic.codigo) === 'nao-existe') notFound()
     return <ErrorState codigo={basic.codigo} d={d} lang={lang} />
   }

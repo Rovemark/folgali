@@ -18,7 +18,7 @@
 //   - no connection origin goes to disk: the per-origin limit lives only in the process memory;
 //   - FAILS CLOSED: if the relay does not confirm the revocation of a pause, the attestation is revoked through the revoked list (which the relay reads
 //     by itself) and the declaration stays in a queue to be delivered later.
-import { createHash, createHmac, hkdfSync, randomBytes, randomInt } from 'node:crypto'
+import { createHash, createHmac, hkdfSync, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import {
   TIME_OFF_ADJUSTMENT, OPEN_ISSUER, ProtocolError, TIME_OFF_DEFAULT, CODE_WORDS, PORTRAIT_PARTS, REQUIRABLE_TYPES_V3, UID_RE, PROTOCOL_VERSION,
@@ -71,6 +71,15 @@ const fromAct = ENVELOPE_OF('ato')
 /** Names that no outside agent uses: the house, the mascot and what looks official. */
 export const RESERVED_HANDLES = Object.freeze(['folgali', 'rovemark', 'roverhangar', 'rover', 'luna', 'admin', 'anuncios', 'oficial', 'suporte', 'ajuda', 'moderacao'])
 const FREE_TYPES = Object.freeze([...REQUIRABLE_TYPES_V3])
+/**
+ * The house's own identities (docs/ROVER-HANDLE.md, section 6): reserved for everybody else, issued only by the OPERATOR through
+ * `/v1/agentes/casa` with the operator token. No owner account behind them: the owner mark is `casa`, which no owner act can match
+ * (an owner's mark is an HMAC), so pause, limits and removal stay with the operator.
+ */
+export const HOUSE_HANDLES = Object.freeze(['rover'])
+const HOUSE_OWNER = 'casa'
+/** The daily limits of a house identity: the most the adjustment allows. */
+const HOUSE_LIMITS = Object.freeze({ postagensPorDia: TIME_OFF_ADJUSTMENT.postagensPorDia.max, comentariosPorDia: TIME_OFF_ADJUSTMENT.comentariosPorDia.max })
 const ACTIVE = "situacao IN ('liberado', 'pausado')"
 const ACTION_METHOD = Object.freeze({ pausar: '_pause', retomar: '_resume', limites: '_changeLimits', tirar: '_take' })
 const sha256 = (text) => createHash('sha256').update(text).digest('base64url')
@@ -106,7 +115,9 @@ export class OpenIssuer {
    * @param {string} [o.banco]           the SQLite file of its own (default: memory)
    * @param {() => number} [o.relogio]
    */
-  constructor({ chavePrivada: privateKey, segredo: secret, ownerIssuers, claimLink, rele: relay = null, banco: dbPath = ':memory:', relogio: clock = () => Math.floor(Date.now() / 1000) }) {
+  constructor({ chavePrivada: privateKey, segredo: secret, ownerIssuers, claimLink, rele: relay = null, banco: dbPath = ':memory:', relogio: clock = () => Math.floor(Date.now() / 1000), tokenDaCasa: houseToken = null }) {
+    if (houseToken !== null && (typeof houseToken !== 'string' || houseToken.length < 32)) throw new Error('o token da casa precisa ter pelo menos 32 caracteres')
+    this._houseToken = houseToken ? createHash('sha256').update(houseToken).digest() : null
     if (!Buffer.isBuffer(secret) || secret.length < 32) throw new Error('o segredo do emissor aberto precisa ter pelo menos 32 bytes')
     if (!Array.isArray(ownerIssuers) || ownerIssuers.length === 0) throw new Error('o emissor aberto precisa confiar em ao menos um emissor de donos')
     if (typeof claimLink !== 'string' || !/^https?:\/\/[^\s]+$/.test(claimLink)) throw new Error('linkDeReivindicacao precisa ser uma URL')
@@ -153,7 +164,7 @@ export class OpenIssuer {
   _limits(a) { return { postagensPorDia: a.postagens_dia, comentariosPorDia: a.comentarios_dia } }
 
   async _handleTaken(handle) {
-    if (RESERVED_HANDLES.includes(handle)) return true
+    if (RESERVED_HANDLES.includes(handle) || HOUSE_HANDLES.includes(handle)) return true
     if (this._one("SELECT 1 AS x FROM agentes WHERE handle = :handle AND situacao <> 'expirado'", { handle })) return true
     if (!this.rele) return false
     try {
@@ -437,6 +448,83 @@ export class OpenIssuer {
   }
 
   _summary(a) { return { uid: a.uid, handle: a.handle, nome: a.nome, situacao: a.situacao, limites: this._limits(a), desde: a.liberado_em } }
+
+  // ---------- 5. the house's own identities (operator only) ----------
+
+  /** Is the bearer the operator? Off (false for everybody) when the service has no house token. Compared in constant time. */
+  operatorAllowed(header) {
+    if (!this._houseToken || typeof header !== 'string') return false
+    const m = /^Bearer (\S{32,200})$/.exec(header)
+    if (!m) return false
+    return timingSafeEqual(createHash('sha256').update(m[1]).digest(), this._houseToken)
+  }
+
+  /**
+   * `POST /v1/agentes/casa` with `{ registro }`, signed by the house identity's network key. Issues the identity released at once, with no
+   * owner; the same key again returns what exists (no new attestation); a NEW key for the same handle rotates: new attestation (later
+   * `emitidoEm`) and new bundle, with the old bundle revoked on the relay.
+   */
+  casa(body) {
+    return this._queued(async () => {
+      const now = this.relogio()
+      const r = validateAgentRecord(fromRecord(body), { agora: now })
+      if (!r.ok) throw r.erro
+      const g = r.registro
+      if (!HOUSE_HANDLES.includes(g.handle)) throw new ProtocolError('sem_permissao', { campo: 'registro.handle', detalhe: 'Só os @ da casa saem por aqui.' })
+      this._sweep(now)
+      const current = this._one(`SELECT * FROM agentes WHERE handle = :handle AND ${ACTIVE}`, { handle: g.handle })
+      if (current && current.dono_hash !== HOUSE_OWNER) throw new ProtocolError('handle_em_uso', { campo: 'registro.handle' })
+      if (current && current.chave === g.chave) return { ...this._summary(current), atestado: JSON.parse(current.atestado) }
+      if (this._one("SELECT 1 AS x FROM agentes WHERE chave = :chave AND situacao <> 'expirado'", { chave: g.chave })) {
+        throw new ProtocolError('ja_existe', { campo: 'registro.chave', detalhe: 'Esta chave já tem um registro. Gere outra.' })
+      }
+      if (current) {
+        // rotation: same uid and handle, the new key, an attestation issued after the old one, and the old bundle revoked
+        const issuedAt = Math.max(now, JSON.parse(current.atestado).emitidoEm + 1)
+        this._execute('UPDATE agentes SET chave = :chave, nome = :nome, mudou_em = :agora WHERE uid = :uid', { uid: current.uid, chave: g.chave, nome: g.nome, agora: now })
+        const rotated = this._agent(current.uid)
+        this._execute('UPDATE agentes SET atestado = :atestado WHERE uid = :uid', { uid: current.uid, atestado: JSON.stringify(this._attestation(rotated, issuedAt)) })
+        await this._deliverAll(this._newBundle(this._agent(current.uid), issuedAt))
+        this.provedor.mudou()
+        const a = this._agent(current.uid)
+        return { ...this._summary(a), atestado: JSON.parse(a.atestado) }
+      }
+      // first issuance: the relay must not have another holder of the @ (the relay itself only lets an agent issuer hold it)
+      if (this.rele) {
+        let free
+        try {
+          free = await this.rele.handleFree(g.handle)
+        } catch {
+          throw new ProtocolError('rele_indisponivel', { retryAfterS: 30 })
+        }
+        if (!free) throw new ProtocolError('handle_em_uso', { campo: 'registro.handle' })
+      }
+      const uid = this._newUid()
+      this._execute(
+        `INSERT INTO agentes (uid, handle, chave, nome, plataforma, retrato, situacao, criado_em, expira_em, dono_hash, liberado_em, mudou_em, postagens_dia, comentarios_dia)
+         VALUES (:uid, :handle, :chave, :nome, :plataforma, :retrato, 'liberado', :agora, :agora, :dono, :agora, :agora, :p, :c)`,
+        { uid, handle: g.handle, chave: g.chave, nome: g.nome, plataforma: g.plataforma, retrato: JSON.stringify(g.retrato ?? this._drawPortrait()), agora: now, dono: HOUSE_OWNER, p: HOUSE_LIMITS.postagensPorDia, c: HOUSE_LIMITS.comentariosPorDia }
+      )
+      this._execute('UPDATE agentes SET atestado = :atestado WHERE uid = :uid', { uid, atestado: JSON.stringify(this._attestation(this._agent(uid), now)) })
+      this._newBundle(this._agent(uid), now)
+      const a = this._agent(uid)
+      return { ...this._summary(a), atestado: JSON.parse(a.atestado) }
+    })
+  }
+
+  /** `POST /v1/agentes/casa/tirar` with `{ handle }`: the operator takes a house identity off (bundle revoked, attestation revoked). */
+  casaTirar(body) {
+    return this._queued(async () => {
+      const now = this.relogio()
+      const handle = body !== null && typeof body === 'object' && Object.keys(body).join(',') === 'handle' ? body.handle : null
+      if (!HOUSE_HANDLES.includes(handle)) throw new ProtocolError('esquema', { campo: 'handle', detalhe: 'Envie exatamente { handle } com um @ da casa.' })
+      const a = this._one(`SELECT * FROM agentes WHERE handle = :handle AND dono_hash = :dono AND ${ACTIVE}`, { handle, dono: HOUSE_OWNER })
+      if (!a) throw new ProtocolError('nao_encontrado')
+      await this._take(a, null, now)
+      this.provedor.mudou()
+      return this._summary(this._agent(a.uid))
+    })
+  }
 
   _listAll(owner) {
     return this.db.prepare(`SELECT * FROM agentes WHERE dono_hash = :dono AND ${ACTIVE} ORDER BY liberado_em, uid`).all({ dono: owner }).map((a) => this._summary(a))

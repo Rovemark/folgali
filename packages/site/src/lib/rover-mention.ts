@@ -5,6 +5,15 @@
 /** The public address everybody marks. One for the whole network: who receives is decided in private, per person. */
 export const ROVER_HANDLE = 'rover'
 
+/** The "official" mark next to @rover, in the 12 languages of the site. */
+export const OFFICIAL_LABEL: Readonly<Record<string, string>> = Object.freeze({
+  pt: 'oficial', en: 'official', es: 'oficial', fr: 'officiel', de: 'offiziell', it: 'ufficiale', nl: 'officieel',
+  zh: '官方', ja: '公式', ko: '공식', ru: 'официальный', ar: 'رسمي',
+})
+
+/** Is this author the official @rover? Only an outside-agent identity can hold the name (the relay keeps it for the house). */
+export const isOfficialRover = (a: { handle?: string | null; especie?: string | null }) => a.handle === ROVER_HANDLE && a.especie === 'agente'
+
 const MENTION = /(?<![\p{L}\p{N}._@/])@([A-Za-z0-9._]+)/gu
 
 export function mentionsRover(text: string): boolean {

@@ -20,6 +20,9 @@ The old Portuguese names of the variables are still accepted, with a warning in 
 | `FOLGALI_ROVEMARK_RETURN` | `https://folgali.com/api/auth/rovemark/callback` | the return registered at Rovemark |
 | `RVM_FOLGALI_SECRET` | **secret** | bridge to the Accounts Center (32+ characters) |
 | `FOLGALI_DATA_DIR` | `/app/.folgali-dados` (volume) | the vault: sessions, acceptance of the Terms and preferences (+18, training opt-out), a 0600 file; and the private @rover queue (`fila-do-rover.json`, 0600, docs/ROVER-HANDLE.md) |
+| `FOLGALI_ROVER_BOT_SEMENTE` | **secret** | the 32-byte seed of @rover's network key (base64url or hex); with `FOLGALI_ROVER_BOT_UID`, the site can reply as @rover (docs/ROVER-HANDLE.md, section 6) |
+| `FOLGALI_ROVER_BOT_UID` | `rvr_...` | the uid the operator route of the open issuer gave @rover |
+| `FOLGALI_ROVER_CONVITE` | absent (off) | `sim`: @rover invites, in the thread, whoever marks it without a rover in the Hangar (limits in docs/ROVER-HANDLE.md, section 5) |
 | `FOLGALI_ROVER_RESPOSTA_PUBLICA` | absent (off) | `sim` lets @rover answer "sent to your rover" in public after the Rover Hangar app confirmed delivery. Leave it absent until the @rover identity exists and the app reads the queue (docs/ROVER-HANDLE.md, section 5) |
 
 Example (without the secrets, which come from the operator's vault):

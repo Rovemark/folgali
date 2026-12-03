@@ -27,7 +27,8 @@ import { _forget, recordConsent, saveSession, setHangarRovers } from '@/lib/folg
 import { _forgetQueue, QUEUE_LIMITS } from '@/lib/folgali/rover-queue'
 import { _resetCredentials, QUEUE_DOMAIN } from '@/lib/folgali/rover-credential'
 import { _resetBuckets } from '@/lib/folgali/rover-app'
-import { ACK_SWITCH, ackText, setAckPublisher } from '@/lib/folgali/rover-ack'
+import { ACK_SWITCH, setAckPublisher } from '@/lib/folgali/rover-ack'
+import { ACK_TEXTS } from '@/lib/folgali/rover-replies'
 import { SESSION_COOKIE, seal } from '@/lib/folgali/login'
 import { canonical } from '@/lib/person/device'
 import { createHmac } from 'node:crypto'
@@ -313,7 +314,9 @@ describe('honesty: the public "sent to your rover"', () => {
   })
   it('switch on and a way to sign: one reply, only after the app confirmed, saying nothing about whose rover', async () => {
     const out = await delivered('sim')
-    expect(out).toEqual([{ alvo: POST_ID, texto: ackText('en') }])
+    expect(out).toHaveLength(1)
+    expect(out[0].alvo).toBe(POST_ID)
+    expect(ACK_TEXTS.en).toContain(out[0].texto)
     expect(out[0].texto).not.toMatch(/Rover \d|rvr_|orion/i)
   })
 })

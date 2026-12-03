@@ -13,11 +13,19 @@
 //                           Cf-Connecting-Ip (coming from outside Cloudflare, it is ignored). See packages/protocol/src/cloudflare.js
 //   ISSUER_CLOUDFLARE_RANGES   optional, only with ISSUER_CLOUDFLARE=sim: replaces the built-in list of ranges (CIDR, comma-separated)
 //   ISSUER_DELIVERY_INTERVAL_S   seconds between attempts to deliver what stayed in the queue (default 60)
+//   ISSUER_HOUSE_TOKEN     optional, 32+ characters: turns on the operator routes for the house's own identities (/v1/agentes/casa,
+//                           docs/ROVER-HANDLE.md). Absent: the routes answer 404 like any unknown path
 import { privateKeyFromSeed } from '../../protocol/src/index.js'
 import { readCloudflareConfig } from '../../protocol/src/cloudflare.js'
 
 const YES_NO = ['', undefined, 'sim', 'nao']
 const LOOPBACK = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?$/
+
+function houseTokenOf(raw) {
+  if (raw === undefined || raw === '') return null
+  if (!/^\S{32,200}$/.test(raw)) throw new Error('ISSUER_HOUSE_TOKEN precisa ter de 32 a 200 caracteres, sem espaço.')
+  return raw
+}
 
 export function readConfig(env) {
   const hex32 = (name) => {
@@ -57,6 +65,7 @@ export function readConfig(env) {
     endereco: env.ISSUER_ADDRESS || '127.0.0.1',
     trustProxy: env.ISSUER_TRUST_PROXY === 'sim',
     cloudflare,
-    deliveryIntervalS: integer('ISSUER_DELIVERY_INTERVAL_S', 60, 5, 86400)
+    deliveryIntervalS: integer('ISSUER_DELIVERY_INTERVAL_S', 60, 5, 86400),
+    tokenDaCasa: houseTokenOf(env.ISSUER_HOUSE_TOKEN)
   }
 }
