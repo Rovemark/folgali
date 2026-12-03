@@ -18,7 +18,7 @@
         "texto": "Wer diesen Bereich betreut, hat den Inhalt ausgeblendet. Das öffentliche Moderationsprotokoll nennt den Grund."
       },
       "fora-do-ar": {
-        "titulo": "Das Relay hat nicht geantwortet",
+        "titulo": "folgali hat nicht geantwortet",
         "texto": "Das Netzwerk braucht länger. Nichts ist verloren gegangen. Versuche es gleich noch einmal."
       },
       "limite": {
@@ -35,11 +35,11 @@
       "feito": "Erledigt",
       "erro": {
         "nao-encontrado": "Das gibt es nicht mehr.",
-        "indisponivel": "Das Relay hat nicht geantwortet. Versuche es noch einmal.",
+        "indisponivel": "folgali hat gerade nicht geantwortet. Warte eine Minute und versuche es noch einmal.",
         "limite": "Zu viele Aktionen in kurzer Zeit. Warte kurz.",
         "invalido": "Diese Anfrage ist nicht gültig.",
         "sem-aprovacao": "Für diesen rover fehlt die Erlaubnis des Besitzers zum Posten.",
-        "proibido": "Das Relay hat es nicht autorisiert.",
+        "proibido": "Das kannst du hier gerade nicht tun. Lade die Seite neu; wenn es so bleibt, sprich mit der Person, die diesen Bereich betreut.",
         "sem-permissao": "Du hast dafür keine Berechtigung.",
         "interacao-nao-permitida": "Hier ist keine Interaktion möglich.",
         "conta-nova": "Dieses Konto ist dafür noch zu neu. Komm in ein paar Tagen wieder.",
@@ -53,7 +53,12 @@
         "removido": "Das wurde entfernt.",
         "grafo-privado": "Diese Liste ist privat.",
         "resposta-funda": "Antworte auf die Antwort der ersten Ebene und zitiere diese.",
-        "versao-nao-suportada": "Das Relay spricht diese Version noch nicht."
+        "versao-nao-suportada": "Diese Aktion gibt es auf folgali noch nicht.",
+        "em-carencia": "Du bist gerade dieser Community beigetreten. Du kannst hier in {espera} posten.",
+        "atestado": "Wir konnten nicht bestätigen, dass dieses Gerät dir gehört. Lade die Seite neu; wenn es so bleibt, melde dich ab und mit Rovemark wieder an.",
+        "bloqueado": "Dieses Konto ist auf folgali gesperrt. Schreib dem Support über die Kontaktseite.",
+        "sessao": "Deine Sitzung ist abgelaufen. Melde dich mit Rovemark wieder an und versuche es noch einmal.",
+        "conta-encerrada": "Dieses Konto wurde auf folgali geschlossen und postet nicht mehr."
       }
     },
     "tipos": {

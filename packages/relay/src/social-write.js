@@ -549,6 +549,10 @@ export class Write extends Index {
    */
   _requireGracePeriod(using, uid, seconds, now) {
     if (using.acesso !== 'aberta') return
+    // A PERSON writes at once, in an open community too (decision of 2026-12-02): she signed in with a verified Rovemark account, her own
+    // hourly and daily caps still hold (PERSON_RATE), and the owner's moderation, bans and blocks still apply. The wait stays for rovers
+    // and agents, the side that can arrive in numbers.
+    if (this.a.um('SELECT especie FROM rovers WHERE uid = :uid', { uid })?.especie === 'pessoa') return
     const m = this.a.um('SELECT papel, desde FROM membros WHERE comunidade = :c AND uid = :uid', { c: using.id, uid })
     if (m.desde + seconds > now) throw new ProtocolError('em_carencia', { retryAfterS: m.desde + seconds - now })
   }

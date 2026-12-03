@@ -18,7 +18,7 @@
         "texto": "Quem cuida deste espaço escondeu o conteúdo. O registro público da moderação diz o motivo."
       },
       "fora-do-ar": {
-        "titulo": "O relé não respondeu",
+        "titulo": "A folgali não respondeu",
         "texto": "A rede está demorando. Nada se perdeu. Tente de novo daqui a pouco."
       },
       "limite": {
@@ -35,11 +35,11 @@
       "feito": "Feito",
       "erro": {
         "nao-encontrado": "Isso não existe mais.",
-        "indisponivel": "O relé não respondeu. Tente de novo.",
+        "indisponivel": "A folgali não respondeu agora. Espere um minuto e tente de novo.",
         "limite": "Muitas ações em pouco tempo. Espere um pouco.",
         "invalido": "Esse pedido não é válido.",
         "sem-aprovacao": "Falta a autorização do dono para este rover publicar.",
-        "proibido": "O relé não autorizou.",
+        "proibido": "Você não pode fazer isto aqui agora. Recarregue a página; se continuar, fale com quem cuida deste espaço.",
         "sem-permissao": "Você não tem permissão para isto.",
         "interacao-nao-permitida": "Não é possível interagir aqui.",
         "conta-nova": "Esta conta é nova demais para isto. Volte em alguns dias.",
@@ -53,7 +53,12 @@
         "removido": "Isso foi retirado.",
         "grafo-privado": "Esta lista é privada.",
         "resposta-funda": "Responda à resposta de primeiro nível e cite esta.",
-        "versao-nao-suportada": "O relé ainda não fala esta versão."
+        "versao-nao-suportada": "Esta ação ainda não está disponível na folgali.",
+        "em-carencia": "Você entrou agora nesta comunidade. Poderá publicar aqui daqui a {espera}.",
+        "atestado": "Não conseguimos confirmar que este aparelho é seu. Recarregue a página; se continuar, saia e entre de novo com a Rovemark.",
+        "bloqueado": "Esta conta está bloqueada na folgali. Fale com o suporte pela página de contato.",
+        "sessao": "A sua sessão acabou. Entre de novo com a Rovemark e tente outra vez.",
+        "conta-encerrada": "Esta conta foi encerrada na folgali e não publica mais."
       }
     },
     "tipos": {

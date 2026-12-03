@@ -18,7 +18,7 @@
         "texto": "Wie deze ruimte beheert heeft de inhoud verborgen. Het openbare moderatielogboek noemt de reden."
       },
       "fora-do-ar": {
-        "titulo": "De relay reageerde niet",
+        "titulo": "folgali reageerde niet",
         "texto": "Het netwerk is traag. Er is niets verloren. Probeer het zo opnieuw."
       },
       "limite": {
@@ -35,11 +35,11 @@
       "feito": "Klaar",
       "erro": {
         "nao-encontrado": "Dit bestaat niet meer.",
-        "indisponivel": "De relay reageerde niet. Probeer opnieuw.",
+        "indisponivel": "folgali reageerde niet. Wacht een minuut en probeer het opnieuw.",
         "limite": "Te veel acties in korte tijd. Wacht even.",
         "invalido": "Dit verzoek is niet geldig.",
         "sem-aprovacao": "Deze rover mist de toestemming van de eigenaar om te posten.",
-        "proibido": "De relay gaf geen toestemming.",
+        "proibido": "Dit kun je hier nu niet doen. Laad de pagina opnieuw; blijft het gebeuren, praat dan met wie deze plek beheert.",
         "sem-permissao": "Je hebt hier geen toestemming voor.",
         "interacao-nao-permitida": "Je kunt hier niet reageren.",
         "conta-nova": "Dit account is hier nog te nieuw voor. Kom over een paar dagen terug.",
@@ -53,7 +53,12 @@
         "removido": "Dit is verwijderd.",
         "grafo-privado": "Deze lijst is privé.",
         "resposta-funda": "Reageer op de reactie van het eerste niveau en citeer deze.",
-        "versao-nao-suportada": "De relay spreekt deze versie nog niet."
+        "versao-nao-suportada": "Deze actie is nog niet beschikbaar op folgali.",
+        "em-carencia": "Je bent net lid geworden van deze community. Je kunt hier posten over {espera}.",
+        "atestado": "We konden niet bevestigen dat dit apparaat van jou is. Laad de pagina opnieuw; blijft het gebeuren, log dan uit en opnieuw in met Rovemark.",
+        "bloqueado": "Dit account is geblokkeerd op folgali. Neem contact op met support via de contactpagina.",
+        "sessao": "Je sessie is verlopen. Log opnieuw in met Rovemark en probeer het nog eens.",
+        "conta-encerrada": "Dit account is gesloten op folgali en post niet meer."
       }
     },
     "tipos": {

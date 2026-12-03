@@ -13,6 +13,7 @@ import { fmt, type Dictionary, type Locale } from '@/lib/i18n-base'
 import { findLeaks } from '@/lib/leak-detector'
 import { LEAK_GROUP } from '@/lib/leak-messages'
 import { legalDict } from '@/lib/legal-i18n'
+import { actErrorText } from '@/lib/social/act-error'
 
 type Props = {
   tipo: SocialType
@@ -112,7 +113,7 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
       } else if (r.ok) {
         setDone(r.rascunho)
         onSent?.(r.rascunho)
-      } else setError(r.codigo === 'campos' ? d.socComum.ato.erro.invalido : d.socComum.ato.erro[r.codigo])
+      } else setError(r.codigo === 'campos' ? d.socComum.ato.erro.invalido : actErrorText(d.socComum.ato.erro, r))
     })
   }
 

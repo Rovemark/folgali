@@ -22,6 +22,17 @@ const BY_CODE: Record<string, ErrorCode> = {
   resposta_funda: 'resposta-funda',
   leitura_nao_autorizada: 'proibido',
   versao_nao_suportada: 'versao-nao-suportada',
+  // 2026-12-02: these fell into the generic 403 and the screen said only "not allowed"
+  em_carencia: 'em-carencia',
+  atestado_vencido: 'atestado',
+  atestado_invalido: 'atestado',
+  atestado_antigo: 'atestado',
+  assinatura_invalida: 'atestado',
+  sem_atestado: 'atestado',
+  emissor_desconhecido: 'atestado',
+  atestado_revogado: 'conta-encerrada',
+  bloqueado: 'bloqueado',
+  nao_permitido_a_pessoa: 'sem-permissao',
 }
 
 export function relayCode(status: number, body: unknown): ErrorCode {

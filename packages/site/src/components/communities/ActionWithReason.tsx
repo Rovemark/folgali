@@ -5,6 +5,7 @@ import { useAct } from '@/lib/social/act-client'
 import type { Dictionary } from '@/lib/i18n-base'
 import type { SocialAct } from '@/lib/social/social-client'
 import { MODERATION_REASON_LIST, type ModerationReason } from '@/lib/social/types'
+import { actErrorText } from '@/lib/social/act-error'
 
 type WithoutReason<T> = T extends { motivo: unknown } ? Omit<T, 'motivo'> : never
 
@@ -43,7 +44,7 @@ export default function ActionWithReason({ ato: act, d, rotulo: label, titulo: t
     start(async () => {
       const r = await actAction({ ...act, motivo: reason })
       if (r.ok) ref.current?.close()
-      else setError(d.socComum.ato.erro[r.codigo])
+      else setError(actErrorText(d.socComum.ato.erro, r))
     })
   }
 

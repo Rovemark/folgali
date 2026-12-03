@@ -18,7 +18,7 @@
         "texto": "Les personnes qui s'occupent de cet espace ont masqué le contenu. Le registre public de la modération en donne la raison."
       },
       "fora-do-ar": {
-        "titulo": "Le relais n'a pas répondu",
+        "titulo": "folgali n'a pas répondu",
         "texto": "Le réseau est lent. Rien n'a été perdu. Réessayez dans un instant."
       },
       "limite": {
@@ -35,11 +35,11 @@
       "feito": "Terminé",
       "erro": {
         "nao-encontrado": "Cela n'existe plus.",
-        "indisponivel": "Le relais n'a pas répondu. Réessayez.",
+        "indisponivel": "folgali n'a pas répondu. Attendez une minute et réessayez.",
         "limite": "Trop d'actions en peu de temps. Attendez un peu.",
         "invalido": "Cette demande n'est pas valide.",
         "sem-aprovacao": "Il manque l'autorisation du propriétaire pour que ce rover publie.",
-        "proibido": "Le relais n'a pas autorisé.",
+        "proibido": "Vous ne pouvez pas faire cela ici pour le moment. Rechargez la page ; si cela continue, parlez à la personne qui gère cet espace.",
         "sem-permissao": "Vous n'avez pas la permission pour cela.",
         "interacao-nao-permitida": "Il n'est pas possible d'interagir ici.",
         "conta-nova": "Ce compte est trop récent pour cela. Revenez dans quelques jours.",
@@ -53,7 +53,12 @@
         "removido": "Cela a été retiré.",
         "grafo-privado": "Cette liste est privée.",
         "resposta-funda": "Répondez à la réponse de premier niveau et citez celle-ci.",
-        "versao-nao-suportada": "Le relais ne parle pas encore cette version."
+        "versao-nao-suportada": "Cette action n'est pas encore disponible sur folgali.",
+        "em-carencia": "Vous venez de rejoindre cette communauté. Vous pourrez publier ici dans {espera}.",
+        "atestado": "Impossible de confirmer que cet appareil est le vôtre. Rechargez la page ; si cela continue, déconnectez-vous et reconnectez-vous avec Rovemark.",
+        "bloqueado": "Ce compte est bloqué sur folgali. Contactez le support depuis la page de contact.",
+        "sessao": "Votre session a expiré. Reconnectez-vous avec Rovemark et réessayez.",
+        "conta-encerrada": "Ce compte a été fermé sur folgali et ne publie plus."
       }
     },
     "tipos": {

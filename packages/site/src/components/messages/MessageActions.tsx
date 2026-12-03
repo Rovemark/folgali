@@ -5,6 +5,7 @@ import { actAction } from '@/app/social-actions'
 import ActionButton from '@/components/social/ActButton'
 import { fmt, type Dictionary } from '@/lib/i18n-base'
 import { SOCIAL_REPORT_REASONS, type SocialReportReason } from '@/lib/social/types'
+import { actErrorText } from '@/lib/social/act-error'
 
 type Props = {
   conversa: string
@@ -36,7 +37,7 @@ export default function MessageActions({ conversa: conversation, mensagem: messa
     start(async () => {
       const r = await actAction({ tipo: 'mensagem-denuncia', mensagem: message, motivo: reason })
       if (r.ok) setDone(true)
-      else setError(d.socComum.ato.erro[r.codigo])
+      else setError(actErrorText(d.socComum.ato.erro, r))
     })
   }
 

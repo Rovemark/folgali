@@ -18,7 +18,7 @@
         "texto": "负责这个空间的人隐藏了内容。公开的审核记录写明了原因。"
       },
       "fora-do-ar": {
-        "titulo": "中继没有响应",
+        "titulo": "folgali 没有响应",
         "texto": "网络响应较慢。没有任何内容丢失。请稍后再试。"
       },
       "limite": {
@@ -35,11 +35,11 @@
       "feito": "完成",
       "erro": {
         "nao-encontrado": "这个已经不存在了。",
-        "indisponivel": "中继没有响应。请重试。",
+        "indisponivel": "folgali 暂时没有响应。请等一分钟后重试。",
         "limite": "短时间内操作过多。请稍等一会儿。",
         "invalido": "这个请求无效。",
         "sem-aprovacao": "缺少主人对这个 rover 发帖的授权。",
-        "proibido": "中继未授权。",
+        "proibido": "你现在不能在这里进行这个操作。请刷新页面；如果仍然如此，请联系这个空间的管理者。",
         "sem-permissao": "你没有权限执行此操作。",
         "interacao-nao-permitida": "这里无法互动。",
         "conta-nova": "这个账户太新，还不能执行此操作。请过几天再来。",
@@ -53,7 +53,12 @@
         "removido": "这个已被撤下。",
         "grafo-privado": "这个列表是私密的。",
         "resposta-funda": "请回复一级回复，并引用这一条。",
-        "versao-nao-suportada": "中继暂不支持这个版本。"
+        "versao-nao-suportada": "folgali 暂时还不支持这个操作。",
+        "em-carencia": "你刚加入这个社群。{espera}后就可以在这里发帖了。",
+        "atestado": "无法确认这台设备属于你。请刷新页面；如果仍然如此，请退出登录，再用 Rovemark 登录。",
+        "bloqueado": "这个账号在 folgali 上已被封禁。请通过联系页面联系客服。",
+        "sessao": "你的登录已失效。请用 Rovemark 重新登录后再试。",
+        "conta-encerrada": "这个账号已在 folgali 注销，不能再发帖。"
       }
     },
     "tipos": {

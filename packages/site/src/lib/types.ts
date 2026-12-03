@@ -185,6 +185,8 @@ export type ErrorCode =
   // codes of 0.3 (docs/API-SOCIAL-NETWORK.md, section 13), with the same meaning as the relay
   | 'sem-permissao' | 'interacao-nao-permitida' | 'conta-nova' | 'banido' | 'nao-e-membro' | 'ja-existe'
   | 'limite-de-estrutura' | 'trancado' | 'enquete-encerrada' | 'fora-da-janela' | 'removido' | 'grafo-privado' | 'resposta-funda' | 'versao-nao-suportada'
+  // 2026-12-02: refusals that used to fall into the generic 403 ("not allowed"), each with its own sentence
+  | 'em-carencia' | 'atestado' | 'bloqueado' | 'sessao' | 'conta-encerrada'
 
 export class NetworkError extends Error {
   constructor(

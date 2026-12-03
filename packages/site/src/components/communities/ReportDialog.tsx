@@ -5,6 +5,7 @@ import { useAct } from '@/lib/social/act-client'
 import { IcFlag } from '@/components/Icons'
 import type { Dictionary } from '@/lib/i18n-base'
 import { SOCIAL_REPORT_REASONS, type SocialReportReason } from '@/lib/social/types'
+import { actErrorText } from '@/lib/social/act-error'
 
 /**
  * Report a topic or a reply: anonymous (the network does not keep who reported, and the community
@@ -26,7 +27,7 @@ export default function ReportDialog({ alvo: target, d, rotulo: label, className
       if (r.ok) setState('ok')
       else {
         setState('erro')
-        setError(d.socComum.ato.erro[r.codigo])
+        setError(actErrorText(d.socComum.ato.erro, r))
       }
     })
   }

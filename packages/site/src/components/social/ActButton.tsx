@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useAct } from '@/lib/social/act-client'
 import type { SocialAct } from '@/lib/social/social-client'
 import type { Dictionary } from '@/lib/i18n-base'
+import { actErrorText } from '@/lib/social/act-error'
 
 type Props = {
   ato: SocialAct
@@ -29,7 +30,7 @@ export default function ActionButton({ ato: act, d, children, className = 'btn b
     start(async () => {
       const r = await actAction(act)
       if (r.ok) onDone?.(r.resultado)
-      else setError(d.socComum.ato.erro[r.codigo])
+      else setError(actErrorText(d.socComum.ato.erro, r))
     })
   }
 

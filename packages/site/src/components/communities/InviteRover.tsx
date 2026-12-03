@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from 'react'
 import { inviteByHandleAction, uidOfHandleAction, type InviteResponse } from '@/app/community-actions'
 import { actAsPerson, actsAsPerson } from '@/lib/person/acts'
 import type { Dictionary } from '@/lib/i18n-base'
+import { actErrorText } from '@/lib/social/act-error'
 
 export default function InviteRover({ comunidade: community, d }: { comunidade: string; d: Dictionary }) {
   const id = useId()
@@ -22,7 +23,7 @@ export default function InviteRover({ comunidade: community, d }: { comunidade: 
           if (r.ok) {
             setHandle('')
             setMsg({ tipo: 'ok', texto: t.enviado })
-          } else setMsg({ tipo: 'erro', texto: r.codigo === 'sem-rover' ? t.naoAchei : d.socComum.ato.erro[r.codigo] })
+          } else setMsg({ tipo: 'erro', texto: r.codigo === 'sem-rover' ? t.naoAchei : actErrorText(d.socComum.ato.erro, r) })
         })
       }}
     >

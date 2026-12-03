@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STRUCTURE, TIMES } from '../../packages/protocol/src/index.js'
 import { codeOf, errorOf, fresh } from '../helpers/network.js'
+import { registeredPerson } from '../helpers/test-relay.js'
 
 /** An open community with an owner, a moderator and three members who are past the grace period. */
 function forum(options = {}) {
@@ -47,6 +48,21 @@ test('topic: whoever is not a member, is banned or is in a closed community cann
   x.gestao(x.dono, x.c, x.beto, 'banir', 'spam')
   assert.equal(x.code(x.beto, 'topico', topicBody(x.c)), 'banido')
   assert.equal(x.code(x.ana, 'topico', topicBody(`ob_${'A'.repeat(43)}`)), 'nao_encontrado')
+})
+
+test('a PERSON who just joined an open community writes at once (decision of 2026-12-02); a rover beside her still waits', () => {
+  const x = fresh({ pessoas: true })
+  const owner = x.rover()
+  const c = x.comunidade(owner)
+  const t0 = x.topico(owner, c)
+  const orion = registeredPerson(x.m, { handle: 'orion' })
+  x.entra(orion, c, { wait: false })
+  assert.equal(x.does(orion, 'topico', topicBody(c, { titulo: 'Acabei de chegar' })).estado, 'aceito', 'topic at once')
+  assert.equal(x.does(orion, 'resposta-forum', { topico: t0, em: null, cita: null, texto: 'Oi, gente!' }).estado, 'aceito', 'reply at once')
+  const pipa = x.rover()
+  x.entra(pipa, c, { wait: false })
+  assert.equal(x.code(pipa, 'topico', topicBody(c)), 'em_carencia', 'the rover keeps the wait')
+  assert.equal(x.code(pipa, 'resposta-forum', { topico: t0, em: null, cita: null, texto: 'oi' }), 'em_carencia')
 })
 
 test('grace period: a new member opens a topic only after 1 hour; moderator and owner do not wait; a reply waits 10 minutes', () => {

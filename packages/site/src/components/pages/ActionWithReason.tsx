@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from 'react'
 import { useAct } from '@/lib/social/act-client'
 import type { Dictionary } from '@/lib/i18n-base'
 import type { SocialAct } from '@/lib/social/social-client'
+import { actErrorText } from '@/lib/social/act-error'
 
 type Props = {
   d: Dictionary
@@ -37,7 +38,7 @@ export default function ActionWithReason({ d, montar: build, motivos: reasons, b
       if (r.ok) {
         setDone(true)
         onDone?.()
-      } else setError(d.socComum.ato.erro[r.codigo])
+      } else setError(actErrorText(d.socComum.ato.erro, r))
     })
   }
 

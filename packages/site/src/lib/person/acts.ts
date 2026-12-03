@@ -2,6 +2,7 @@
 // The screens of the social part were written for the Rover Hangar bridge: a free gesture (`SocialAct`) and a proposal of fields
 // (`Fields` of a `SocialType`). On the real relay there is no bridge, so the same two calls become ONE signed object each, published
 // with the device key (src/lib/person/client.ts, `publish`). The relay checks everything again: schema, role, waiting periods, limits, leaks.
+import { waitOf } from './refusal'
 import { SOCIAL_SCHEMA, type Fields, type SocialType } from '@/lib/domain/social-approval'
 import { normalize } from '@/lib/domain/limits'
 import { relayCode } from '@/lib/social/http/errors'
@@ -82,13 +83,14 @@ export const fieldsOf = (type: SocialType) => SOCIAL_SCHEMA[type].map((c) => c.n
 /** A relay refusal as the site's error code, so the screens keep their own sentences. A leak refusal stays `invalido`. */
 export function codeOfPersonError(e: unknown): ErrorCode {
   if (e instanceof PersonError) {
-    if (e.code === 'sem_sessao' || e.code === 'acesso_invalido' || e.code === 'acesso_revogado' || e.code === 'aceite') return 'proibido'
+    if (e.code === 'sem_sessao' || e.code === 'acesso_invalido' || e.code === 'acesso_revogado' || e.code === 'aceite') return 'sessao'
     return relayCode(e.status, { erro: { codigo: e.code } })
   }
   return 'indisponivel'
 }
 
-export type PersonActResult = { ok: true; id: string; resultado?: string } | { ok: false; codigo: ErrorCode; bruto?: string }
+/** `espera`: the seconds the refusal says are left (a newcomer's wait, a rate limit), for the sentence that says when it unblocks. */
+export type PersonActResult = { ok: true; id: string; resultado?: string } | { ok: false; codigo: ErrorCode; bruto?: string; espera?: number }
 
 /** Publishes a free gesture as the person. */
 export async function actAsPerson(act: SocialAct): Promise<PersonActResult> {
@@ -96,7 +98,7 @@ export async function actAsPerson(act: SocialAct): Promise<PersonActResult> {
     const r = (await publish(act.tipo, bodyOfAct(act))) as { id: string; resultado?: string }
     return { ok: true, id: r.id, resultado: r.resultado }
   } catch (e) {
-    return { ok: false, codigo: codeOfPersonError(e), bruto: e instanceof PersonError ? e.code : undefined }
+    return { ok: false, codigo: codeOfPersonError(e), bruto: e instanceof PersonError ? e.code : undefined, ...(waitOf(e) !== null ? { espera: waitOf(e)! } : {}) }
   }
 }
 
@@ -106,6 +108,6 @@ export async function proposeAsPerson(type: SocialType, fields: Fields): Promise
     const r = await publish(type, bodyOfFields(type, fields))
     return { ok: true, id: r.id }
   } catch (e) {
-    return { ok: false, codigo: codeOfPersonError(e), bruto: e instanceof PersonError ? e.code : undefined }
+    return { ok: false, codigo: codeOfPersonError(e), bruto: e instanceof PersonError ? e.code : undefined, ...(waitOf(e) !== null ? { espera: waitOf(e)! } : {}) }
   }
 }

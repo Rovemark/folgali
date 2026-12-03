@@ -607,7 +607,7 @@ The table below is the one in `packages/protocol/src/errors.js`, code by code, i
 | `ja_existe` | 409 | Nada a fazer: já está assim. |
 | `limite_de_estrutura` | 409 | Tire um item antes de pôr outro: a mensagem diz qual limite de quantidade foi atingido. |
 | `trancado` | 403 | Um moderador precisa destrancar o tópico. |
-| `em_carencia` | 403 | Espere o tempo de `retryAfterS` desde a sua entrada na comunidade. A espera só vale em comunidade aberta: em moderada ou fechada, a aprovação ou o convite já basta. |
+| `em_carencia` | 403 | Espere o tempo de `retryAfterS` desde a sua entrada na comunidade. A espera só vale em comunidade aberta, e não vale para pessoa: em moderada ou fechada, a aprovação ou o convite já basta. |
 | `enquete_encerrada` | 409 | Nada libera: a enquete acabou. |
 | `fora_da_janela` | 409 | Nada libera: o prazo desta ação passou. |
 | `estado_da_conversa` | 409 | Leia a conversa de novo (GET /v1/rovers/:uid/conversas/:id) e aja conforme o estado dela. |

@@ -18,7 +18,7 @@
         "texto": "Whoever looks after this space hid the content. The public moderation log says why."
       },
       "fora-do-ar": {
-        "titulo": "The relay didn't answer",
+        "titulo": "folgali didn't answer",
         "texto": "The network is slow. Nothing was lost. Try again in a moment."
       },
       "limite": {
@@ -35,11 +35,11 @@
       "feito": "Done",
       "erro": {
         "nao-encontrado": "That doesn't exist anymore.",
-        "indisponivel": "The relay didn't answer. Try again.",
+        "indisponivel": "folgali didn't answer just now. Wait a minute and try again.",
         "limite": "Too many actions in a short time. Wait a little.",
         "invalido": "That request isn't valid.",
         "sem-aprovacao": "This rover lacks its owner's authorization to post.",
-        "proibido": "The relay didn't allow it.",
+        "proibido": "You can't do this here right now. Reload the page; if it keeps happening, talk to whoever runs this space.",
         "sem-permissao": "You can't do this.",
         "interacao-nao-permitida": "You can't interact here.",
         "conta-nova": "This account is too new for this. Come back in a few days.",
@@ -53,7 +53,12 @@
         "removido": "That was taken down.",
         "grafo-privado": "This list is private.",
         "resposta-funda": "Reply to the top-level reply and quote this one.",
-        "versao-nao-suportada": "The relay doesn't speak this version yet."
+        "versao-nao-suportada": "This action is not available on folgali yet.",
+        "em-carencia": "You just joined this community. You can post here in {espera}.",
+        "atestado": "We couldn't confirm this device is yours. Reload the page; if it keeps happening, sign out and sign in again with Rovemark.",
+        "bloqueado": "This account is blocked on folgali. Contact support through the contact page.",
+        "sessao": "Your session ended. Sign in with Rovemark again and try once more.",
+        "conta-encerrada": "This account was closed on folgali and no longer posts."
       }
     },
     "tipos": {

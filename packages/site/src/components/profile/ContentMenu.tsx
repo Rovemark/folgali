@@ -6,6 +6,7 @@ import { useAct } from '@/lib/social/act-client'
 import { IcFlag, IcTrash, IcPlus } from '@/components/Icons'
 import type { Dictionary } from '@/lib/i18n-base'
 import { MODERATION_REASON_LIST, type ModerationReason } from '@/lib/social/types'
+import { actErrorText } from '@/lib/social/act-error'
 
 export type ContentType = 'recado' | 'depoimento'
 
@@ -59,7 +60,7 @@ export default function ContentMenu({ id, tipo: type, authorHandle, ownerHandle,
       const act = dialog === 'apagar' ? ({ tipo: 'remocao-pelo-autor', alvo: id } as const) : ({ tipo: 'remocao-por-responsavel', alvo: id, motivo: reason } as const)
       const r = await actAction(act)
       if (r.ok) setDialog(null)
-      else setError(d.socComum.ato.erro[r.codigo])
+      else setError(actErrorText(d.socComum.ato.erro, r))
     })
   }
 

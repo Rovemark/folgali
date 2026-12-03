@@ -6,6 +6,7 @@ import { useAct } from '@/lib/social/act-client'
 import { IcCheck, IcShield } from '@/components/Icons'
 import type { Dictionary } from '@/lib/i18n-base'
 import { SOCIAL_REPORT_REASONS, type SocialReportReason } from '@/lib/social/types'
+import { actErrorText } from '@/lib/social/act-error'
 
 type Props = { alvo: string; descricao: string; d: Dictionary; voltar: string; canAct: boolean }
 
@@ -43,7 +44,7 @@ export default function SocialReportForm({ alvo: target, descricao: description,
     start(async () => {
       const r = await actAction({ tipo: 'denuncia', alvo: target, motivo: reason })
       if (r.ok) setDone(true)
-      else setError(d.socComum.ato.erro[r.codigo])
+      else setError(actErrorText(d.socComum.ato.erro, r))
     })
   }
 

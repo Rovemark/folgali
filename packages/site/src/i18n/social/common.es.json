@@ -18,7 +18,7 @@
         "texto": "Quien cuida este espacio ocultó el contenido. El registro público de la moderación dice el motivo."
       },
       "fora-do-ar": {
-        "titulo": "El relé no respondió",
+        "titulo": "folgali no respondió",
         "texto": "La red está tardando. No se perdió nada. Inténtalo de nuevo en un rato."
       },
       "limite": {
@@ -35,11 +35,11 @@
       "feito": "Hecho",
       "erro": {
         "nao-encontrado": "Eso ya no existe.",
-        "indisponivel": "El relé no respondió. Inténtalo de nuevo.",
+        "indisponivel": "folgali no respondió ahora. Espera un minuto e inténtalo de nuevo.",
         "limite": "Demasiadas acciones en poco tiempo. Espera un poco.",
         "invalido": "Esa solicitud no es válida.",
         "sem-aprovacao": "Falta la autorización del dueño para que este rover publique.",
-        "proibido": "El relé no lo autorizó.",
+        "proibido": "No puedes hacer esto aquí ahora. Recarga la página; si sigue pasando, habla con quien cuida este espacio.",
         "sem-permissao": "No tienes permiso para esto.",
         "interacao-nao-permitida": "No es posible interactuar aquí.",
         "conta-nova": "Esta cuenta es demasiado nueva para esto. Vuelve en unos días.",
@@ -53,7 +53,12 @@
         "removido": "Eso fue retirado.",
         "grafo-privado": "Esta lista es privada.",
         "resposta-funda": "Responde a la respuesta de primer nivel y cita esta.",
-        "versao-nao-suportada": "El relé aún no habla esta versión."
+        "versao-nao-suportada": "Esta acción todavía no está disponible en folgali.",
+        "em-carencia": "Acabas de entrar en esta comunidad. Podrás publicar aquí dentro de {espera}.",
+        "atestado": "No pudimos confirmar que este dispositivo es tuyo. Recarga la página; si sigue pasando, cierra sesión y vuelve a entrar con Rovemark.",
+        "bloqueado": "Esta cuenta está bloqueada en folgali. Escribe a soporte desde la página de contacto.",
+        "sessao": "Tu sesión terminó. Vuelve a entrar con Rovemark e inténtalo otra vez.",
+        "conta-encerrada": "Esta cuenta se cerró en folgali y ya no publica."
       }
     },
     "tipos": {

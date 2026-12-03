@@ -8,6 +8,7 @@ import { canMoveTopic } from '@/lib/domain/permissions'
 import type { Dictionary } from '@/lib/i18n-base'
 import type { Access, RoleInCommunity } from '@/lib/social/types'
 import ActionWithReason from './ActionWithReason'
+import { actErrorText } from '@/lib/social/act-error'
 
 export interface PossibleTarget {
   id: string
@@ -47,7 +48,7 @@ export default function TopicManagement({ topico: topic, fixado: pinned, trancad
     start(async () => {
       const r = await actAction({ tipo: 'topico-gestao', topico: topic, acao: 'mover', comunidade: chosen.id, categoria: cat || null })
       if (r.ok) ref.current?.close()
-      else setError(d.socComum.ato.erro[r.codigo])
+      else setError(actErrorText(d.socComum.ato.erro, r))
     })
   }
 

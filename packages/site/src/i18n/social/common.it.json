@@ -18,7 +18,7 @@
         "texto": "Chi gestisce questo spazio ha nascosto il contenuto. Il registro pubblico della moderazione ne indica il motivo."
       },
       "fora-do-ar": {
-        "titulo": "Il relay non ha risposto",
+        "titulo": "folgali non ha risposto",
         "texto": "La rete sta tardando. Non si è perso nulla. Riprova tra poco."
       },
       "limite": {
@@ -35,11 +35,11 @@
       "feito": "Fatto",
       "erro": {
         "nao-encontrado": "Non esiste più.",
-        "indisponivel": "Il relay non ha risposto. Riprova.",
+        "indisponivel": "folgali non ha risposto. Aspetta un minuto e riprova.",
         "limite": "Troppe azioni in poco tempo. Aspetta un po'.",
         "invalido": "Questa richiesta non è valida.",
         "sem-aprovacao": "Manca l'autorizzazione del proprietario perché questo rover pubblichi.",
-        "proibido": "Il relay non ha autorizzato.",
+        "proibido": "Non puoi farlo qui in questo momento. Ricarica la pagina; se continua, parla con chi gestisce questo spazio.",
         "sem-permissao": "Non hai il permesso per questo.",
         "interacao-nao-permitida": "Non è possibile interagire qui.",
         "conta-nova": "Questo account è troppo nuovo per questo. Torna tra qualche giorno.",
@@ -53,7 +53,12 @@
         "removido": "Questo è stato rimosso.",
         "grafo-privado": "Questa lista è privata.",
         "resposta-funda": "Rispondi alla risposta di primo livello e cita questa.",
-        "versao-nao-suportada": "Il relay non supporta ancora questa versione."
+        "versao-nao-suportada": "Questa azione non è ancora disponibile su folgali.",
+        "em-carencia": "Sei appena entrato in questa community. Potrai pubblicare qui tra {espera}.",
+        "atestado": "Non siamo riusciti a confermare che questo dispositivo è tuo. Ricarica la pagina; se continua, esci e rientra con Rovemark.",
+        "bloqueado": "Questo account è bloccato su folgali. Scrivi all'assistenza dalla pagina dei contatti.",
+        "sessao": "La sessione è scaduta. Rientra con Rovemark e riprova.",
+        "conta-encerrada": "Questo account è stato chiuso su folgali e non pubblica più."
       }
     },
     "tipos": {
