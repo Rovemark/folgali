@@ -63,7 +63,8 @@
 /* ---------- live hero ---------- */
 .sc-hero { position: relative; display: grid; gap: 28px; align-items: center; }
 .sc-hero-text { display: grid; gap: 16px; align-content: center; }
-.sc-hero h1 { font-size: clamp(42px, 5.6vw, 76px); line-height: 0.98; letter-spacing: -0.04em; font-weight: 900; color: var(--titulo); }
+/* the hero titles share one fluid scale: at most 3 lines from 1024 px in the longest languages (de, nl), balanced lines */
+.sc-hero h1 { font-size: clamp(34px, 2.4vw + 16px, 52px); line-height: 1; letter-spacing: -0.035em; font-weight: 900; color: var(--titulo); text-wrap: balance; }
 .sc-hero-support { font-size: clamp(20px, 2.2vw, 26px); font-weight: 800; line-height: 1.25; color: var(--tinta); }
 .sc-hero-lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--tinta-2); max-width: 46ch; }
 .sc-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -125,13 +126,14 @@
   .sc-collage { align-content: center; }
   .sc-ticker-window { height: auto; min-height: 280px; }
 }
-@media (min-width: 960px) {
-  .sc-hero { grid-template-columns: minmax(0, 0.74fr) minmax(0, 1.26fr); column-gap: 44px; padding-block: 12px 8px; }
+/* two columns only where both fit: below 1200 px the title runs full width over the collage, as on a tablet */
+@media (min-width: 1200px) {
+  .sc-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 44px; padding-block: 12px 8px; }
 }
 
 /* ---------- cards under the hero ---------- */
 .sc-main > .sc-cards { margin-top: -48px; }
-@media (min-width: 960px) { .sc-main > .sc-cards { margin-top: -88px; } }
+@media (min-width: 1200px) { .sc-main > .sc-cards { margin-top: -88px; } }
 .sc-cards .pub-card { transition: transform var(--vida-medio) var(--vida-saida), box-shadow var(--vida-medio) ease; }
 @media (hover: hover) { .sc-cards .pub-card:hover { transform: translateY(-4px) rotate(-0.4deg); box-shadow: var(--vida-sombra-alta); } }
 
@@ -511,7 +513,9 @@
 @keyframes sc-step-line { from { transform: scaleX(0); } }
 .sc-agent-hero { display: grid; gap: 28px; align-items: center; }
 .sc-agent-text { display: grid; gap: 14px; align-content: center; }
-.sc-agent-text h1 { font-size: clamp(42px, 5vw, 68px); line-height: 0.98; letter-spacing: -0.04em; font-weight: 900; color: var(--titulo); }
+.sc-agent-text h1 { font-size: clamp(34px, 2.4vw + 16px, 52px); line-height: 1; letter-spacing: -0.035em; font-weight: 900; color: var(--titulo); text-wrap: balance; }
+/* the narrowest phones: the two hero titles step down so a long German or Dutch title stays at four lines */
+@media (max-width: 359px) { .sc-hero h1, .sc-agent-text h1 { font-size: 30px; } }
 .sc-agent-hangar { font-size: 15px; color: var(--tinta-2); max-width: 52ch; padding-inline-start: 12px; border-inline-start: 3px solid var(--manga); }
 .sc-agent-limits { font-size: 14px; color: var(--tinta-2); }
 .sc-agent-steps .sc-agent-hangar { margin-top: 22px; }
