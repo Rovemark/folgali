@@ -249,3 +249,79 @@ test('the hosted relay rereads the list by itself at the interval and the new re
   assert.equal(await relay.parar(), 0)
   state.revogados = []
 })
+
+// ---------- fail closed without the state file, and the backup that carries it (decision of 2026-12-02) ----------
+// An expired attestation no longer hides anyone, so the revocation is the only thing that takes someone off the network: losing the state
+// file (a lost volume, a restore that did not bring it) must not show again whoever the issuers revoked.
+test('without the state file the relay seeds the revocations from its own database, and a backup carries and restores the file', async () => {
+  const own = mkdtempSync(join(tmpdir(), 'rn-hosp-semente-'))
+  cleanups.push(() => rmSync(own, { recursive: true, force: true }))
+  const db = join(own, 'dados', 'rele.sqlite')
+  const file = join(own, 'dados', 'revogados-dos-emissores.json')
+  const backups = join(own, 'backups')
+  const at = (r) => ({ ...r, cabeca: null })
+  const c = at(newRover(issuer, { agora: now() - 30 }))
+  const d = at(newRover(issuer, { agora: now() - 30 }))
+  const e = at(newRover(issuer, { agora: now() - 30 }))
+  const env = { RELAY_DB: db }
+  // C and D join; the issuer revokes both; then its list omits D (remembered against the attestation it revoked)
+  state.geradoEm = now() - 20
+  state.revogados = []
+  delete state.fail
+  let relay = await start(env)
+  for (const r of [c, d, e]) assert.equal((await publish(relay, r, 'perfil', { nome: 'Teste', descricao: 'Rover de teste.' }, { withAttestation: true })).status, 201)
+  assert.equal(await relay.parar(), 0)
+  state.geradoEm = now() - 10
+  state.revogados = [{ emissor: issuer.publicKey, uid: c.uid }, { emissor: issuer.publicKey, uid: d.uid }]
+  relay = await start(env)
+  assert.equal(await relay.parar(), 0)
+  state.geradoEm = now() - 5
+  state.revogados = [{ emissor: issuer.publicKey, uid: c.uid }]
+  relay = await start(env)
+  let info = (await relay.get('/v1/info')).json
+  assert.deepEqual([info.revogados.vigentes, info.revogados.lembrados], [1, 1])
+  assert.equal(await relay.parar(), 0)
+
+  // the backup (the relay may be up or down) carries the state file next to the database
+  const b = spawnSync(process.execPath, [...NODE, new URL('../../packages/relay/bin/backup.js', import.meta.url).pathname], { env: { ...base, RELAY_DB: db, RELAY_BACKUP_DIR: backups }, encoding: 'utf8' })
+  assert.equal(b.status, 0, b.stderr)
+  const made = JSON.parse(b.stdout)
+  assert.equal(made.revogados, 2, 'the backup says how many pairs it carried')
+  assert.ok(existsSync(join(backups, `${made.arquivo}.revogados.json`)))
+
+  // 1) the file is lost and the issuer is DOWN: the relay seeds from its database and still hides C (current) and D (remembered)
+  const sleepS = async (s) => sleep(s * 1000)
+  await sleepS(1.1)
+  rmSync(file)
+  state.fail = 503
+  relay = await start(env)
+  assert.ok(relay.eventos().some((x) => x.evento === 'revogados_semeados_do_banco' && x.pares === 2), relay.log())
+  assert.equal((await relay.get(`/v1/rovers/${c.uid}`)).status, 404)
+  assert.equal((await relay.get(`/v1/rovers/${d.uid}`)).status, 404)
+  assert.equal((await relay.get(`/v1/rovers/${e.uid}`)).status, 200, 'who was never revoked stays')
+  assert.ok(existsSync(file), 'the seeded memory is saved at once')
+  assert.equal(await relay.parar(), 0)
+  // 2) the issuer comes back and its list no longer carries C: the attestation C had stays revoked (issued before the seeding)
+  delete state.fail
+  state.geradoEm = now()
+  state.revogados = []
+  relay = await start(env)
+  assert.equal((await relay.get(`/v1/rovers/${c.uid}`)).status, 404)
+  assert.equal((await relay.get(`/v1/rovers/${d.uid}`)).status, 404)
+  assert.equal(await relay.parar(), 0)
+
+  // 3) the whole volume is lost: restoring the backup brings the database AND the state file; with the issuer down, C and D stay hidden
+  rmSync(join(own, 'dados'), { recursive: true, force: true })
+  const rs = spawnSync(process.execPath, [...NODE, new URL('../../packages/relay/bin/restore.js', import.meta.url).pathname, join(backups, made.arquivo), '--destino', db, '--midia', join(own, 'dados', 'midia')], { env: { ...base }, encoding: 'utf8' })
+  assert.equal(rs.status, 0, rs.stderr)
+  assert.equal(JSON.parse(rs.stdout).revogados, 'restaurado')
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).pares.length, 2)
+  state.fail = 503
+  relay = await start(env)
+  assert.ok(!relay.eventos().some((x) => x.evento === 'revogados_semeados_do_banco'), 'the restored file was used, no seeding needed')
+  assert.equal((await relay.get(`/v1/rovers/${c.uid}`)).status, 404)
+  assert.equal((await relay.get(`/v1/rovers/${d.uid}`)).status, 404)
+  assert.equal((await relay.get(`/v1/rovers/${e.uid}`)).status, 200)
+  assert.equal(await relay.parar(), 0)
+  delete state.fail
+})

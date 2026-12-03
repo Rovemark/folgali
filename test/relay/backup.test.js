@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, truncateSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, truncateSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -390,4 +390,40 @@ test('rotate with the defaults keeps 14 days of daily backup: with 16 consecutiv
     assert.equal(listBackups(b).length, 14)
     m.store.fechar()
   } finally { clear(dir) }
+})
+
+test('the revoked-lists memory rides with the backup: copied checked, restored only where none exists, rotated with its backup', () => {
+  const dir = makeDir()
+  try {
+    const db = join(dir, 'dados', 'rele.sqlite')
+    mkdirSync(join(dir, 'dados'))
+    new Store(db).db.close()
+    const file = join(dir, 'dados', 'revogados-dos-emissores.json')
+    const memory = JSON.stringify({ formato: 'rover-network/revogados-dos-emissores/1', fontes: [], pares: [{ emissor: 'e'.repeat(43), uid: `rvr_${'A'.repeat(22)}`, ate: NOW, vigente: false }] })
+    writeFileSync(file, memory, { mode: 0o600 })
+    const backups = join(dir, 'backups')
+    const made = makeBackup({ banco: db, pasta: backups })
+    assert.equal(made.revogados.pares, 1)
+    const copy = join(backups, `${made.arquivo}.revogados.json`)
+    assert.equal(readFileSync(copy, 'utf8'), memory)
+    assert.equal(statSync(copy).mode & 0o777, 0o600)
+    // lost: restored
+    rmSync(join(dir, 'dados'), { recursive: true, force: true })
+    assert.equal(restore({ arquivo: join(backups, made.arquivo), destino: db }).revogados, 'restaurado')
+    assert.equal(readFileSync(file, 'utf8'), memory)
+    // present (at least as recent): kept, never overwritten by the older copy
+    writeFileSync(file, memory.replace('"pares":[', '"pares":[{"emissor":"' + 'f'.repeat(43) + '","uid":"rvr_' + 'B'.repeat(22) + '","ate":1,"vigente":true},'))
+    const kept = readFileSync(file, 'utf8')
+    assert.equal(restore({ arquivo: join(backups, made.arquivo), destino: db, forcar: true }).revogados, 'mantido')
+    assert.equal(readFileSync(file, 'utf8'), kept)
+    // an unreadable memory stops the backup instead of copying it broken
+    writeFileSync(file, '{ quebrado')
+    assert.throws(() => makeBackup({ banco: db, pasta: backups, agora: new Date(Date.now() + 5000) }), /ilegível/)
+    assert.deepEqual(readdirSync(backups).filter((n) => n.includes('parcial')), [])
+    // rotation takes the copy away with its backup
+    rotate({ pasta: backups, last: 0, dias: 0, agora: new Date(Date.now() + 86_400_000 * 30) })
+    assert.equal(existsSync(copy), false)
+  } finally {
+    clear(dir)
+  }
 })

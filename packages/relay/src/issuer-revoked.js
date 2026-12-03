@@ -222,7 +222,35 @@ export class ProviderWithIssuerRevoked extends AttestationProvider {
     this.buscar = search
     this.fetchOptions = fetchOptions
     this._inProgress = null
+    /** true when the state came from the file; false means the relay must seed it from its database (seedFromDatabase) */
+    this.loadedFromFile = false
     if (file) this._load()
+  }
+
+  /**
+   * FAIL CLOSED when the file is missing (a lost volume, a restore without it): the relay's own database still has the last state it
+   * applied (`revogacoes`, src/store.js), and starting empty would show again everyone the issuers revoked and later took off their lists.
+   * Each row comes back as a pair: one with `ate` stays remembered with it; one without (the issuer's list carried it) comes back as
+   * current with `ate` = now, so when the next list no longer carries it, it keeps revoking every attestation issued before this boot.
+   * Only when the file was missing and the memory is empty. Returns how many pairs came back, and saves the file at once.
+   * @param {Array<{ emissor: string, uid: string, ate: number | null }>} rows
+   */
+  seedFromDatabase(rows, now = this.relogio()) {
+    if (this.loadedFromFile || this._pairs.size) return 0
+    let n = 0
+    for (const r of rows) {
+      if (typeof r.emissor !== 'string' || !PUBLIC_KEY_RE.test(r.emissor) || typeof r.uid !== 'string' || !UID_RE.test(r.uid)) continue
+      const remembered = Number.isSafeInteger(r.ate)
+      const current = !remembered && this._sourceOf(r.emissor) !== null
+      this._pairs.set(`${r.emissor}|${r.uid}`, { emissor: r.emissor, uid: r.uid, ate: remembered ? r.ate : now, vigente: current })
+      n++
+    }
+    if (n) {
+      this._version++
+      this._save()
+      this.registrar({ nivel: 'alerta', evento: 'revogados_semeados_do_banco', pares: n })
+    }
+    return n
   }
 
   get nome() { return 'descoberta' }
@@ -378,6 +406,7 @@ export class ProviderWithIssuerRevoked extends AttestationProvider {
 
   _load() {
     if (!existsSync(this.arquivo)) return
+    this.loadedFromFile = true
     const unreadable = () => new Error(`O arquivo de revogados (${this.arquivo}) está ilegível. O relé não sobe sem ele, porque subir vazio esqueceria revogações. Confira o arquivo; para recomeçar a memória de propósito, mova-o de lado (docs/RELAY-OPERATIONS.md, seção 15).`)
     let d
     try { d = JSON.parse(readFileSync(this.arquivo, 'utf8')) } catch { throw unreadable() }

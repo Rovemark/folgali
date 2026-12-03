@@ -25,7 +25,7 @@ try {
   const r = makeBackup({ banco: dbPath, pasta: dir, mediaDir: resolve(env.RELAY_MEDIA_DIR || `${dirname(dbPath)}/midia`) })
   const deleted = rotate({ pasta: dir, last, dias: days })
   const media = r.midia ? { imagens: r.midia.arquivos, bytesDeImagens: r.midia.bytes, imagensAusentes: r.midia.missing } : {}
-  console.log(JSON.stringify({ evento: 'backup', arquivo: r.arquivo, bytes: r.bytes, sha256: r.sha256, ...r.contagens, ...media, apagados: deleted.length }))
+  console.log(JSON.stringify({ evento: 'backup', arquivo: r.arquivo, bytes: r.bytes, sha256: r.sha256, ...r.contagens, ...media, revogados: r.revogados ? r.revogados.pares : null, apagados: deleted.length }))
   // an image the database cites but the folder lacks (or does not match) stayed out of the copy: it gets a separate warning, which cron sends to the logger
   if (r.midia?.missing) console.error(JSON.stringify({ evento: 'backup_imagens_ausentes', arquivo: r.arquivo, imagensAusentes: r.midia.missing }))
 } catch (e) {

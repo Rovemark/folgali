@@ -151,6 +151,10 @@ const media = env.RELAY_MEDIA === 'sim'
   : null
 
 const store = new Store(dbPath)
+// Fail closed: without the revoked-lists file, the memory comes back from the database before the relay reads (and rewrites) it
+if (provider instanceof ProviderWithIssuerRevoked && !provider.loadedFromFile) {
+  provider.seedFromDatabase(store.todos('SELECT emissor, uid, ate FROM revogacoes'))
+}
 const relay = new Relay({
   store,
   provedor: provider,

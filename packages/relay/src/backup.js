@@ -21,6 +21,13 @@ const RELAY_TABLES = ['rovers', 'objetos']
 /** Suffix of the images folder of a backup: `rele-AAAAMMDD-HHMMSS.sqlite.midia`. */
 export const MEDIA_SUFFIX = '.midia'
 export const MANIFEST = 'MANIFESTO.sha256'
+/**
+ * The relay's memory of the issuers' revoked lists (src/issuer-revoked.js) lives next to the database, outside it. A backup carries it
+ * as `<backup>.revogados.json`: losing it would forget the pairs the issuers already took off their lists (decision of 2026-12-02: an
+ * expired attestation no longer hides anyone, so the revocation is the only thing that takes someone off the network).
+ */
+export const REVOKED_FILE = 'revogados-dos-emissores.json'
+export const REVOKED_SUFFIX = '.revogados.json'
 
 const quotes = (s) => `'${s.replaceAll("'", "''")}'`
 const two = (n) => String(n).padStart(2, '0')
@@ -122,7 +129,7 @@ export function check(path, { tables = RELAY_TABLES } = {}) {
  * @returns {{ arquivo: string, caminho: string, bytes: number, sha256: string, contagens: object,
  *   midia: null | { arquivos: number, bytes: number, ausentes: number } }}
  */
-export function makeBackup({ banco: dbPath, pasta: dir, mediaDir = join(dirname(dbPath), 'midia'), agora: now = new Date() }) {
+export function makeBackup({ banco: dbPath, pasta: dir, mediaDir = join(dirname(dbPath), 'midia'), revokedFile = join(dirname(dbPath), REVOKED_FILE), agora: now = new Date() }) {
   if (!existsSync(dbPath)) throw new Error(`banco não encontrado: ${dbPath}`)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const file = backupName(now)
@@ -130,7 +137,9 @@ export function makeBackup({ banco: dbPath, pasta: dir, mediaDir = join(dirname(
   if (existsSync(finalPath)) throw new Error(`já existe um backup deste segundo: ${file}`)
   const partial = `${finalPath}.parcial`
   const partialMedia = `${finalPath}${MEDIA_SUFFIX}.parcial`
+  const partialRevoked = `${finalPath}${REVOKED_SUFFIX}.parcial`
   rmSync(partial, { force: true })
+  rmSync(partialRevoked, { force: true })
   rmSync(partialMedia, { recursive: true, force: true })
   const db = new DatabaseSync(dbPath)
   try {
@@ -142,6 +151,7 @@ export function makeBackup({ banco: dbPath, pasta: dir, mediaDir = join(dirname(
   try {
     check(partial)
     const media = copyMedia(partial, mediaDir, partialMedia)
+    const revoked = copyRevoked(revokedFile, partialRevoked)
     const counts = check(partial)
     chmodSync(partial, 0o600)
     const hash = fileSha256(partial)
@@ -149,10 +159,13 @@ export function makeBackup({ banco: dbPath, pasta: dir, mediaDir = join(dirname(
     // the images folder gets its final name BEFORE the database: a crash between the two leaves a folder without a database (rotation deletes it),
     // never a database that cites images without their folder
     if (media) renameSync(partialMedia, `${finalPath}${MEDIA_SUFFIX}`)
+    if (revoked) renameSync(partialRevoked, `${finalPath}${REVOKED_SUFFIX}`)
     renameSync(partial, finalPath)
-    return { arquivo: file, caminho: finalPath, bytes: statSync(finalPath).size, sha256: hash, contagens: counts, midia: media }
+    return { arquivo: file, caminho: finalPath, bytes: statSync(finalPath).size, sha256: hash, contagens: counts, midia: media, revogados: revoked }
   } catch (e) {
     rmSync(partial, { force: true })
+    rmSync(partialRevoked, { force: true })
+    rmSync(`${finalPath}${REVOKED_SUFFIX}`, { force: true })
     rmSync(partialMedia, { recursive: true, force: true })
     rmSync(`${finalPath}${MEDIA_SUFFIX}`, { recursive: true, force: true })
     rmSync(`${finalPath}.sha256`, { force: true })
@@ -195,6 +208,22 @@ function copyMedia(partial, mediaDir, destination) {
   return { arquivos: copied.length, bytes, missing: missing.length }
 }
 
+/**
+ * Copies the revoked-lists memory next to the backup, checked: it must be the relay's JSON with its list of pairs. null when the relay has
+ * none (a relay without RELAY_ISSUERS_DISCOVERY, or before its first list). An unreadable one fails the backup: a copy that would restore
+ * a broken memory is worse than none.
+ * @returns {{ pares: number, sha256: string } | null}
+ */
+function copyRevoked(origin, destination) {
+  if (!existsSync(origin)) return null
+  const bytes = readFileSync(origin)
+  let d
+  try { d = JSON.parse(bytes.toString('utf8')) } catch { throw new Error(`o arquivo de revogados ${basename(origin)} está ilegível: o backup não segue sem ele`) }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.pares)) throw new Error(`o arquivo de revogados ${basename(origin)} não tem a forma do relé`)
+  writeFileSync(destination, bytes, { mode: 0o600, flag: 'wx' })
+  return { pares: d.pares.length, sha256: sha256(bytes) }
+}
+
 /** Backup names (newest to oldest). Ignores everything that is not one of our backups. */
 export function listBackups(dir) {
   if (!existsSync(dir)) return []
@@ -225,6 +254,7 @@ export function rotate({ pasta: dir, agora: now = new Date(), last = 12, dias: d
     rmSync(join(dir, n), { force: true })
     rmSync(join(dir, `${n}.sha256`), { force: true })
     rmSync(join(dir, `${n}${MEDIA_SUFFIX}`), { recursive: true, force: true })
+    rmSync(join(dir, `${n}${REVOKED_SUFFIX}`), { force: true })
   }
   // leftover of a copy that died halfway (the database or the `.parcial` images folder, or the images folder that got its final name
   // without the database): disappears after a day. Only what has the name of one of our backups.
@@ -245,7 +275,7 @@ export function rotate({ pasta: dir, agora: now = new Date(), last = 12, dias: d
  * more or less than what the backup `midia` table cites). An old backup, without the `.midia` folder, of a database that cites images: refused,
  * unless `acceptWithoutMedia` (reading those images answers 404 and the relay cleanup deletes the rows without a file).
  */
-export function restore({ arquivo: file, destino: destination, mediaDir = join(dirname(destination), 'midia'), forcar: force = false, acceptWithoutMedia = false, agora: now = new Date() }) {
+export function restore({ arquivo: file, destino: destination, mediaDir = join(dirname(destination), 'midia'), revokedFile = join(dirname(destination), REVOKED_FILE), forcar: force = false, acceptWithoutMedia = false, agora: now = new Date() }) {
   if (!existsSync(file)) throw new Error(`backup não encontrado: ${file}`)
   const badge = `${file}.sha256`
   if (existsSync(badge)) {
@@ -280,10 +310,23 @@ export function restore({ arquivo: file, destino: destination, mediaDir = join(d
     for (const hash of mediaHashes(file)) writeImage(mediaPartial, hash, readFileSync(hashPath(origin, hash)))
     renameSync(mediaPartial, mediaDir)
   }
+  // The revoked-lists memory: the backup's copy goes in only where there is none. One already there is at least as recent as the backup
+  // (it only grows: a revocation is remembered forever), so it stays; restoring an older memory over it would forget revocations.
+  let revoked = 'sem_copia'
+  if (existsSync(`${file}${REVOKED_SUFFIX}`)) {
+    if (existsSync(revokedFile)) revoked = 'mantido'
+    else {
+      const partialRevoked = `${revokedFile}.parcial`
+      copyFileSync(`${file}${REVOKED_SUFFIX}`, partialRevoked)
+      chmodSync(partialRevoked, 0o600)
+      renameSync(partialRevoked, revokedFile)
+      revoked = 'restaurado'
+    }
+  }
   const partial = `${destination}.parcial`
   copyFileSync(file, partial)
   chmodSync(partial, 0o600)
   renameSync(partial, destination)
   const counts = check(destination)
-  return { destino: destination, contagens: counts, guardados: stored, midia: media }
+  return { destino: destination, contagens: counts, guardados: stored, midia: media, revogados: revoked }
 }

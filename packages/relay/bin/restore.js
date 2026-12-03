@@ -30,7 +30,7 @@ if (target === 'ultimo') {
 }
 try {
   const r = restore({ arquivo: file, destino: destination, mediaDir, forcar: force, acceptWithoutMedia })
-  console.log(JSON.stringify({ evento: 'restaurado', de: file, ...r.contagens, ...(r.midia ? { imagens: r.midia.arquivos } : {}), guardados: r.guardados }))
+  console.log(JSON.stringify({ evento: 'restaurado', de: file, ...r.contagens, ...(r.midia ? { imagens: r.midia.arquivos } : {}), revogados: r.revogados, guardados: r.guardados }))
 } catch (e) {
   console.error(JSON.stringify({ evento: 'restauracao_falhou', motivo: e.message }))
   process.exit(1)
