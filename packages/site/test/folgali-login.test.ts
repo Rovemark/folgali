@@ -18,7 +18,7 @@ import { POST as signOut } from '@/app/api/auth/sair/route'
 import { POST as linked } from '@/app/api/rovemark/ligados/route'
 import { POST as remove } from '@/app/api/rovemark/ligados/remover/route'
 import { POST as deletedAccount } from '@/app/api/rovemark/conta-apagada/route'
-import { _forget, enable, readSession, saveSession } from '@/lib/folgali/vault'
+import { _forget, accountPortraitPath, enable, readSession, recordConsent, saveSession } from '@/lib/folgali/vault'
 import { SESSION_COOKIE, openAction, validSignature, configLogin, challengeS256, safeTarget, seal, type CookieContent } from '@/lib/folgali/login'
 import { keepAlive } from '@/lib/folgali/session'
 
@@ -141,13 +141,18 @@ describe('sign in: start and return', () => {
     expect(res.headers.get('location')).toMatch(/\/pt\/entrar\?erro=cancelado$/)
   })
   it('approved: swaps the code server to server, keeps the tokens ENCRYPTED in the vault and the cookie carries only the session id', async () => {
-    const search = vi.fn(async () => json(tokens()))
+    const uid = `rvr_${'A'.repeat(22)}`
+    const photo = `/fotos/${'Z'.repeat(22)}/${'c'.repeat(16)}`
+    recordConsent(tokens().pessoa.id)
+    const search = vi.fn(async (url: string) => url.endsWith('/person') ? json({ uid, adult: null, foto: photo }) : json(tokens()))
     vi.stubGlobal('fetch', search)
     const res = await returnsWith(`codigo=${'c'.repeat(43)}&estado=estado-certo-123`, request())
-    expect(search).toHaveBeenCalledOnce()
+    expect(search).toHaveBeenCalledTimes(2)
     const [url, init] = search.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://api.rovemark.co/api/auth/app/exchange')
     expect(JSON.parse(init.body as string)).toEqual({ codigo: 'c'.repeat(43), verificador: 'v'.repeat(64) })
+    expect(search).toHaveBeenNthCalledWith(2, 'https://api.rovemark.co/api/auth/app/folgali/person', expect.objectContaining({ headers: expect.objectContaining({ authorization: `Bearer ${tokens().access_token}` }) }))
+    expect(accountPortraitPath(uid)).toBe(photo)
     expect(new URL(res.headers.get('location')!).pathname).toBe('/pt/inicio')
     const c = openAction<CookieContent>(cookieOf(res)[0].split(';')[0].split('=')[1], SECRET)!
     expect(c.login).toBeUndefined()

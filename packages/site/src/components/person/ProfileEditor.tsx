@@ -18,6 +18,8 @@ import { LOCALES, type Locale } from '@/lib/i18n-base'
 import type { PhotoTexts } from '@/i18n/photo'
 import type { ProfileTexts } from '@/i18n/profile'
 import PhotoUpload from './PhotoUpload'
+import Portrait from '@/components/Portrait'
+import { PERSON_BODY } from '@/lib/rover/person'
 import type { AttachTexts } from '@/i18n/attach'
 
 type Leak = Record<'chave' | 'senha' | 'contato' | 'documento' | 'interno', string>
@@ -208,7 +210,7 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
           <li>
             <label className="pe-choice pe-pessoa" data-on={portrait === 'person'}>
               <input type="radio" name={`${id}-p`} value="person" checked={portrait === 'person'} onChange={() => setPortrait('person')} className="reader-only" />
-              <svg viewBox="0 0 48 48" aria-hidden focusable="false"><circle cx="24" cy="24" r="24" fill="var(--tecido-2)" /><circle cx="24" cy="19" r="8" fill="var(--tinta-3)" /><path d="M9 41c2.5-8 8.5-12 15-12s12.5 4 15 12" fill="var(--tinta-3)" /></svg>
+              <Portrait ficha={{ corpo: PERSON_BODY, cor: 'var(--tecido-2)', retratoConta: st.uid }} nome={name} tamanho={48} decorative />
               <span className="reader-only">{t.portraitPerson}</span>
             </label>
           </li>

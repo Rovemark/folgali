@@ -209,6 +209,7 @@ export function roverSummary(x: unknown): RoverSummary {
   // the rover's own image portrait: `imagem` on a card (2026-11-26), `retratoImagem` on a profile. Additive: absent or crooked, the plush stays
   const photo = sanitizePortraitPhoto(o.imagem) ?? sanitizePortraitPhoto(o.retratoImagem)
   if (photo) face.imagem = photo
+  else if (species === 'pessoa' && face.corpo === PERSON_BODY) face.retratoConta = id
   return species ? { uid: id, handle: h, nome: name || h, rosto: face, especie: species } : { uid: id, handle: h, nome: name || h, rosto: face }
 }
 

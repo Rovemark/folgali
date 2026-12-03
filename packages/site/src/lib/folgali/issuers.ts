@@ -8,6 +8,7 @@ import 'server-only'
 //   FOLGALI_ISSUER_URL     the open issuer root, when it is not behind the relay's domain (default: the relay root, as in production)
 import '@/lib/legacy-env'
 import { configLogin, type ConfigLogin } from './login'
+import { rememberAccountPortrait } from './vault'
 
 type Env = Readonly<Record<string, string | undefined>>
 
@@ -95,6 +96,11 @@ export async function personFromRovemark(c: ConfigLogin, person: string, at: str
   const j = await rovemark(c, at, 'GET', '/api/auth/app/folgali/person', undefined, fetchFn)
   if (typeof j.uid !== 'string' || !UID_RE.test(j.uid)) throw new IssuerFailure({ status: 502, code: 'resposta_invalida', message: '' })
   uids.set(person, j.uid)
+  try {
+    rememberAccountPortrait(person, j.uid, j.foto)
+  } catch {
+    // The optional portrait must not interrupt login, author checks or publishing.
+  }
   return { uid: j.uid, handle: typeof j.handle === 'string' ? j.handle : null, adult: typeof j.adult === 'boolean' ? j.adult : null }
 }
 

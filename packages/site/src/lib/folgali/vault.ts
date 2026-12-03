@@ -62,9 +62,10 @@ interface Data {
   ligados: Record<string, Linked[]>
   aceites: Record<string, Consent>
   preferencias: Record<string, StoredPreferences>
+  retratosDaConta: Record<string, { pessoa: string; caminho: string }>
 }
 
-const empty = (): Data => ({ sessoes: {}, ligados: {}, aceites: {}, preferencias: {} })
+const empty = (): Data => ({ sessoes: {}, ligados: {}, aceites: {}, preferencias: {}, retratosDaConta: {} })
 // The memory follows the file: Next bundles route handlers, pages and server actions apart, each with its own copy of this module,
 // so a copy that cached the file before another one wrote (the Terms accepted in a server action, read by an API route) would
 // answer with stale data. Every read compares the file's modification time and size, and reloads when they changed.
@@ -87,7 +88,7 @@ function load(): Data {
   let data = empty()
   try {
     const rawValue = JSON.parse(readFileSync(join(dir, 'cofre.json'), 'utf8')) as Partial<Data>
-    data = { sessoes: rawValue.sessoes ?? {}, ligados: rawValue.ligados ?? {}, aceites: rawValue.aceites ?? {}, preferencias: rawValue.preferencias ?? {} }
+    data = { sessoes: rawValue.sessoes ?? {}, ligados: rawValue.ligados ?? {}, aceites: rawValue.aceites ?? {}, preferencias: rawValue.preferencias ?? {}, retratosDaConta: rawValue.retratosDaConta ?? {} }
   } catch {
     /* primeiro uso */
   }
@@ -128,6 +129,29 @@ export function deleteSession(sid: string) {
   write(d)
 }
 
+const ACCOUNT_PORTRAIT_PATH = /^\/fotos\/[A-Za-z0-9_-]{22}\/[0-9a-f]{16}$/
+
+/** Only Rovemark's versioned photo path arrives here, obtained with this person's limited access token. */
+export function rememberAccountPortrait(person: string, uid: string, path: unknown) {
+  if (path !== null && (typeof path !== 'string' || !ACCOUNT_PORTRAIT_PATH.test(path))) return
+  const d = load()
+  const current = d.retratosDaConta[uid]
+  if (path === null) {
+    if (current?.pessoa !== person) return
+    delete d.retratosDaConta[uid]
+  } else {
+    if (current?.pessoa === person && current.caminho === path) return
+    d.retratosDaConta[uid] = { pessoa: person, caminho: path }
+  }
+  write(d)
+}
+
+export function accountPortraitPath(uid: string): string | null {
+  const d = load()
+  const photo = d.retratosDaConta[uid]
+  return photo && d.aceites[photo.pessoa]?.versao === TERMS_VERSION && ACCOUNT_PORTRAIT_PATH.test(photo.caminho) ? photo.caminho : null
+}
+
 /** Deletes everything about the person: sessions and what they connected (Rovemark account deleted). */
 export function deletePerson(person: string): number {
   const d = load()
@@ -147,6 +171,11 @@ export function deletePerson(person: string): number {
   }
   if (d.preferencias[person]) {
     delete d.preferencias[person]
+    n++
+  }
+  for (const [uid, photo] of Object.entries(d.retratosDaConta)) {
+    if (photo.pessoa !== person) continue
+    delete d.retratosDaConta[uid]
     n++
   }
   write(d)

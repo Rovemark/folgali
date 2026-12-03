@@ -38,7 +38,7 @@ export function sanitizeSpec(x: unknown, uid: string): Spec {
   // 0.7.0: the person's human avatar without a portrait goes through sanitizing as it is (only the color is checked)
   // the rover's own image portrait (card `imagem`), re-checked here too: only a valid hash and a known format ever become an address
   const photo = sanitizePortraitPhoto(o.imagem)
-  if (o.corpo === PERSON_BODY) return { corpo: PERSON_BODY, cor: typeof o.cor === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.cor) ? o.cor.toLowerCase() : '#86b6ff', acessorios: [], ...(photo ? { imagem: photo } : {}) }
+  if (o.corpo === PERSON_BODY) return { corpo: PERSON_BODY, cor: typeof o.cor === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.cor) ? o.cor.toLowerCase() : '#86b6ff', acessorios: [], ...(photo ? { imagem: photo } : { retratoConta: uid }) }
   const body = typeof o.corpo === 'string' && (BODIES as readonly string[]).includes(o.corpo) ? o.corpo : 'seixo'
   const color = typeof o.cor === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.cor) ? o.cor.toLowerCase() : '#f2e8d6'
   const accessories = Array.isArray(o.acessorios) ? o.acessorios.filter((a): a is string => typeof a === 'string' && a in ACCESSORIES).slice(0, 3) : []

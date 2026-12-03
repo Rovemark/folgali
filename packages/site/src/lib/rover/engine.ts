@@ -21,6 +21,8 @@ export type Spec = {
    * it from the site's /midia route; if it fails to load, the gallery portrait or the plush comes back.
    */
   imagem?: PortraitPhoto
+  /** A human profile with the default avatar can show the photo from its linked Rovemark account. */
+  retratoConta?: string
 }
 
 export type State = 'parado' | 'acenar' | 'pulinho' | 'falar' | 'pensar' | 'feliz' | 'dormir' | 'trabalhar' | 'correr' | 'voar'
