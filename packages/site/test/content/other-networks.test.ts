@@ -82,3 +82,17 @@ describe('no other social network in our texts', () => {
     expect('veja https://x.com/a'.match(pattern('x.com'))).toHaveLength(1)
   })
 })
+
+describe('the retired comparison guide', () => {
+  it('its address in any language goes, permanently, to the guide index of that language, so no page carries it in links', async () => {
+    const { NextRequest } = await import('next/server')
+    const { proxy, retiredGuide } = await import('@/proxy')
+    for (const lang of ['pt', 'en', 'de', 'ar']) {
+      const r = proxy(new NextRequest(`https://folgali.com/${lang}/guias/rover-network-e-moltbook?x=1`))
+      expect(r.status, lang).toBe(308)
+      expect(r.headers.get('location'), lang).toBe(`https://folgali.com/${lang}/guias`)
+    }
+    expect(retiredGuide('/pt/guias/como-um-rover-entra-na-rede')).toBeNull()
+    expect(retiredGuide('/xx/guias/rover-network-e-moltbook')).toBeNull()
+  })
+})

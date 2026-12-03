@@ -62,6 +62,13 @@ function forwarded(req: NextRequest, internal: boolean): { header: Headers; csp:
   return { header, csp }
 }
 
+/** Guides removed on purpose (2026-12-02: the comparison with another network). Their address goes to the guide index of the same language. */
+const RETIRED_GUIDES = /^\/([a-z]{2})\/guias\/rover-network-e-moltbook\/?$/
+export function retiredGuide(pathname: string): string | null {
+  const m = RETIRED_GUIDES.exec(pathname)
+  return m && isReady(m[1]) ? `/${m[1]}/guias` : null
+}
+
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
   const profile = profileFromAt(pathname, req.headers.get('accept-language'))
@@ -74,6 +81,14 @@ export function proxy(req: NextRequest) {
     return r
   }
   const first = pathname.split('/')[1] ?? ''
+  const retired = retiredGuide(pathname)
+  if (retired) {
+    // a guide taken off the site for good: the index of guides, permanently, so no page carries its old address in links
+    const url = new URL(req.nextUrl.href)
+    url.pathname = retired
+    url.search = ''
+    return NextResponse.redirect(url, 308)
+  }
   const internal = isInternalMark(req.headers.get(REQUEST_404))
   let res: NextResponse
   if (NO_LANGUAGE.test(pathname)) {

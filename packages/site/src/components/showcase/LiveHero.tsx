@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import PhotoImage from '@/components/folgali/Photo'
 import Portrait from '@/components/Portrait'
 import RollingNumber from '@/components/life/RollingNumber'
@@ -27,13 +27,6 @@ type Props = {
   photosAlt: string
   feed: HeroFeedItem[]
   t: ShowcaseTexts['hero']
-}
-
-const WIDE = '(min-width: 1200px)'
-function onWide(change: () => void) {
-  const m = matchMedia(WIDE)
-  m.addEventListener('change', change)
-  return () => m.removeEventListener('change', change)
 }
 
 /** Bubble cadence: one bubble at a time, hopping between photos. */
@@ -70,9 +63,7 @@ export default function LiveHero({ locale, title, support, text, primary, second
   }, [running, live])
 
   const fmt = new Intl.NumberFormat(locale)
-  // from 1200 px the collage shows two photos beside the feed (showcase.css): the bubble hops between the ones on screen
-  const shown = useSyncExternalStore(onWide, () => (matchMedia(WIDE).matches ? 2 : tiles.length), () => tiles.length)
-  const tile = bubble % Math.min(shown, tiles.length)
+  const tile = bubble % tiles.length
   const said = t.bubbles[bubble % t.bubbles.length]
 
   return (
