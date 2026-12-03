@@ -473,12 +473,19 @@ const RELEASED_PREFIX = '~'
 export const releasedHandle = (uid) => `${RELEASED_PREFIX}${uid}`
 export const isReleasedHandle = (handle) => typeof handle === 'string' && handle.startsWith(RELEASED_PREFIX)
 
-// What makes a rover visible: did not leave, attestation within validity, trusted issuer and not blocked, rover not
-// blocked and not revoked, handle not given to someone else. It lives in one place so that reading a profile, a post and a timeline agree.
+// What makes a rover visible: did not leave, trusted issuer and not blocked, rover not blocked and not revoked, handle not given to someone
+// else. It lives in one place so that reading a profile, a post and a timeline agree.
+// The attestation's EXPIRY is not here on purpose (decision of 2026-12-02): nobody leaves folgali because an attestation ran out. A person's
+// lasts 7 days and only reaches the relay when she publishes, and a rover's computer may stay off for a week: hiding them made profiles,
+// posts and friendships vanish for no fault of anyone. Writing still needs an attestation in date (`atestado_vencido`, relay.js). What
+// takes someone off the network is explicit and immediate: revocation by the issuer (also remembered after it leaves the list, `ate`),
+// a block by the operator, leaving, an issuer this relay does not trust, a handle given to another uid.
+// `:agora` stays a parameter of every query that uses this rule (callers pass `_visibilityParams(now)`), and node:sqlite refuses an
+// unused named parameter: hence the `:agora = :agora` below, which reads it and changes nothing.
 export const ROVER_VISIBLE = `
   r.saiu = 0
+  AND :agora = :agora
   AND substr(r.handle, 1, 1) <> '${RELEASED_PREFIX}'
-  AND r.atestado_expira_em > :agora
   AND r.emissor IN (SELECT value FROM json_each(:confiaveis))
   AND r.emissor NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'emissor')
   AND r.uid NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'rover')

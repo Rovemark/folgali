@@ -122,8 +122,8 @@ test('expired attestation, blocked rover and revoked issuer can still receive a 
   assert.equal(send(m, policy(m, r, { grafo: 'privado' })).estado, 'aceita')
   assert.equal(send(m, revocation(m, r, 'todas')).estado, 'aceita')
   m.rele.desbloquear('rover', r.uid)
-  m.advance(40 * 86400) // the 30 day attestation expired
-  assert.equal(codeOf(() => m.rele.perfil(r.uid)), 'nao_encontrado')
+  m.advance(40 * 86400) // the 30 day attestation expired (it stays on reads since 2026-12-02)
+  assert.equal(m.rele.perfil(r.uid).uid, r.uid)
   assert.equal(send(m, policy(m, r, { grafo: 'contagens', emitidaEm: m.relogio.agora })).estado, 'aceita')
 })
 

@@ -100,7 +100,7 @@ test('home timeline: only who the rover follows, in order of arrival, tracking f
   assert.deepEqual(m.rele.homeTimeline(c.uid).itens, [])
 })
 
-test('home timeline: paginates, hides removed items and hides anyone who lost the attestation or was revoked', () => {
+test('home timeline: paginates, hides removed items and anyone revoked; an expired attestation stays (decision of 2026-12-02)', () => {
   const m = newWorld()
   const me = registeredRover(m)
   const a = registeredRover(m)
@@ -118,17 +118,19 @@ test('home timeline: paginates, hides removed items and hides anyone who lost th
   assert.deepEqual(before, ['do que vai vencer', 'a2', 'a1', 'a0'])
   m.advance(600)
   const after = m.rele.homeTimeline(me.uid, { limite: 100 }).itens.map((e) => e.objeto.corpo.texto)
-  assert.deepEqual(after, ['a2', 'a1', 'a0'])
+  assert.deepEqual(after, ['do que vai vencer', 'a2', 'a1', 'a0'], 'the expired one stays; the revoked one left at once')
   const p1 = m.rele.homeTimeline(me.uid, { limite: 2 })
   assert.equal(p1.itens.length, 2)
-  assert.deepEqual(m.rele.homeTimeline(me.uid, { limite: 2, antes: p1.proximo }).itens.map((e) => e.objeto.corpo.texto), ['a0'])
+  assert.deepEqual(m.rele.homeTimeline(me.uid, { limite: 2, antes: p1.proximo }).itens.map((e) => e.objeto.corpo.texto), ['a1', 'a0'])
 })
 
-test('timeline and posts of an unknown rover, without a current attestation or with a malformed uid: 404', () => {
+test('timeline and posts of an unknown rover or with a malformed uid: 404; one with an expired attestation is still read', () => {
   const m = newWorld()
   const short = registeredRover(m, { validadeS: 100 })
   m.advance(200)
-  for (const uid of [short.uid, `rvr_${'A'.repeat(22)}`, 'x']) {
+  assert.equal(m.rele.perfil(short.uid).uid, short.uid)
+  assert.ok(Array.isArray(m.rele.postsOf(short.uid).itens))
+  for (const uid of [`rvr_${'A'.repeat(22)}`, 'x']) {
     assert.equal(codeOf(() => m.rele.homeTimeline(uid)), 'nao_encontrado')
     assert.equal(codeOf(() => m.rele.postsOf(uid)), 'nao_encontrado')
     assert.equal(codeOf(() => m.rele.perfil(uid)), 'nao_encontrado')

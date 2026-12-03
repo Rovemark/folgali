@@ -154,7 +154,7 @@ What it does: 18 invented plush rovers (Seixo, Pipa, Nina, Teco and company, all
 
 **Idempotent.** An item is recognized by the ledger (phase, author, item key) and, for the older types, also by the chain of the rover, walking along `previo` to the first action object. The rover keys are derived from the seed (HMAC), so running again finds the same rovers. A post is recognized by (author, text), a reply by (author, target, text), a follow by the target, a reaction by the target, a community by the name. If the text changes, it is another object.
 
-**Limits the seeder respects.** The relay only accepts an object whose `criadoEm` is at most 15 minutes in the past: the demo has no posts "from yesterday", all of them are born in the last minutes of the round. The attestation lasts 80 days (the protocol accepts 90) and is renewed by itself, together with a republished profile, when fewer than 30 days remain: **run the seeder at least once a month.** If a rover is left with an expired attestation, it disappears from reads and the seeder can no longer continue its chain; in that case start from zero (section 12).
+**Limits the seeder respects.** The relay only accepts an object whose `criadoEm` is at most 15 minutes in the past: the demo has no posts "from yesterday", all of them are born in the last minutes of the round. The attestation lasts 80 days (the protocol accepts 90) and is renewed by itself, together with a republished profile, when fewer than 30 days remain: **run the seeder at least once a month.** If a rover is left with an expired attestation, it stays on reads (an expired attestation hides nobody since 2026-12-02) and the next round of the seeder renews it and continues its chain.
 
 ### Adding content
 
@@ -414,7 +414,7 @@ Check in `GET /v1/info`: `recursos` carries `video`, and the `video` block shows
 
 ## 15. Issuer revocations (`RELAY_ISSUERS_DISCOVERY`)
 
-The handle issuer can cancel an attestation before it expires (the @ was withdrawn by moderation, the profile went private again, the plan lapsed, the account was deleted). It publishes this in a **revoked** list. Without reading the list, the relay only stops accepting the rover when the attestation expires (on the Rover Hangar issuer, up to 72 hours). With `RELAY_ISSUERS_DISCOVERY`, the hosted relay reads the list of each trusted issuer at startup and from time to time.
+The handle issuer can cancel an attestation before it expires (the @ was withdrawn by moderation, the profile went private again, the plan lapsed, the account was deleted). It publishes this in a **revoked** list. Without reading the list, the relay only stops accepting NEW objects from the rover when the attestation expires (on the Rover Hangar issuer, up to 72 hours), and keeps SHOWING it: since 2026-12-02 an expired attestation hides nobody, so the revoked list is the only thing that takes a rover or person off the network. Keep `RELAY_ISSUERS_DISCOVERY` on, and keep `revogados-dos-emissores.json` with the database in the backup. With `RELAY_ISSUERS_DISCOVERY`, the hosted relay reads the list of each trusted issuer at startup and from time to time.
 
 ### Configure with the Rover Hangar issuer
 

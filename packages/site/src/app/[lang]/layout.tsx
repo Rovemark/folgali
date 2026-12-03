@@ -15,6 +15,7 @@ import GlobalLife from '@/components/life/GlobalLife'
 import RouterRefresher from '@/components/RouterRefresher'
 import { loadShell } from '@/lib/context'
 import WriteButton from '@/components/person/WriteButton'
+import PersonKeepAlive from '@/components/person/PersonKeepAlive'
 import { roverAskTexts } from '@/i18n/rover-ask'
 import { issuersReady } from '@/lib/folgali/issuers'
 import { currentPerson } from '@/lib/folgali/session'
@@ -157,6 +158,7 @@ export default async function Layout({ children, params }: { children: React.Rea
         </div>
         <Footer lang={lang} demonstracao={shell.demonstracao} />
         {writer && <WriteButton lang={lang} label={roverAskTexts(lang).write} />}
+        {writer && <PersonKeepAlive />}
         <Navigation lang={lang} topo={f.topo} trilho={f.trilho} novas={shell.novas} eu={me} mensagens={shell.mensagens} modo="abas" />
         <GlobalLife />
         </PlushPhotoProvider>

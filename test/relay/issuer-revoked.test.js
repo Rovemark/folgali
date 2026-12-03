@@ -747,7 +747,7 @@ test('store: the revocation query requires the issue instant of the attestation'
   assert.equal(a.revogado(newIssuer().publicKey, newUid(), NOW), false)
 })
 
-test('read credential: an unknown rover, one that left or one with an expired attestation keeps the earlier response', async () => {
+test('read credential: an unknown rover or one that left keeps the earlier response; an expired attestation still reads as itself', async () => {
   const x = build()
   const a = register(x)
   const b = register(x)
@@ -755,9 +755,9 @@ test('read credential: an unknown rover, one that left or one with an expired at
   // a rover that never existed on this relay
   const ghost = newRover(x.emissor, { agora: x.relogio.agora })
   assert.equal(codeOf(() => x.rele.social.inicio({ credencial: credential(x, ghost, '/v1/inicio') })), 'leitura_nao_autorizada')
-  // expired attestation, NOT revoked: valid credential, but the response stays as before
+  // expired attestation, NOT revoked: an expired attestation hides nobody since 2026-12-02, so the rover still reads as itself
   x.store.executar('UPDATE rovers SET atestado_expira_em = :t WHERE uid = :uid', { t: x.relogio.agora - 1, uid: c.uid })
-  assert.equal(codeOf(() => x.rele.social.inicio({ credencial: credential(x, c, '/v1/inicio') })), 'leitura_nao_autorizada')
+  assert.equal(codeOf(() => x.rele.social.inicio({ credencial: credential(x, c, '/v1/inicio') })), 'ok')
   // revoked and left the network: leaving takes precedence (no "revoked" for someone who is no longer here)
   x.fila.push(x.lista([x.par(a)]))
   await x.provedor.atualizar()

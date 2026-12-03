@@ -128,14 +128,18 @@ export async function claimInfo(issuer: string, secret: string, fetchFn: typeof 
 }
 
 /** The head of the person's chain on the relay (`cabeca`), whether a profile was published, and the profile name. */
-export async function headOnRelay(relay: string, uid: string, fetchFn: typeof fetch = fetch): Promise<{ head: string | null; profile: boolean; name: string | null; body: Record<string, unknown> | null }> {
+export async function headOnRelay(relay: string, uid: string, fetchFn: typeof fetch = fetch): Promise<{ head: string | null; profile: boolean; name: string | null; body: Record<string, unknown> | null; key: string | null; expiresAt: number | null }> {
   const r = await call(`${relay}/v1/rovers/${uid}`, { method: 'GET', headers: { accept: 'application/json' } }, fetchFn)
-  if (r.status === 404) return { head: null, profile: false, name: null, body: null }
+  if (r.status === 404) return { head: null, profile: false, name: null, body: null, key: null, expiresAt: null }
   if (r.status !== 200) throw new IssuerFailure(failureOf(r.status, r.json))
   // the body of the current profile object, for the editor: a new profile replaces the old one as a whole, so it starts from this
   const profile = r.json.perfil as { corpo?: unknown } | null | undefined
   const body = profile && typeof profile.corpo === 'object' && profile.corpo !== null && !Array.isArray(profile.corpo) ? (profile.corpo as Record<string, unknown>) : null
-  return { head: typeof r.json.cabeca === 'string' ? r.json.cabeca : null, profile: typeof r.json.perfilId === 'string', name: typeof r.json.nome === 'string' ? r.json.nome : null, body }
+  // the device key and the expiry of the attestation the relay keeps (both public): the browser renews it when it is not this device's or
+  // is about to end (src/lib/person/client.ts, keepDeviceCurrent)
+  const att = r.json.atestado as { expiraEm?: unknown } | null | undefined
+  const expiresAt = att && Number.isSafeInteger(att.expiraEm) ? (att.expiraEm as number) : null
+  return { head: typeof r.json.cabeca === 'string' ? r.json.cabeca : null, profile: typeof r.json.perfilId === 'string', name: typeof r.json.nome === 'string' ? r.json.nome : null, body, key: typeof r.json.chave === 'string' ? r.json.chave : null, expiresAt }
 }
 
 /** A GET on the relay with a read credential the BROWSER signed for exactly this path (nothing is signed here). */

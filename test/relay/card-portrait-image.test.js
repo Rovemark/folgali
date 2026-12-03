@@ -109,11 +109,11 @@ test('the card never shows the image of a rover that left, was blocked or revoke
     m.rele.social.hide({ id: p.id, tipo: 'imagem' }, null, m.relogio.agora)
     assert.equal('imagem' in card(m, reported.uid), false)
 
-    // attestation expired
+    // attestation expired: since 2026-12-02 that hides nobody, so the card keeps its photo
     const late = m.rover({ validadeS: 3 * 86400 })
     portraitPhoto(m, late, 5)
     m.advance(4 * 86400)
-    assert.equal('imagem' in card(m, late.uid), false)
+    assert.ok(card(m, late.uid).imagem)
   } finally {
     m.apagar()
   }

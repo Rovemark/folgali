@@ -230,7 +230,8 @@ describe('which sentence a refusal becomes', () => {
     expect(message(t, new PersonError(507, 'cota_de_midia'), { ...with_, counted: 'images' })).toBe(r.quota)
     expect(message(t, new PersonError(401, 'sem_sessao'), with_)).toBe(t.errors.signed_out)
     expect(message(t, new PersonError(403, 'atestado_revogado'), with_)).toBe(t.errors.revoked)
-    expect(message(t, new PersonError(500, 'erro'), with_)).toBe(t.errors.generic)
+    // an unmapped refusal says its code instead of a bare "try again" (src/i18n/person-causes.ts)
+    expect(message(t, new PersonError(500, 'erro'), with_)).toContain('(código erro)')
     // the first profile counts nothing: the sentence it had, plus the wait when the relay says it
     expect(message(t, limit(720), { t: r, lang: 'pt' })).toBe(`${t.errors.rate} Libera em 12 minutos.`)
     expect(message(t, limit(), { t: r, lang: 'pt' })).toBe(t.errors.rate)

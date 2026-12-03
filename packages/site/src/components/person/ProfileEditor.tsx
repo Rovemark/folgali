@@ -12,6 +12,9 @@ import { findLeaks } from '@/lib/leak-detector'
 import { LEAK_GROUP } from '@/lib/leak-messages'
 import { deviceSupported } from '@/lib/person/device'
 import { PersonError, personState, publish, type PersonState } from '@/lib/person/client'
+import { causeText } from '@/lib/person/cause'
+import { CAUSE_TEXTS } from '@/i18n/person-causes'
+import { LOCALES, type Locale } from '@/lib/i18n-base'
 import type { PhotoTexts } from '@/i18n/photo'
 import type { ProfileTexts } from '@/i18n/profile'
 import PhotoUpload from './PhotoUpload'
@@ -117,6 +120,7 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
   const [photos, setPhotos] = useState<Record<string, string | null>>(() => Object.fromEntries([mediaOf(portraitBody), mediaOf(coverBody)].filter((x): x is string => !!x).map((x) => [x, null])))
   const [busy, setBusy] = useState(false)
   const [state, setState] = useState<'idle' | 'saved' | 'error'>('idle')
+  const [failure, setFailure] = useState<string | null>(null)
 
   const found = useMemo(() => nameLeak(name) ?? findLeaks(`${description}\n${about}`)[0], [name, description, about])
   const ok = name.trim().length > 0 && name.trim().length <= 40 && description.length <= 280 && about.length <= 600 && !found
@@ -158,7 +162,9 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
       }
       setPhotos((p) => Object.fromEntries(Object.entries(p).filter(([k]) => used.has(k))))
       setState('saved')
-    } catch {
+    } catch (x) {
+      // the cause in plain words with what to do (src/lib/person/cause.ts), not a bare "try again"
+      setFailure(causeText(CAUSE_TEXTS[(LOCALES as readonly string[]).includes(lang) ? (lang as Locale) : 'en'], x))
       setState('error')
     } finally {
       setBusy(false)
@@ -294,7 +300,7 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
           {t.saved} <Link href={`/${lang}/r/${st.handle}`}>{t.seeProfile}</Link>
         </p>
       )}
-      {state === 'error' && <p className="callout callout-notice" role="alert">{t.failed}</p>}
+      {state === 'error' && <p className="callout callout-notice" role="alert">{failure ?? t.failed}</p>}
     </form>
   )
 }

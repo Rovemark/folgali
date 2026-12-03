@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const p = await personFromRovemark(ready.login, who.pessoa, who.at)
     const [relay, edit] = await Promise.all([headOnRelay(ready.relay, p.uid), getNetwork().cliente.suporta('edicao').catch(() => false)])
     // `edit`: the relay takes edits (0.11.0 part 2), so the screens offer "Edit" on what is hers
-    return answer({ uid: p.uid, handle: p.handle, adult: p.adult, head: relay.head, profile: relay.profile, name: relay.name, body: relay.body, consent: consentOf(who.pessoa) !== null, edit })
+    return answer({ uid: p.uid, handle: p.handle, adult: p.adult, head: relay.head, profile: relay.profile, name: relay.name, body: relay.body, consent: consentOf(who.pessoa) !== null, edit, key: relay.key, expiresAt: relay.expiresAt })
   } catch (e) {
     if (e instanceof IssuerFailure) return refuse(e.failure)
     return refuse({ status: 502, code: 'rovemark', message: 'A Rovemark não respondeu. Tente de novo.' })

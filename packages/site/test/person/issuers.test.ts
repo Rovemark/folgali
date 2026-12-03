@@ -143,7 +143,7 @@ describe('the routes the browser calls', () => {
       [`${RELAY}/v1/rovers/${UID}`]: () => json({ uid: UID, nome: 'Ana', cabeca: 'ob_x', perfilId: 'ob_p', perfil: { corpo: { nome: 'Ana', descricao: '', capa: { galeria: 'cover-snow' } } } }),
     })
     // `body` is the current profile object, where the profile editor starts from (a new profile replaces the old one as a whole)
-    expect(await (await person(browser('/api/person', undefined, { cookie }))).json()).toEqual({ uid: UID, handle: 'ana.folga', adult: true, head: 'ob_x', profile: true, name: 'Ana', body: { nome: 'Ana', descricao: '', capa: { galeria: 'cover-snow' } }, consent: true, edit: false })
+    expect(await (await person(browser('/api/person', undefined, { cookie }))).json()).toEqual({ uid: UID, handle: 'ana.folga', adult: true, head: 'ob_x', profile: true, name: 'Ana', body: { nome: 'Ana', descricao: '', capa: { galeria: 'cover-snow' } }, consent: true, edit: false, key: null, expiresAt: null })
   })
   it('publishing: only the person\'s own object, carried untouched, and the relay answer comes back as is', async () => {
     const { cookie } = signedIn()

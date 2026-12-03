@@ -26,6 +26,9 @@ export interface PersonState {
   consent: boolean
   /** 0.11.0 part 2: the relay announces `edicao` (the screens offer "Edit" on what is hers) */
   edit?: boolean
+  /** the device key of the attestation the relay keeps, and when it ends (public on the relay; null before the first profile) */
+  key?: string | null
+  expiresAt?: number | null
 }
 
 async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
@@ -45,6 +48,36 @@ async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pro
 }
 
 export const personState = () => api<PersonState>('GET', '/api/person')
+
+/** How early the site renews the attestation the relay keeps (Rovemark issues 7 days; the person never sees a deadline). */
+export const RENEW_MARGIN_S = 2 * 86400
+
+/**
+ * Keeps the relay current with this device, with nothing on screen: when the relay does not know this device's key yet (a new browser,
+ * a phone after the laptop) or the attestation it keeps ends within RENEW_MARGIN_S, it asks Rovemark for a fresh attestation with the
+ * live session and republishes her current profile UNCHANGED with it attached. An expired attestation never hides anyone (the relay
+ * keeps showing her), but uploads and reads as herself use the key the relay keeps: after this they work from the first gesture.
+ * 'skip' before the first profile or the Terms; errors go to the caller (who ignores them on a visit).
+ */
+export async function keepDeviceCurrent(st?: PersonState, now = nowS()): Promise<'ok' | 'renewed' | 'skip'> {
+  const s = st ?? (await personState())
+  if (!s.consent || !s.profile || !s.body || s.adult === false) return 'skip'
+  const k = await deviceKey()
+  if (s.key === k.publicKey && typeof s.expiresAt === 'number' && s.expiresAt - now > RENEW_MARGIN_S) return 'ok'
+  await ensureAttestation({ force: true })
+  await publish('perfil', s.body)
+  return 'renewed'
+}
+
+let keptThisPage: Promise<unknown> | null = null
+/** keepDeviceCurrent once per page load, shared by the visit and the uploads; a failure is retried on the next gesture. */
+export function keepDeviceCurrentOnce(): Promise<unknown> {
+  keptThisPage ??= keepDeviceCurrent().catch((e) => {
+    keptThisPage = null
+    throw e
+  })
+  return keptThisPage
+}
 
 /** An attestation good for at least a day for this device; asks Rovemark for a new one when missing, near the end or forced. */
 export async function ensureAttestation({ handle, force = false }: { handle?: string; force?: boolean } = {}): Promise<Attestation> {
@@ -86,7 +119,9 @@ export async function publish(
       return { ...r, objeto: object }
     } catch (e) {
       if (!(e instanceof PersonError) || attempt > 0) throw e
-      if (e.code === 'previo_incorreto') state = await personState()
+      // the refusal tells the head of the chain on the relay (`cabeca`, null when the relay has nothing of hers): chain on it. Only an
+      // older relay that does not say it makes the client read the profile again.
+      if (e.code === 'previo_incorreto') state = Object.hasOwn(e.extra, 'cabeca') ? { ...state, head: typeof e.extra.cabeca === 'string' ? e.extra.cabeca : null } : await personState()
       else if (e.code === 'atestado_antigo' || e.code === 'assinatura_invalida') attestation = await ensureAttestation({ force: true })
       else throw e
     }
@@ -167,6 +202,7 @@ export async function refusalOf(r: Response): Promise<PersonError> {
  * the cleaned bytes, the account age and the upload limits. Sending the same file twice is fine (the relay keeps one).
  */
 export async function uploadMedia(p: PreparedMedia): Promise<void> {
+  await keepDeviceCurrentOnce().catch(() => undefined)
   const attestation = await ensureAttestation()
   const k = await deviceKey()
   const auth = await signUpload(k.privateKey, attestation.uid, `/v1/midia/${p.hash}`)
@@ -242,6 +278,7 @@ export interface UploadableVideo {
  * how much of a 50 MB body already left (`onProgress`, 0 to 1). Sending the same file twice is fine (`200 duplicada`).
  */
 export async function uploadVideo(v: UploadableVideo, onProgress?: (fraction: number) => void): Promise<VideoReceipt> {
+  await keepDeviceCurrentOnce().catch(() => undefined)
   const attestation = await ensureAttestation()
   const k = await deviceKey()
   const auth = await signUpload(k.privateKey, attestation.uid, `/v1/video/${v.hash}`)

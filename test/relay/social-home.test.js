@@ -178,12 +178,12 @@ test('no third-party text, name or handle in the panel: only ids, counts and sta
   for (const f of leaves.filter((f) => typeof f === 'string')) assert.match(f, /^(rvr|ob|an)_[A-Za-z0-9_-]+$|^[a-z-]+$/, `only ids or type names, and got ${f}`)
 })
 
-test('expired attestation: the panel becomes 401 (and atestadoExpiraEm gave the date)', () => {
+test('expired attestation: the panel still answers (an expired attestation hides nobody since 2026-12-02; atestadoExpiraEm gives the date)', () => {
   const x = world()
   const expires = x.inicio(x.ana).voce.atestadoExpiraEm
   assert.ok(expires > x.m.relogio.agora)
   x.m.advance(expires - x.m.relogio.agora + 10)
-  assert.equal(codeOf(() => x.inicio(x.ana)), 'leitura_nao_autorizada')
+  assert.equal(x.inicio(x.ana).voce.atestadoExpiraEm, expires)
 })
 
 // ---------- announcements ----------

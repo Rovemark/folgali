@@ -25,6 +25,9 @@ import { deviceSupported } from '@/lib/person/device'
 import { PersonError, ensureAttestation, personState, publish, publishAttachment, publishVideo, uploadMedia, uploadVideo, type PersonState, type VideoReceipt } from '@/lib/person/client'
 import { ATTACH_ALT_MAX, ATTACH_MAX, altProblem, checkPickedFile, prepareFile, type Prepared } from '@/lib/person/media'
 import { formatWait, refusalText, waitOf, type Counted } from '@/lib/person/refusal'
+import { causeText } from '@/lib/person/cause'
+import { CAUSE_TEXTS } from '@/i18n/person-causes'
+import { LOCALES, type Locale } from '@/lib/i18n-base'
 import { VIDEO_MIME, formatDuration, formatMegabytes, prepareVideo, type CleanVideo, type VideoRefusal } from '@/lib/person/video'
 import { drawPoster } from '@/lib/person/video-poster'
 import { insertRover, mentionAtCaret, mentionsRover, ROVER_HANDLE } from '@/lib/rover-mention'
@@ -131,7 +134,10 @@ export function message(t: PersonTexts, e: unknown, r?: { t: AttachTexts['refusa
     return wait === null || !r ? t.errors.rate : `${t.errors.rate} ${r.t.unlocksIn.replace('{espera}', formatWait(wait, r.lang))}`
   }
   if (code === 'sem_sessao' || code === 'acesso_invalido' || code === 'acesso_revogado') return t.errors.signed_out
-  return t.errors.generic
+  // everything else says its cause and what to do (no network, Rovemark or the relay silent, another device moved the chain, the
+  // device key refused by the browser), and an unmapped refusal shows its code: never a bare "try again"
+  const lang = r?.lang && (LOCALES as readonly string[]).includes(r.lang) ? (r.lang as Locale) : null
+  return lang ? causeText(CAUSE_TEXTS[lang], e) : t.errors.generic
 }
 
 function FirstProfile({ t, at, lang, leak, id, onDone }: { t: PersonTexts; at: AttachTexts; lang: string; leak: Leak; id: string; onDone: (st: PersonState, name: string) => void }) {

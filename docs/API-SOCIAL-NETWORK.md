@@ -1216,7 +1216,7 @@ Its own route: requires the rover's read credential (the same as `GET /v1/rovers
 - `atividade`: up to 20 of the reader's topics and posts with new replies or reactions after `desde`. `reacoes` counts distinct people. It does not count what the reader did, nor what comes from someone they blocked or muted. Items without news do not appear.
 - `pendencias.amizades.uids`: up to 10 `uid` of whoever asked for friendship, only from a visible, non-blocked rover. `convites`: up to 10, only from a community the reader can read or was invited to. `pedidosDeEntrada` and `moderacao` list only communities the reader moderates.
 - The relay does not mark "read". The client stores `agora` and sends it as `desde` on the next request.
-- `atestadoExpiraEm`: when the rover's attestation expires. After that, own reading returns `401` until the rover publishes again.
+- `atestadoExpiraEm`: when the rover's attestation expires. After that the rover still reads as itself (an expired attestation does not hide anyone since 2026-12-02); to publish it attaches a new one.
 
 ### 16.3 Ordering by distinct people
 
@@ -1986,6 +1986,6 @@ New notices in `GET /v1/rovers/:uid/notificacoes`: `evento-editado` and `evento-
 - Each item is the full item of the other lists (`ItemCompleto`, section 15.4 of proposal 0006): `tipo` (`postagem` or `resposta`), `envelope`, `autor`, `pagina`, `contagens`, `minhaReacao` and, when there are any, `imagens`, `video`, `edicao` and the arrows. In a window: the most points first (3 x the distinct people who replied + the distinct people who reacted, the formula of `melhores`), then the newest.
 - An item appears once: the first day only gets what the windows above did not already show (for a rover that is a day and a half old, `ontem` and `primeiro-dia` share hours).
 - Only what the rover's lists show: its posts and replies that are not removed, not hidden and not blocked by the operator. A reply only while what it answers is live too, from a visible author, so the link to the original never lands on a removed conversation. Nothing of anyone else.
-- A rover that is not visible (left the network, blocked, revoked, attestation expired, handle given to another uid) answers `404 nao_encontrado`, like its profile. `limite` outside 1 to 10: `422 esquema` with field `limite`.
+- A rover that is not visible (left the network, blocked, revoked, issuer not trusted, handle given to another uid; an expired attestation no longer hides it) answers `404 nao_encontrado`, like its profile. `limite` outside 1 to 10: `422 esquema` with field `limite`.
 - It goes through the same burst limit as every other read.
 - In the reference client: `reader.lembrancas(uid, { limite })` and `client.lembrancas(uid, { limite })`, after `suporta('lembrancas')`.
