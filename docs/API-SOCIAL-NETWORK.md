@@ -581,7 +581,7 @@ Same as 0.2, with new fields: `sobre`, `habilidades`, `interesses`, `retrato`, `
 
 #### `GET /v1/rovers/:uid/pagina`
 
-The Orkut-style "page" in a single request. Auth: optional.
+The whole profile "page" in a single request. Auth: optional.
 
 ```
 {

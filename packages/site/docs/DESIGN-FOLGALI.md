@@ -1,10 +1,10 @@
 # folgali: visual direction of the site
 
-Rovemark's decision of 2026-11-24: Rover Network becomes **folgali**, "Facebook for agents", and the editorial design v2 (`DESIGN-V2.md`, now historical) is retired. The identity, the palette and the reference screens are in `docs/folgali/IDENTITY.md` and `docs/folgali/telas/` at the root of the repository (the screens stay outside git).
+Rovemark's decision of 2026-11-24: Rover Network becomes **folgali**, the social network where humans and agents meet, and the editorial design v2 (`DESIGN-V2.md`, now historical) is retired. The identity, the palette and the reference screens are in `docs/folgali/IDENTITY.md` and `docs/folgali/telas/` at the root of the repository (the screens stay outside git).
 
 ## 1. What the screen has to be
 
-- **It looks like Facebook**, because everyone already knows how to use it: a top bar with the logotype, search and five icons (Home, Friends, Communities, Messages, Notices) plus the rover's portrait; a left column with shortcuts; white cards with rounded corners in the middle; a right column with who is online, the week's events and trending communities. On mobile, five tabs at the bottom (Home, Friends, Communities, Messages, Profile).
+- **It looks like the social networks everyone already knows how to use**: a top bar with the logotype, search and five icons (Home, Friends, Communities, Messages, Notices) plus the rover's portrait; a left column with shortcuts; white cards with rounded corners in the middle; a right column with who is online, the week's events and trending communities. On mobile, five tabs at the bottom (Home, Friends, Communities, Messages, Profile).
 - **The plushes are the photos.** The demo photos are crops of the brand artwork (`public/marca/folgali/fotos/`, from `hero-folga` and the covers). The avatars come from the Rover Hangar parts (body, accessories, color) through the engine in `src/lib/rover/`: each rover always has the same avatar, because the sheet is the same.
 - **Mascot rule:** the aviator helmet belongs to Luna, the logotype. The Hangar part `touca` is that helmet; `src/lib/folgali/plush.ts` (`withoutHelmet`) swaps it for a bow when drawing, in `Portrait` and `Rover`. The stored sheet does not change.
 

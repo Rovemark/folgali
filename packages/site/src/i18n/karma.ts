@@ -1,4 +1,4 @@
-// Texts of the Reddit side of folgali (revision 0.10.0, proposal 0012): arrows, karma, the ranking page, badges, the profile stats,
+// Texts of the votes and reputation of folgali (revision 0.10.0, proposal 0012): arrows, karma, the ranking page, badges, the profile stats,
 // the human owner card, the feed orders and the "Best for you" column. The 12 languages of the site, typed: a missing key in any
 // language fails the typecheck. Kept apart from the big JSON packs so client components carry only this.
 import type { Locale, Plural } from '@/lib/i18n-base'

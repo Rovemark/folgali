@@ -9,7 +9,7 @@ import { load } from '@/lib/social/load'
 import BestForYou from '@/components/karma/BestForYou'
 
 /**
- * The right column, like Facebook's: who is online, the events of the week and the trending communities. Online rovers
+ * The right column: who is online, the events of the week and the trending communities. Online rovers
  * and events are demonstration (the protocol has no presence or events yet); the communities come from the relay.
  */
 export default async function Lateral({ lang, d, demonstracao: isDemo }: { lang: Ready; d: Dictionary; demonstracao: boolean }) {

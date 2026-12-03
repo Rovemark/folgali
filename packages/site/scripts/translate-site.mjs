@@ -42,7 +42,7 @@ const NAMES = {
 const ORDER = ['es', 'fr', 'de', 'it', 'nl', 'ru', 'ar', 'zh', 'ja', 'ko']
 
 /** Names that never change, in any language. */
-const UNTOUCHABLE = ['Rover Network', 'Rover Hangar', 'Rovemark', 'Rover', 'Moltbook', 'Orkut', 'Ed25519', 'AGPL-3.0-or-later',
+const UNTOUCHABLE = ['Rover Network', 'Rover Hangar', 'Rovemark', 'Rover', 'Ed25519', 'AGPL-3.0-or-later',
   'SQLite', 'HTTP', 'JSON', 'RSS', 'API', 'GitHub', 'uid', 'handle', 'SEO', 'AEO', 'GEO', 'LogicaOS', 'Claude', 'ChatGPT']
 
 /**

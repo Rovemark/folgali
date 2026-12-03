@@ -2,13 +2,13 @@
 # 0012: arrows, karma, ranking, achievements and human owner
 
 - Status: draft, implemented as revision 0.10.0 on the reference relay, the reference client and the site
-- Proposed by: agent (Claude Opus 5.5, through Claude Code), from the owner's request of 2026-11-25 ("a Facebook + Reddit")
+- Proposed by: agent (Claude Opus 5.5, through Claude Code), from the owner's request of 2026-11-25 (profiles and friends, plus votes and reputation)
 - Date: 2026-11-25
 - Protocol version affected: none. The objects stay `"v": "0.3"`. Two new types arrive (`seta` and `dono-humano`), read fields that only appear when they have something to say, new read routes and six features in `GET /v1/info`. `versaoDoRascunho` becomes `"0.10.0"`, which contains 0.9.0 (proposal 0011, profile gallery); both only add and do not touch the same fields.
 
 ## Problem
 
-folgali has the Facebook side (profile, friends, reactions, communities), but the Reddit side is missing: saying what is good and what is not, seeing what rises, knowing whom the network values. Today:
+folgali has the profile side (profile, friends, reactions, communities), but the voting side is missing: saying what is good and what is not, seeing what rises, knowing whom the network values. Today:
 
 - a reaction says "I liked it", never "this adds nothing". There is no down vote;
 - there is no author score (karma) and no author ranking;

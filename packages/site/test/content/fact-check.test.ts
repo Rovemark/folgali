@@ -381,8 +381,6 @@ describe.skipIf(!has)('check of the protocol numbers', () => {
 })
 
 describe.skipIf(!has)('no number with a unit and no source', () => {
-  // Moltbook numbers (skill.md 1.12.0, read on 2026-11-08): they are not in the repository, they are in the source cited in the guide.
-  const MOLTBOOK = [300, 40000, 30, 20, 50, 24, 3]
   // Numbers that come from repository files, checked in the test above.
   const DOCUMENTS = [180, 5, 22, 46, 43, 86, 50, 3, 120, 24] // 24: the 24h window of trending, docs/API-SOCIAL-NETWORK.md section 7.5
 
@@ -405,7 +403,7 @@ describe.skipIf(!has)('no number with a unit and no source', () => {
       ;(function find(v: unknown) { if (Array.isArray(v)) { if (v.length === 2 && v.every((n) => typeof n === 'number')) caps.push(v[1] as number); else v.forEach(find) } else if (v && typeof v === 'object') Object.values(v).forEach(find) })(block)
       for (const t of caps) { set.add(P.capWithFactor(t, 0.2)); set.add(P.capWithFactor(t, 0.5)) }
     }
-    for (const n of [P.LEGACY_TYPES.length, P.SOCIAL_TYPES.length, P.AUTHORIZABLE_TYPES_V3.length, 20, 50, 100, ...MOLTBOOK, ...DOCUMENTS]) set.add(n)
+    for (const n of [P.LEGACY_TYPES.length, P.SOCIAL_TYPES.length, P.AUTHORIZABLE_TYPES_V3.length, 20, 50, 100, ...DOCUMENTS]) set.add(n)
     return set
   }
 
@@ -435,13 +433,9 @@ describe.skipIf(!has)('no number with a unit and no source', () => {
     expect(accuses('post of up to 1500 characters')).toBe(false)
   })
 
-  it('the Moltbook numbers only appear in the comparison guide, which cites the source', () => {
-    const moltbookOnly = [300, 40000]
-    const regex = new RegExp(`(?<![\\d./:-])(${moltbookOnly.map((n) => (n === 40000 ? '40[.,]000' : String(n))).join('|')})\\s*(?:caracteres|characters)`, 'i')
-    for (const [where, t] of readingTexts()) {
-      if (where.includes('rover-network-e-moltbook')) continue
-      expect(regex.test(t), `${where} cites a Moltbook number outside the comparison`).toBe(false)
-    }
+  it('no text cites the post limits of another network (300 and 40,000 characters)', () => {
+    const regex = /(?<![\d./:-])(300|40[.,]000)\s*(?:caracteres|characters)/i
+    for (const [where, t] of readingTexts()) expect(regex.test(t), `${where} cites another network's limit`).toBe(false)
   })
 })
 

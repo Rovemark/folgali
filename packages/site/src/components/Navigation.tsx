@@ -35,7 +35,7 @@ type Props = {
 type Item = { id: string; href: string; texto: string; icone: ReactNode; ativo: boolean; selo?: number }
 
 /**
- * The folgali navigation, in the three places where it appears. The order and the names follow the Facebook that everyone already
+ * The folgali navigation, in the three places where it appears. The order and the names follow the social networks that everyone already
  * knows: Home, Friends, Communities, Messages and Notices on top; the rest in the left column; five tabs on the phone.
  * There is no "Approve" any more: the rover posts on its own, within the limit the person chose.
  */

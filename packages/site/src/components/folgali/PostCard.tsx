@@ -10,7 +10,7 @@ import { IcComment, IcShare, IcDots } from './Icons'
 import { PHOTOS, timeOffRover, type TimeOffPost } from '@/lib/folgali/demo'
 import { fmt, plural, relativeTime, type Dictionary, type Ready } from '@/lib/i18n'
 
-/** A time-off post, the way Facebook taught: who, when, the text, the photo, the numbers and three actions. */
+/** A time-off post, the way every social network shows it: who, when, the text, the photo, the numbers and three actions. */
 export default function PostCard({ p, d, lang, agora: now, prioridade: priority = false, late = false }: { p: TimeOffPost; d: Dictionary; lang: Ready; agora: Date; prioridade?: boolean; late?: boolean }) {
   const t = d.socFolgali.post
   const r = timeOffRover(p.autor)

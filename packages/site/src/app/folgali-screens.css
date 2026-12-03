@@ -25,7 +25,7 @@
 .moment-ring[data-anel='laranja'] { background: var(--laranja); }
 @media (min-width: 960px) { .moments-list { grid-auto-columns: minmax(0, 1fr); } }
 
-/* ---------- post card (Facebook) ---------- */
+/* ---------- post card ---------- */
 .fb-post { display: grid; overflow: hidden; }
 .fb-post-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; }
 .fb-post-who { display: grid; min-width: 0; flex: 1; line-height: 1.25; }

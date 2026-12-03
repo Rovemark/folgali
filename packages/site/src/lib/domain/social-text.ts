@@ -76,7 +76,7 @@ const RE_ANY_SCHEME = /([A-Za-z][A-Za-z0-9+.-]*):\/\/[^\s]*/g
 // Schemes without "//" that execute or embed content (same as the relay). "Data: hoje" is ordinary text: `data:` only counts when it looks like a MIME type.
 const RE_SCHEME_WITHOUT_SLASHES = /\b(?:javascript|vbscript)\s*:|\bdata:[a-z]+\/[a-z]|\b(?:file|blob):(?:\/|https?)/i
 
-/** Trims punctuation that does not belong to the link: "veja https://x.com/a." */
+/** Trims punctuation that does not belong to the link: "veja https://example.com/a." */
 function cleanEnd(l: string): string {
   return l.replace(/[.,;:!?)\]}'"]+$/, '')
 }

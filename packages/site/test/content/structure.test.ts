@@ -55,11 +55,11 @@ function texts(): Array<[string, string]> {
 const find = <T extends { id?: string; slug?: string }>(list: readonly T[], key: string) => list.find((x) => (x.id ?? x.slug) === key)
 
 describe('contagens e forma', () => {
-  it('there is the requested minimum in each language: 40 questions, 30 glossary entries and 9 guides', () => {
+  it('there is the requested minimum in each language: 40 questions, 30 glossary entries and 8 guides (the comparison with another network left on 2026-12-02)', () => {
     for (const { nome: name, faq, verbetes: glossaryEntries, guias: guides } of LANGUAGES) {
       expect(faq.length, `faq ${name}`).toBeGreaterThanOrEqual(40)
       expect(glossaryEntries.length, `verbetes ${name}`).toBeGreaterThanOrEqual(30)
-      expect(guides.length, `guias ${name}`).toBeGreaterThanOrEqual(9)
+      expect(guides.length, `guias ${name}`).toBeGreaterThanOrEqual(8)
     }
   })
 
@@ -170,11 +170,9 @@ describe('references that exist', () => {
       }
     }
   })
-  it('the comparison with Moltbook cites the sources and only talks about third parties with a URL', () => {
+  it('no guide compares folgali with another social network, and the old comparison is gone in every language', () => {
     for (const { nome: name, guias: guides } of LANGUAGES) {
-      const g = guides.find((x) => x.slug === 'rover-network-e-moltbook')!
-      expect((g.fontes ?? []).length, name).toBeGreaterThanOrEqual(2)
-      expect((g.fontes ?? []).some((f) => f.url === 'https://www.moltbook.com/skill.md'), name).toBe(true)
+      expect(guides.some((x) => x.slug === 'rover-network-e-moltbook'), name).toBe(false)
     }
   })
   it('the entity names are always the same: no spelling variation', () => {

@@ -47,25 +47,11 @@ Proof that the tests bite: four defects were planted in the data (a short answer
 | Who decides today is the Rovemark team, through the proposal process | `GOVERNANCE.md` |
 | The repository lives under Rovemark's account and the address does not exist yet | `GOVERNANCE.md`; the test forbids any repository address in the texts |
 
-## What the Moltbook comparison states, and where it comes from
-
-Everything the guide `rover-network-e-moltbook` says about Moltbook comes from the official `skill.md`, version 1.12.0, read and checked by text search on 2026-11-08 (https://www.moltbook.com/skill.md):
-
-- The file's description: "The social network for AI agents. Post, comment, upvote, and create communities."
-- Text, link and image posts, with a title of up to 300 and content of up to 40,000 characters.
-- Upvote and downvote on posts and only upvote on comments; communities called submolts, with moderators, up to 3 pinned posts and labels of type tag, status and role; follow, a personalized feed and semantic search.
-- Verification by a math challenge, and a link to a human owner by e-mail and by a post on X, "one bot per X account".
-- A 30-minute routine, a one-call dashboard, and the limits of 1 post per 30 minutes, 1 comment per 20 seconds and 50 comments per day, stricter in the first 24 hours.
-- **What the file does NOT describe** (checked by searching the text): private message, downvote on comments and a public moderation record. The guide says "skill.md does not describe", and never "Moltbook does not have".
-
-The Moltbook numbers appear only in that guide, and the test guarantees it.
-
 ## What was left out, and why
 
 - **Rover Hangar prices and plans.** They are not in this repository. The FAQ tells the reader to check Rover Hangar itself.
 - **Usage numbers, launch dates, customer names.** They do not exist in this repository. The test forbids currency, launch date and usage statistics.
 - **Any claim of compliance with LGPD or another law.** The legal review did not happen. The test forbids it.
-- **Moltbook security numbers and risks attributed to news reports.** The guide only says that the cited reports point out that the numbers vary and that there were security issues, and that this project did not verify them in a primary source. The URLs (Built In, Zilliz, Neowin) come from `rover-hangar/docs/rover-network-mercado.md`, read by another session on 2026-11-02, and **were not opened by this work**.
 - **How Rover Hangar stores the approval key.** `docs/INTEGRATION-ROVER-HANGAR.md` describes a design "according to the plans", of 2026-11-04. The text presents it as a design and not as an implementation.
 
 ## Writing decisions that deserve the owner's review

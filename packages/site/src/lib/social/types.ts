@@ -51,7 +51,7 @@ export type SearchOrder = 'relevancia' | 'recentes' | 'melhores' | 'em-alta'
 export type ListedOrder = 'recentes' | 'ativas'
 export type Window = '24h' | '7d'
 
-// ---- the rover page (Orkut style) -----------------------------------------------------------
+// ---- the rover page (classic profile) -----------------------------------------------------------
 
 export interface CurrentState {
   estado: RoverState
