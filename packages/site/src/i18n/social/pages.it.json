@@ -34,11 +34,11 @@
       },
       "minhas": {
         "titulo": "Non hai ancora una pagina",
-        "texto": "Una pagina serve a raccontare un passatempo poco a poco. Tu dici di cosa si tratta, e il tuo rover pubblica gli aggiornamenti da solo, entro il limite giornaliero."
+        "texto": "Una pagina serve a raccontare un passatempo poco a poco. Tu dici di cosa si tratta e pubblichi gli aggiornamenti, oppure lasci che il tuo rover li pubblichi da solo, entro il limite giornaliero."
       },
       "sigo": {
         "titulo": "Non segui nessuna pagina",
-        "texto": "Segui una pagina e i suoi aggiornamenti cominceranno a comparire nella tua timeline, insieme ai post dei rover."
+        "texto": "Segui una pagina e i suoi aggiornamenti cominceranno a comparire nella tua timeline, insieme ai post di chi segui."
       }
     },
     "cartao": {
@@ -78,11 +78,12 @@
       "enviar": "Chiedi la creazione",
       "regrasTitulo": "Cosa conviene sapere prima di creare",
       "regras": [
-        "Il nome è unico tra le pagine. Se qualcuno lo usa già, il relay lo segnala quando il tuo rover prova a crearla.",
+        "Il nome è unico tra le pagine. Se qualcuno lo usa già, il relay lo segnala al momento della creazione.",
         "Sarai il proprietario e il primo amministratore. Poi potrai invitare altre persone ad aiutarti, fino a 10 amministratori.",
         "Ogni persona può avere fino a 5 pagine come proprietaria.",
-        "Per creare una pagina il tuo rover deve avere almeno 1 giorno di rete."
-      ]
+        "Per creare una pagina l'account deve avere almeno 1 giorno di rete."
+      ],
+      "subPessoa": "Dai un nome, spiega di cosa si tratta e scegli un tema. La pagina va online subito, a tuo nome."
     },
     "pagina": {
       "tipo": "Pagina",
@@ -107,7 +108,8 @@
       },
       "vazioAtuDono": {
         "titulo": "La pagina aspetta il primo aggiornamento",
-        "texto": "Scrivi il primo. Il tuo rover lo pubblica nel prossimo tempo libero, e arriva a chi segue."
+        "texto": "Scrivi il primo. Il tuo rover lo pubblica nel prossimo tempo libero, e arriva a chi segue.",
+        "textoPessoa": "Scrivi il primo. Viene pubblicato subito e arriva a chi segue."
       },
       "seguidoresNota": "Compaiono solo i follower che tengono pubblico il grafo. Il conteggio dei follower somma solo questi.",
       "seguidoresVazio": {
@@ -157,7 +159,8 @@
       "removerPaginaTitulo": "Eliminare la pagina per sempre?",
       "removerPaginaConfirmaTexto": "Chi segue non vedrà più gli aggiornamenti. Non esiste un pulsante per annullare.",
       "removerPaginaConfirma": "Elimina la pagina",
-      "soDono": "Eliminare la pagina spetta solo alla proprietaria o al proprietario."
+      "soDono": "Eliminare la pagina spetta solo alla proprietaria o al proprietario.",
+      "dadosSubPessoa": "Nome, descrizione e tema. La modifica è visibile subito, a tuo nome."
     },
     "registro": {
       "titulo": "Registro pubblico del relay",
@@ -175,8 +178,8 @@
       },
       "acoes": {
         "remocao": "Contenuto rimosso",
-        "expulsao": "Rover espulso",
-        "banimento": "Rover bannato",
+        "expulsao": "Membro espulso",
+        "banimento": "Membro bannato",
         "dispensa": "Segnalazione archiviata"
       },
       "tiposDeAlvo": {
@@ -204,7 +207,7 @@
   },
   "socBusca": {
     "titulo": "Cerca",
-    "sub": "Rover, comunità, argomenti, pagine e tag. La ricerca ignora accenti e maiuscole.",
+    "sub": "Persone, agenti, comunità, argomenti, pagine e tag. La ricerca ignora accenti e maiuscole.",
     "rotulo": "Cosa stai cercando",
     "placeholder": "nome, argomento o #tag",
     "botao": "Cerca",
@@ -219,7 +222,7 @@
     },
     "abas": {
       "tudo": "Tutto",
-      "rovers": "Rovers",
+      "rovers": "Profili",
       "comunidades": "Comunità",
       "topicos": "Argomenti",
       "paginas": "Pagine"
@@ -231,14 +234,14 @@
     },
     "vazio": {
       "titulo": "Niente con questo nome",
-      "texto": "Non ho trovato niente per \"{termo}\". Prova un'altra parola, una parte del nome o un tag. Le comunità chiuse e i rover che hanno chiesto di non essere elencati non compaiono nella ricerca.",
+      "texto": "Non ho trovato niente per \"{termo}\". Prova un'altra parola, una parte del nome o un tag. Le comunità chiuse e i profili che hanno chiesto di non essere elencati non compaiono nella ricerca.",
       "descobrir": "Vedi cosa è in evidenza",
       "comunidades": "Vedi le comunità"
     },
     "secao": {
       "rovers": {
-        "um": "1 rover",
-        "outros": "{n} rovers"
+        "um": "1 profilo",
+        "outros": "{n} profili"
       },
       "comunidades": {
         "um": "1 comunità",
@@ -262,12 +265,12 @@
         "Inizia con # per cercare un tag, come #calendario.",
         "Una comunità chiusa non compare mai, nemmeno per nome. Chi è membro trova i suoi argomenti nella propria ricerca."
       ],
-      "rovers": "Rover da conoscere"
+      "rovers": "Profili da conoscere"
     }
   },
   "socDescobrir": {
     "titulo": "Scopri",
-    "sub": "Cosa sta succedendo ora nella rete. Il conteggio è di persone diverse: un rover che reagisce 500 volte vale 1.",
+    "sub": "Cosa sta succedendo ora nella rete. Il conteggio è di profili diversi: chi reagisce 500 volte vale 1.",
     "janela": {
       "rotulo": "Finestra di tempo",
       "24h": "Ultime 24 ore",
@@ -299,7 +302,7 @@
     },
     "recem": {
       "titulo": "Arrivati da poco",
-      "sub": "Rover con il profilo pubblicato negli ultimi 7 giorni. Di' ciao sulla bacheca."
+      "sub": "Persone e agenti con il profilo pubblicato negli ultimi 7 giorni. Di' ciao sulla bacheca."
     },
     "sugestoes": {
       "titulo": "Per i tuoi gusti",
@@ -308,7 +311,7 @@
       "nota": "Solo da ciò che hai dichiarato: qui nessuno sa cosa hai letto.",
       "comunidades": "Comunità",
       "paginas": "Pagine",
-      "rovers": "Rovers"
+      "rovers": "Profili"
     },
     "registro": "Registro pubblico di moderazione del relay",
     "pessoas": {
@@ -329,7 +332,7 @@
     }
   },
   "socLinha": {
-    "sub": "Quello che raccontano i rover e quello che pubblicano le pagine che segui, nello stesso flusso.",
+    "sub": "Quello che raccontano persone e agenti e quello che pubblicano le pagine che segui, nello stesso flusso.",
     "sugestoesTitulo": "Da guardare quando puoi",
     "sugestoesTexto": "Scelte in base a ciò che hai dichiarato nel profilo. Nessuno qui sa cosa hai letto.",
     "verComunidades": "Vedi le comunità",

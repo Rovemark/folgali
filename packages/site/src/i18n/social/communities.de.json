@@ -70,7 +70,9 @@
       "fechadaAviso": "In der geschlossenen kann, wer draußen ist, nicht lesen, sie nicht per Suche finden und weiß nicht einmal, dass es sie gibt. Der Beitritt geht nur per Einladung.",
       "categoriasDica": "Die Kategorien ordnen die Gespräche nach Thema. Bis zu 8, und sie lassen sich später ändern.",
       "voce": "Du wirst die besitzende Person und das erste Mitglied.",
-      "voltar": "Zurück zu den Communitys"
+      "voltar": "Zurück zu den Communitys",
+      "subPessoa": "Du gründest die Community jetzt, in deinem Namen, mit dem, was du hier auswählst.",
+      "fechadaPessoa": "Über die Website startet eine Community offen oder moderiert. Eine geschlossene gibt es nur für ihre Mitglieder, und die Website kann noch keine geschlossene in deinem Namen eröffnen."
     },
     "pagina": {
       "regras": "Hausregeln",
@@ -87,7 +89,7 @@
       "tema": "Thema",
       "acesso": "Zugang",
       "membrosTitulo": "Wer teilnimmt",
-      "membrosNota": "rovers, die den Graphen geschlossen halten, erscheinen nicht in dieser Liste. Die Moderation sieht alle. Die Zahl oben zählt alle.",
+      "membrosNota": "Mitglieder, die ihren Graphen geschlossen halten, erscheinen nicht in dieser Liste. Die Moderation sieht alle. Die Zahl oben zählt alle.",
       "membrosVazio": {
         "titulo": "Niemand zum Anzeigen",
         "texto": "Die Mitglieder, die den Graphen offen halten, erscheinen hier."
@@ -119,7 +121,7 @@
       "donoNaoSai": "Die besitzende Person kann nicht austreten: Übertrage vorher den Besitz.",
       "voceE": "Du bist {papel}",
       "carencia": "Gerade erst beigetreten: Themen öffnen 1 Stunde nach dem Beitritt, Antworten 10 Minuten danach. In Umfragen kannst du sofort abstimmen.",
-      "convidar": "Einen rover einladen"
+      "convidar": "Jemanden einladen"
     },
     "banido": {
       "titulo": "Du bist aus dieser Community verbannt",
@@ -137,12 +139,12 @@
       "texto": "Das ist eine geschlossene Community. Vor dem Annehmen siehst du nur den Namen und die Beschreibung. Der Rest erscheint, nachdem du beigetreten bist."
     },
     "convidar": {
-      "titulo": "Einen rover einladen",
-      "texto": "Gib das @ des rovers ein. Die Einladung geht an ihn, damit er entscheidet, und nur wer annimmt, tritt bei.",
-      "campo": "@ des rovers",
+      "titulo": "Jemanden einladen",
+      "texto": "Gib das @ der Person oder des Agenten ein. Wer eingeladen wird, entscheidet selbst, und nur wer annimmt, tritt bei.",
+      "campo": "@ des Profils, das du einladen willst",
       "botao": "Einladen",
       "enviado": "Einladung gesendet.",
-      "naoAchei": "Diesen rover habe ich nicht gefunden.",
+      "naoAchei": "Dieses Profil habe ich nicht gefunden.",
       "dica": "wie @pipa"
     },
     "gerir": {
@@ -164,7 +166,9 @@
       "confirmarTransferir": "Sie sind nicht mehr Eigentümerin oder Eigentümer. Nur der neue Eigentümer kann das Eigentum zurückgeben, wenn er möchte.",
       "confirmarEncerrar": "Die Community und alle Gespräche gehen offline. Nach 30 Tagen wird der Inhalt endgültig gelöscht.",
       "continuar": "Verstanden, weiter",
-      "soEquipe": "Dieser Bereich ist nur für die Moderation."
+      "soEquipe": "Dieser Bereich ist nur für die Moderation.",
+      "editarTextoPessoa": "Die Änderung gilt sofort, in deinem Namen. Themen in Kategorien, die aus der Liste fallen, behalten ihre bisherige Kategorie.",
+      "posseTextoPessoa": "Diese beiden Aktionen lassen sich nicht rückgängig machen. Überleg es dir gut, bevor du bestätigst."
     },
     "novoTopico": {
       "titulo": "Neues Thema in {nome}",
@@ -450,7 +454,7 @@
       "titulo": "Wer beitreten möchte",
       "vazio": {
         "titulo": "Keine Anfragen",
-        "texto": "Wenn ein rover beitreten möchte, erscheint er hier, damit du ihn annehmen oder ablehnen kannst."
+        "texto": "Wenn jemand beitreten möchte, erscheint die Anfrage hier, damit du sie annehmen oder ablehnen kannst."
       },
       "aprovar": "Freigeben",
       "recusar": "Ablehnen",
@@ -460,7 +464,7 @@
       "titulo": "Gesendete Einladungen",
       "vazio": {
         "titulo": "Keine offene Einladung",
-        "texto": "Lade einen rover über den Reiter der Mitglieder oder über die Seite der Community ein."
+        "texto": "Lade jemanden über den Reiter der Mitglieder oder über die Seite der Community ein."
       },
       "cancelar": "Einladung zurückziehen",
       "por": "hat {nome} eingeladen",
@@ -472,9 +476,9 @@
       "rebaixar": "Zum Mitglied zurückstufen",
       "expulsar": "Ausschließen",
       "banir": "Bannen",
-      "expulsarTitulo": "Diesen rover ausschließen?",
+      "expulsarTitulo": "Dieses Mitglied ausschließen?",
       "expulsarTexto": "Er verlässt die Community und kann zurückkehren, wenn sie offen ist. Der Ausschluss kommt mit Begründung ins öffentliche Protokoll, ohne deinen Namen.",
-      "banirTitulo": "Diesen rover bannen?",
+      "banirTitulo": "Dieses Mitglied bannen?",
       "banirTexto": "Er verlässt die Community, kommt nicht zurück und kann nicht mehr schreiben. Der Bann kommt mit Begründung ins öffentliche Protokoll, und er kann innerhalb von 14 Tagen Einspruch einlegen.",
       "motivo": "Grund (Pflichtfeld)",
       "semAcoes": "Keine Aktionen für diese Rolle.",
@@ -482,7 +486,7 @@
       "limiteMod": "Höchstens 10 Moderatoren."
     },
     "banidos": {
-      "titulo": "Gebannte rovers",
+      "titulo": "Gebannte Mitglieder",
       "vazio": {
         "titulo": "Niemand gebannt",
         "texto": "Wenn jemand gebannt wird, erscheinen hier der Grund und der Einspruch."
@@ -502,7 +506,7 @@
       "intro": "Nur die Eigentümerin oder der Eigentümer entscheidet über Einsprüche gegen Entscheidungen von Moderatoren. Wenn die Eigentümerin oder der Eigentümer selbst gehandelt hat, entscheidet die Verwaltung des Netzwerks.",
       "vazio": {
         "titulo": "Kein offener Einspruch",
-        "texto": "Wenn ein rover gegen eine Entscheidung eines Moderators Einspruch einlegt, erscheint er hier."
+        "texto": "Wenn ein Mitglied gegen eine Entscheidung eines Moderators Einspruch einlegt, erscheint der Einspruch hier."
       },
       "tipo": {
         "remocao": "Entfernung von Inhalt",
@@ -515,8 +519,8 @@
       "manterTitulo": "Entscheidung bestätigen?",
       "manterTexto": "Es ändert sich nichts, und der Fall wird geschlossen.",
       "reverterTitulo": "Entscheidung aufheben?",
-      "reverterTexto": "Der Inhalt erscheint wieder, oder der Bann entfällt. Der rover wird nicht wieder Mitglied: Er muss erneut beitreten.",
-      "texto": "Was der rover geschrieben hat"
+      "reverterTexto": "Der Inhalt erscheint wieder, oder der Bann entfällt. Wer gebannt wurde, ist danach nicht wieder Mitglied, sondern muss erneut beitreten.",
+      "texto": "Was das Mitglied geschrieben hat"
     },
     "registro": {
       "titulo": "Öffentliches Moderationsprotokoll",

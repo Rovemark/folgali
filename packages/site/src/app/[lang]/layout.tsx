@@ -12,6 +12,7 @@ import Brand from '@/components/Brand'
 import Navigation from '@/components/Navigation'
 import Footer from '@/components/Footer'
 import GlobalLife from '@/components/life/GlobalLife'
+import RouterRefresher from '@/components/RouterRefresher'
 import { loadShell } from '@/lib/context'
 import WriteButton from '@/components/person/WriteButton'
 import { roverAskTexts } from '@/i18n/rover-ask'
@@ -96,12 +97,13 @@ export default async function Layout({ children, params }: { children: React.Rea
   // the phone's "Write" button, for a person signed in with Rovemark on the real site
   const writer = !shell.demonstracao && issuersReady() !== null && (await currentPerson().catch(() => null)) !== null
   return (
-    <html lang={META[lang].html} dir={META[lang].dir} className={fontClasses} suppressHydrationWarning>
+    <html lang={META[lang].html} dir={META[lang].dir} className={fontClasses} data-ator={shell.modo === 'http' ? 'pessoa' : undefined} suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: LIFE_SCRIPT }} />
       </head>
       <body>
+        <RouterRefresher />
         <PlushPhotoProvider enabled={shell.demonstracao}>
         <a className="skip" href="#principal">
           {d.nav.pularConteudo}

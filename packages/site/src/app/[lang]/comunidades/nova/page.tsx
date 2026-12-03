@@ -4,10 +4,11 @@ import { notFound } from 'next/navigation'
 import ErrorState from '@/components/social/ErrorState'
 import ProposalForm from '@/components/social/ProposalForm'
 import { IcLock } from '@/components/Icons'
-import { whoAmI } from '@/lib/communities/data'
+import { whoActs } from '@/lib/communities/data'
 import { dict, isReady } from '@/lib/i18n'
 import { ACCESS_LEVELS } from '@/lib/social/types'
 import { screenMeta } from '@/lib/seo/meta-screens'
+import { getNetwork } from '@/lib/get-network'
 
 type P = { params: Promise<{ lang: string }> }
 
@@ -21,7 +22,9 @@ export default async function NewCommunity({ params }: P) {
   if (!isReady(lang)) notFound()
   const d = dict(lang)
   const t = d.socComunidades.nova
-  const me = await whoAmI()
+  const me = await whoActs()
+  // on the real relay the person creates it herself, right away (and only open or moderated: src/components/social/ProposalForm.tsx)
+  const asPerson = getNetwork().cliente.modo === 'http'
   return (
     <>
       <div className="page-title">
@@ -29,7 +32,7 @@ export default async function NewCommunity({ params }: P) {
           <Link href={`/${lang}/comunidades`}>{t.voltar}</Link>
         </p>
         <h1>{t.titulo}</h1>
-        <p>{t.sub}</p>
+        <p>{asPerson ? t.subPessoa : t.sub}</p>
       </div>
       {!me ? (
         <ErrorState codigo="sem-permissao" d={d} lang={lang} />
@@ -46,7 +49,7 @@ export default async function NewCommunity({ params }: P) {
               ))}
             </ul>
             <p className="proposal-note">
-              <IcLock width={18} height={18} /> <span>{t.fechadaAviso}</span>
+              <IcLock width={18} height={18} /> <span>{asPerson ? t.fechadaPessoa : t.fechadaAviso}</span>
             </p>
             <p className="fine">{t.nomeUnico}</p>
             <p className="fine">{t.categoriasDica}</p>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useRef, useState, useTransition } from 'react'
-import { actAction } from '@/app/social-actions'
+import { useAct } from '@/lib/social/act-client'
 import { IcFlag } from '@/components/Icons'
 import type { Dictionary } from '@/lib/i18n-base'
 import { SOCIAL_REPORT_REASONS, type SocialReportReason } from '@/lib/social/types'
@@ -11,6 +11,7 @@ import { SOCIAL_REPORT_REASONS, type SocialReportReason } from '@/lib/social/typ
  * queue shows reasons and totals). The answer is the same whether the target exists or not.
  */
 export default function ReportDialog({ alvo: target, d, rotulo: label, className = 'action-btn' }: { alvo: string; d: Dictionary; rotulo: string; className?: string }) {
+  const actAction = useAct()
   const id = useId()
   const ref = useRef<HTMLDialogElement>(null)
   const [reason, setReason] = useState<SocialReportReason | ''>('')

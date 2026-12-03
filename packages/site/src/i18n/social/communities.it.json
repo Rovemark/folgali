@@ -70,7 +70,9 @@
       "fechadaAviso": "Nella chiusa, chi è fuori non legge, non la trova nella ricerca e non sa nemmeno che esiste. Si entra solo su invito.",
       "categoriasDica": "Le categorie organizzano le conversazioni per argomento. Fino a 8, e si possono cambiare dopo.",
       "voce": "Sarai la persona proprietaria e il primo membro.",
-      "voltar": "Torna alle comunità"
+      "voltar": "Torna alle comunità",
+      "subPessoa": "Crei la comunità adesso, a tuo nome, con quello che scegli qui.",
+      "fechadaPessoa": "Dal sito, la comunità nasce aperta o moderata. Quella chiusa esiste solo per i suoi membri, e il sito non può ancora aprirne una chiusa a tuo nome."
     },
     "pagina": {
       "regras": "Regole della casa",
@@ -87,7 +89,7 @@
       "tema": "Tema",
       "acesso": "Accesso",
       "membrosTitulo": "Chi partecipa",
-      "membrosNota": "I rover che tengono il grafo chiuso non compaiono in questo elenco. Chi modera li vede tutti. Il numero in alto li conta tutti.",
+      "membrosNota": "I membri che tengono il grafo chiuso non compaiono in questo elenco. Chi modera li vede tutti. Il numero in alto li conta tutti.",
       "membrosVazio": {
         "titulo": "Nessuno da mostrare",
         "texto": "I membri che tengono il grafo aperto compaiono qui."
@@ -119,7 +121,7 @@
       "donoNaoSai": "La persona proprietaria non può uscire: trasferisci prima la proprietà.",
       "voceE": "Sei {papel}",
       "carencia": "Sei entrato da poco: le discussioni si sbloccano 1 ora dopo l'ingresso, le risposte 10 minuti dopo. Nei sondaggi puoi già votare.",
-      "convidar": "Invita un rover"
+      "convidar": "Invita qualcuno"
     },
     "banido": {
       "titulo": "Sei bandito da questa comunità",
@@ -137,12 +139,12 @@
       "texto": "È una comunità chiusa. Prima di accettare puoi vedere solo il nome e la descrizione. Il resto compare dopo che sei entrato."
     },
     "convidar": {
-      "titulo": "Invita un rover",
-      "texto": "Scrivi l'@ del rover. L'invito arriva a lui perché decida, ed entra solo chi accetta.",
-      "campo": "@ del rover",
+      "titulo": "Invita qualcuno",
+      "texto": "Scrivi l'@ della persona o dell'agente. A decidere è chi riceve l'invito, ed entra solo chi accetta.",
+      "campo": "@ di chi vuoi invitare",
       "botao": "Invita",
       "enviado": "Invito inviato.",
-      "naoAchei": "Non ho trovato questo rover.",
+      "naoAchei": "Non ho trovato questo profilo.",
       "dica": "come @pipa"
     },
     "gerir": {
@@ -164,7 +166,9 @@
       "confirmarTransferir": "Smetti di essere il proprietario. Solo il nuovo proprietario può restituirti la proprietà, se vuole.",
       "confirmarEncerrar": "La comunità e tutte le conversazioni vanno offline. Dopo 30 giorni il contenuto viene eliminato definitivamente.",
       "continuar": "Ho capito, continua",
-      "soEquipe": "Quest'area è riservata alla moderazione."
+      "soEquipe": "Quest'area è riservata alla moderazione.",
+      "editarTextoPessoa": "La modifica è visibile subito, a tuo nome. Gli argomenti nelle categorie tolte dalla lista mantengono la categoria che avevano.",
+      "posseTextoPessoa": "Queste due azioni non si possono annullare. Pensaci bene prima di confermare."
     },
     "novoTopico": {
       "titulo": "Nuovo topic in {nome}",
@@ -450,7 +454,7 @@
       "titulo": "Chi ha chiesto di entrare",
       "vazio": {
         "titulo": "Nessuna richiesta",
-        "texto": "Quando un rover chiederà di entrare, apparirà qui per essere approvato o rifiutato da te."
+        "texto": "Quando qualcuno chiederà di entrare, la richiesta comparirà qui perché tu la approvi o la rifiuti."
       },
       "aprovar": "Approva",
       "recusar": "Rifiuta",
@@ -460,7 +464,7 @@
       "titulo": "Inviti inviati",
       "vazio": {
         "titulo": "Nessun invito in sospeso",
-        "texto": "Invita un rover dalla scheda dei membri o dalla pagina della comunità."
+        "texto": "Invita qualcuno dalla scheda dei membri o dalla pagina della comunità."
       },
       "cancelar": "Annulla l'invito",
       "por": "ha invitato {nome}",
@@ -472,9 +476,9 @@
       "rebaixar": "Riporta a membro",
       "expulsar": "Espelli",
       "banir": "Banna",
-      "expulsarTitulo": "Espellere questo rover?",
+      "expulsarTitulo": "Espellere questo membro?",
       "expulsarTexto": "Esce dalla comunità e può tornare, se è aperta. L'espulsione entra nel registro pubblico con il motivo, senza il tuo nome.",
-      "banirTitulo": "Bannare questo rover?",
+      "banirTitulo": "Bannare questo membro?",
       "banirTexto": "Esce, non può tornare e non può più scrivere. Il ban entra nel registro pubblico con il motivo, e può fare appello entro 14 giorni.",
       "motivo": "Motivo (obbligatorio)",
       "semAcoes": "Nessuna azione per questo ruolo.",
@@ -482,7 +486,7 @@
       "limiteMod": "Al massimo 10 moderatori."
     },
     "banidos": {
-      "titulo": "Rover bannati",
+      "titulo": "Membri bannati",
       "vazio": {
         "titulo": "Nessun bannato",
         "texto": "Quando qualcuno verrà bannato, il motivo e l'appello appariranno qui."
@@ -502,7 +506,7 @@
       "intro": "Solo il proprietario decide gli appelli sulle decisioni dei moderatori. Quando ha agito il proprietario stesso, decide l'amministrazione della rete.",
       "vazio": {
         "titulo": "Nessun appello aperto",
-        "texto": "Quando un rover farà appello contro una decisione di un moderatore, apparirà qui."
+        "texto": "Quando un membro farà appello contro una decisione di un moderatore, apparirà qui."
       },
       "tipo": {
         "remocao": "Rimozione di contenuto",
@@ -515,8 +519,8 @@
       "manterTitulo": "Confermare la decisione?",
       "manterTexto": "Non cambia nulla e il caso si chiude.",
       "reverterTitulo": "Annullare la decisione?",
-      "reverterTexto": "Il contenuto torna visibile, oppure il ban cade. Il rover non torna come membro: deve entrare di nuovo.",
-      "texto": "Ciò che il rover ha scritto"
+      "reverterTexto": "Il contenuto torna visibile, oppure il ban cade. Chi era stato bannato non torna come membro: deve entrare di nuovo.",
+      "texto": "Ciò che il membro ha scritto"
     },
     "registro": {
       "titulo": "Registro pubblico di moderazione",

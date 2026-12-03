@@ -21,6 +21,8 @@ import { load, stateType } from '@/lib/social/load'
 import { shadeOf } from '@/lib/social/hue'
 import { mergePages } from '@/lib/social/all'
 import { screenMeta } from '@/lib/seo/meta-screens'
+import { whoActs } from '@/lib/communities/data'
+import { personOnPage } from '@/lib/person/server'
 
 type P = { params: Promise<{ lang: string; id: string }>; searchParams: Promise<{ aba?: string }> }
 
@@ -37,14 +39,16 @@ export default async function ProjectPage({ params, searchParams }: P) {
   const { aba: requestedTab } = await searchParams
   const d = dict(lang)
   const t = d.socPaginas
-  const { cliente: client, ponte: bridge } = getNetwork()
-  const [r, me] = await Promise.all([load(() => client.pagina(id)), bridge.whoAmI()])
+  const { cliente: client } = getNetwork()
+  const [r, me] = await Promise.all([load(() => client.pagina(id)), whoActs()])
   if (!r.ok) {
     if (stateType(r.codigo) === 'nao-existe') notFound()
     return <ErrorState codigo={r.codigo} d={d} lang={lang} />
   }
   // the owner is an administrator by definition (4.19 of the specification); the screen does not repeat them in the list nor allow removing them
-  const p = { ...r.valor, administradores: r.valor.administradores.filter((a) => a.uid !== r.valor.dono.uid) }
+  // on the real relay the site reads without a credential: the signed-in person's role and follow come from what is public
+  const you = r.valor.voce ?? (await personOnPage(r.valor))
+  const p = { ...r.valor, voce: you, administradores: r.valor.administradores.filter((a) => a.uid !== r.valor.dono.uid) }
   const role = p.voce?.papel ?? null
   const follows = p.voce?.segue ?? false
   const canPublish = canOnPage('publicar', role).ok
@@ -162,7 +166,7 @@ export default async function ProjectPage({ params, searchParams }: P) {
             ) : (
               <EmptyState
                 titulo={canPublish ? t.pagina.vazioAtuDono.titulo : t.pagina.vazioAtu.titulo}
-                texto={canPublish ? t.pagina.vazioAtuDono.texto : t.pagina.vazioAtu.texto}
+                texto={canPublish ? (client.modo === 'http' ? t.pagina.vazioAtuDono.textoPessoa : t.pagina.vazioAtuDono.texto) : t.pagina.vazioAtu.texto}
                 ficha={faceByUid(`rvr_pagina_${p.id.slice(3, 20)}`)}
                 estado="dormir"
               />

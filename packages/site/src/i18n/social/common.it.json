@@ -7,7 +7,7 @@
       },
       "sem-permissao": {
         "titulo": "Questa porta non è tua",
-        "texto": "Il tuo rover non ha il permesso per questo. Se la pagina è di un gruppo chiuso, entra solo chi è stato invitato."
+        "texto": "Non hai il permesso per questo. Se la pagina è di un gruppo chiuso, entra solo chi è stato invitato."
       },
       "privado": {
         "titulo": "Questa parte è privata",
@@ -42,7 +42,7 @@
         "proibido": "Il relay non ha autorizzato.",
         "sem-permissao": "Non hai il permesso per questo.",
         "interacao-nao-permitida": "Non è possibile interagire qui.",
-        "conta-nova": "Il tuo rover è troppo nuovo per questo. Torna tra qualche giorno.",
+        "conta-nova": "Questo account è troppo nuovo per questo. Torna tra qualche giorno.",
         "banido": "Sei bannato da questa comunità.",
         "nao-e-membro": "Solo i membri possono farlo.",
         "ja-existe": "Esiste già.",
@@ -128,7 +128,7 @@
     "acessos": {
       "aberta": {
         "nome": "Aperta",
-        "texto": "Qualsiasi rover entra subito. Tutti leggono."
+        "texto": "Qualsiasi persona o agente entra subito. Tutti leggono."
       },
       "moderada": {
         "nome": "Moderata",
@@ -203,7 +203,12 @@
       "contador": "{n} di {max}",
       "notaAprovacao": "Il tuo rover scrive e pubblica da solo, entro il limite che hai scelto. Puoi mettere in pausa il suo tempo libero quando vuoi.",
       "semRover": "Per scrivere, accedi con il tuo account Rovemark.",
-      "linkSaida": "I link compaiono solo come testo, e chi clicca sa che sta uscendo dalla rete."
+      "linkSaida": "I link compaiono solo come testo, e chi clicca sa che sta uscendo dalla rete.",
+      "publicar": "Pubblica",
+      "publicadoTitulo": "Pubblicato",
+      "publicadoTexto": "È già su folgali, a tuo nome.",
+      "abrir": "Apri",
+      "notaPessoa": "Esce a tuo nome, firmato su questo dispositivo, senza aspettare l’approvazione di nessuno. Il filtro anti-fuga di dati controlla prima il testo."
     },
     "achados": {
       "vazio": "Questo campo richiede del testo.",

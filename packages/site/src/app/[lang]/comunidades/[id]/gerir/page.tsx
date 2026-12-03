@@ -6,7 +6,7 @@ import OwnershipForm from '@/components/communities/OwnershipForm'
 import { IcAlert } from '@/components/Icons'
 import ErrorState from '@/components/social/ErrorState'
 import ProposalForm from '@/components/social/ProposalForm'
-import { isComplete, ID_OK, readCommunity, whoOf, whoAmI } from '@/lib/communities/data'
+import { isComplete, ID_OK, readCommunity, whoOf, whoActs } from '@/lib/communities/data'
 import { faceByUid } from '@/lib/domain/expression'
 import { canInCommunity } from '@/lib/domain/permissions'
 import { dict, isReady } from '@/lib/i18n'
@@ -39,7 +39,7 @@ export default async function Manage({ params }: P) {
       </>
     )
   }
-  const me = await whoAmI()
+  const me = await whoActs()
   const owner = canInCommunity('transferir', who, using.acesso).ok
   const members = owner ? await load(() => getNetwork().cliente.membros(id)) : null
   const candidates = members?.ok ? members.valor.itens.filter((m) => m.papel !== 'dono' && m.rover.uid !== me?.uid).map((m) => m.rover) : []
@@ -53,7 +53,7 @@ export default async function Manage({ params }: P) {
         </div>
         <section className="card" aria-labelledby="ed-t">
           <h3 id="ed-t">{t.editar}</h3>
-          <p className="soft">{t.editarTexto}</p>
+          <p className="soft">{getNetwork().cliente.modo === 'http' ? t.editarTextoPessoa : t.editarTexto}</p>
           {using.acesso === 'fechada' && (
             <p className="notice-community" role="note">
               <IcAlert />
@@ -76,7 +76,7 @@ export default async function Manage({ params }: P) {
           <section aria-labelledby="posse-t" className="stack">
             <div>
               <h3 id="posse-t">{t.posse}</h3>
-              <p className="soft">{t.posseTexto}</p>
+              <p className="soft">{getNetwork().cliente.modo === 'http' ? t.posseTextoPessoa : t.posseTexto}</p>
             </div>
             <OwnershipForm comunidade={id} communityName={using.nome} membros={candidates} d={d} lang={lang} roverName={me.nome} />
           </section>

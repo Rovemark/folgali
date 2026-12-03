@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import CommunityHeader from '@/components/communities/CommunityHeader'
 import ErrorState from '@/components/social/ErrorState'
 import ProposalForm from '@/components/social/ProposalForm'
-import { isComplete, ID_OK, readCommunity, whoAmI } from '@/lib/communities/data'
+import { isComplete, ID_OK, readCommunity, whoActs } from '@/lib/communities/data'
 import { daysLeftToAppeal, canAppeal } from '@/lib/domain/moderation'
 import { dict, isReady, fmt, plural } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
@@ -28,7 +28,7 @@ export default async function Appeal({ params, searchParams }: P) {
   if (!c.ok) return <ErrorState codigo={c.codigo} d={d} lang={lang} />
   const using = c.valor
   if (!isComplete(using)) return <CommunityHeader c={using} d={d} lang={lang} />
-  const me = await whoAmI()
+  const me = await whoActs()
   const isRemoval = !!target && ID_OK.test(target)
   const banned = using.voce?.banido ?? false
   if (!banned && !isRemoval) return <ErrorState codigo="sem-permissao" d={d} lang={lang} />

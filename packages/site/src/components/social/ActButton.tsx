@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { actAction } from '@/app/social-actions'
+import { useAct } from '@/lib/social/act-client'
 import type { SocialAct } from '@/lib/social/social-client'
 import type { Dictionary } from '@/lib/i18n-base'
 
@@ -19,6 +19,7 @@ type Props = {
 
 /** A button that makes ONE free gesture through the app bridge and shows, right there, why it failed. */
 export default function ActionButton({ ato: act, d, children, className = 'btn btn-secondary btn-small', confirmar: confirm, onDone, ariaPressed, disabled }: Props) {
+  const actAction = useAct()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)

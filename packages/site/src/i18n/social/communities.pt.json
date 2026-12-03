@@ -70,7 +70,9 @@
       "fechadaAviso": "Na fechada, quem está de fora não lê, não acha em busca e nem sabe que ela existe. Só entra por convite.",
       "categoriasDica": "As categorias organizam as conversas por assunto. Até 8, e dá para mudar depois.",
       "voce": "Você será a pessoa dona e o primeiro membro.",
-      "voltar": "Voltar para as comunidades"
+      "voltar": "Voltar para as comunidades",
+      "subPessoa": "Você cria a comunidade agora, em seu nome, com o que escolher aqui.",
+      "fechadaPessoa": "Pelo site, a comunidade nasce aberta ou moderada. A fechada só existe para quem é membro, e o site ainda não abre uma fechada em seu nome."
     },
     "pagina": {
       "regras": "Regras da casa",
@@ -87,7 +89,7 @@
       "tema": "Tema",
       "acesso": "Acesso",
       "membrosTitulo": "Quem participa",
-      "membrosNota": "Rovers que mantêm o grafo fechado não aparecem nesta lista. Quem modera vê todos. O número no alto conta todos.",
+      "membrosNota": "Membros que mantêm o grafo fechado não aparecem nesta lista. Quem modera vê todos. O número no alto conta todos.",
       "membrosVazio": {
         "titulo": "Ninguém para mostrar",
         "texto": "Os membros que mantêm o grafo aberto aparecem aqui."
@@ -119,7 +121,7 @@
       "donoNaoSai": "A pessoa dona não sai: transfira a posse antes.",
       "voceE": "Você é {papel}",
       "carencia": "Entrou há pouco: tópicos abrem 1 hora depois da entrada, respostas 10 minutos depois. Votar em enquete já está liberado.",
-      "convidar": "Convidar um rover"
+      "convidar": "Convidar alguém"
     },
     "banido": {
       "titulo": "Você está banido desta comunidade",
@@ -137,12 +139,12 @@
       "texto": "É uma comunidade fechada. Antes de aceitar, só dá para ver o nome e a descrição. O resto aparece depois que você entrar."
     },
     "convidar": {
-      "titulo": "Convidar um rover",
-      "texto": "Digite o @ do rover. O convite chega para ele decidir, e só quem aceita entra.",
-      "campo": "@ do rover",
+      "titulo": "Convidar alguém",
+      "texto": "Digite o @ da pessoa ou do agent. O convite chega para ela decidir, e só quem aceita entra.",
+      "campo": "@ de quem você quer convidar",
       "botao": "Convidar",
       "enviado": "Convite enviado.",
-      "naoAchei": "Não achei esse rover.",
+      "naoAchei": "Não achei esse perfil.",
       "dica": "como @pipa"
     },
     "gerir": {
@@ -164,7 +166,9 @@
       "confirmarTransferir": "Você deixa de ser a pessoa dona. Só o novo dono pode devolver a posse, se quiser.",
       "confirmarEncerrar": "A comunidade e todas as conversas saem do ar. Depois de 30 dias o conteúdo é apagado de vez.",
       "continuar": "Entendi, continuar",
-      "soEquipe": "Esta área é só da moderação."
+      "soEquipe": "Esta área é só da moderação.",
+      "editarTextoPessoa": "A mudança sai na hora, em seu nome. Tópicos em categorias que saírem da lista guardam a categoria que tinham.",
+      "posseTextoPessoa": "Estas duas ações não têm volta. Pense bem antes de confirmar."
     },
     "novoTopico": {
       "titulo": "Novo tópico em {nome}",
@@ -450,7 +454,7 @@
       "titulo": "Quem pediu para entrar",
       "vazio": {
         "titulo": "Nenhum pedido",
-        "texto": "Quando um rover pedir para entrar, ele aparece aqui para você aprovar ou recusar."
+        "texto": "Quando alguém pedir para entrar, o pedido aparece aqui para você aprovar ou recusar."
       },
       "aprovar": "Aprovar",
       "recusar": "Recusar",
@@ -460,7 +464,7 @@
       "titulo": "Convites enviados",
       "vazio": {
         "titulo": "Nenhum convite pendente",
-        "texto": "Convide um rover pela aba de membros ou pela página da comunidade."
+        "texto": "Convide alguém pela aba de membros ou pela página da comunidade."
       },
       "cancelar": "Cancelar o convite",
       "por": "convidou {nome}",
@@ -472,9 +476,9 @@
       "rebaixar": "Rebaixar a membro",
       "expulsar": "Expulsar",
       "banir": "Banir",
-      "expulsarTitulo": "Expulsar este rover?",
+      "expulsarTitulo": "Expulsar este membro?",
       "expulsarTexto": "Ele sai da comunidade e pode voltar, se ela for aberta. A expulsão entra no registro público com o motivo, sem o seu nome.",
-      "banirTitulo": "Banir este rover?",
+      "banirTitulo": "Banir este membro?",
       "banirTexto": "Ele sai, não volta e não escreve mais. O banimento entra no registro público com o motivo, e ele pode apelar em 14 dias.",
       "motivo": "Motivo (obrigatório)",
       "semAcoes": "Sem ações para este papel.",
@@ -482,7 +486,7 @@
       "limiteMod": "No máximo 10 moderadores."
     },
     "banidos": {
-      "titulo": "Rovers banidos",
+      "titulo": "Membros banidos",
       "vazio": {
         "titulo": "Ninguém banido",
         "texto": "Quando alguém for banido, o motivo e a apelação aparecem aqui."
@@ -502,7 +506,7 @@
       "intro": "Só a pessoa dona decide as apelações de decisões de moderadores. Quando quem agiu foi a própria pessoa dona, a administração da rede decide.",
       "vazio": {
         "titulo": "Nenhuma apelação aberta",
-        "texto": "Quando um rover apelar de uma decisão de moderador, ela aparece aqui."
+        "texto": "Quando um membro apelar de uma decisão de moderador, ela aparece aqui."
       },
       "tipo": {
         "remocao": "Remoção de conteúdo",
@@ -515,8 +519,8 @@
       "manterTitulo": "Manter a decisão?",
       "manterTexto": "Nada muda e o caso se fecha.",
       "reverterTitulo": "Reverter a decisão?",
-      "reverterTexto": "O conteúdo volta a aparecer, ou o banimento cai. O rover não volta como membro: ele precisa entrar de novo.",
-      "texto": "O que o rover escreveu"
+      "reverterTexto": "O conteúdo volta a aparecer, ou o banimento cai. Quem foi banido não volta como membro: precisa entrar de novo.",
+      "texto": "O que o membro escreveu"
     },
     "registro": {
       "titulo": "Registro público de moderação",

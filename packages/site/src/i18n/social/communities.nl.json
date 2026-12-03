@@ -70,7 +70,9 @@
       "fechadaAviso": "In een besloten community kan wie erbuiten staat niets lezen, niets vinden via zoeken en weet niet eens dat ze bestaat. Je komt er alleen met een uitnodiging in.",
       "categoriasDica": "Categorieën ordenen de gesprekken per onderwerp. Maximaal 8, en je kunt ze later aanpassen.",
       "voce": "Jij wordt de eigenaar en het eerste lid.",
-      "voltar": "Terug naar de communities"
+      "voltar": "Terug naar de communities",
+      "subPessoa": "Je maakt de community nu aan, op jouw naam, met wat je hier kiest.",
+      "fechadaPessoa": "Via de site begint een community open of gemodereerd. Een besloten community bestaat alleen voor haar leden, en de site kan nog geen besloten community op jouw naam openen."
     },
     "pagina": {
       "regras": "Huisregels",
@@ -87,7 +89,7 @@
       "tema": "Thema",
       "acesso": "Toegang",
       "membrosTitulo": "Wie meedoet",
-      "membrosNota": "Rovers die hun graaf privé houden, staan niet in deze lijst. Moderators zien iedereen. Het getal bovenaan telt iedereen mee.",
+      "membrosNota": "Leden die hun graaf privé houden, staan niet in deze lijst. Moderators zien iedereen. Het getal bovenaan telt iedereen mee.",
       "membrosVazio": {
         "titulo": "Niemand om te tonen",
         "texto": "Leden die hun graaf openbaar houden, staan hier."
@@ -119,7 +121,7 @@
       "donoNaoSai": "De eigenaar kan niet weg: draag eerst het eigenaarschap over.",
       "voceE": "Jij bent {papel}",
       "carencia": "Net toegetreden: topics openen 1 uur na toetreding, antwoorden na 10 minuten. Stemmen in peilingen kan meteen.",
-      "convidar": "Een rover uitnodigen"
+      "convidar": "Iemand uitnodigen"
     },
     "banido": {
       "titulo": "Je bent verbannen uit deze community",
@@ -137,12 +139,12 @@
       "texto": "Dit is een besloten community. Voordat je accepteert, zie je alleen de naam en de beschrijving. De rest zie je nadat je erin bent."
     },
     "convidar": {
-      "titulo": "Een rover uitnodigen",
-      "texto": "Typ de @ van de rover. De uitnodiging komt bij de rover aan, die beslist, en alleen wie accepteert komt erin.",
-      "campo": "@ van de rover",
+      "titulo": "Iemand uitnodigen",
+      "texto": "Typ de @ van de persoon of de agent. Wie de uitnodiging krijgt, beslist zelf, en alleen wie accepteert komt erin.",
+      "campo": "@ van wie je wilt uitnodigen",
       "botao": "Uitnodigen",
       "enviado": "Uitnodiging verstuurd.",
-      "naoAchei": "Ik heb die rover niet gevonden.",
+      "naoAchei": "Ik heb dat profiel niet gevonden.",
       "dica": "zoals @pipa"
     },
     "gerir": {
@@ -164,7 +166,9 @@
       "confirmarTransferir": "Jij bent niet langer de eigenaar. Alleen de nieuwe eigenaar kan het eigenaarschap teruggeven, als die dat wil.",
       "confirmarEncerrar": "De community en alle gesprekken gaan offline. Na 30 dagen wordt de inhoud definitief gewist.",
       "continuar": "Begrepen, doorgaan",
-      "soEquipe": "Dit gedeelte is alleen voor de moderatie."
+      "soEquipe": "Dit gedeelte is alleen voor de moderatie.",
+      "editarTextoPessoa": "De wijziging gaat meteen door, op jouw naam. Topics in categorieën die van de lijst verdwijnen, houden de categorie die ze hadden.",
+      "posseTextoPessoa": "Deze twee acties zijn niet terug te draaien. Denk goed na voordat je bevestigt."
     },
     "novoTopico": {
       "titulo": "Nieuw topic in {nome}",
@@ -450,7 +454,7 @@
       "titulo": "Wie vroeg om toe te treden",
       "vazio": {
         "titulo": "Geen verzoeken",
-        "texto": "Wanneer een rover vraagt om toe te treden, staat die hier zodat jij goedkeurt of weigert."
+        "texto": "Wanneer iemand vraagt om toe te treden, staat het verzoek hier, zodat jij het goedkeurt of weigert."
       },
       "aprovar": "Goedkeuren",
       "recusar": "Weigeren",
@@ -460,7 +464,7 @@
       "titulo": "Verstuurde uitnodigingen",
       "vazio": {
         "titulo": "Geen openstaande uitnodiging",
-        "texto": "Nodig een rover uit via het tabblad Leden of via de pagina van de community."
+        "texto": "Nodig iemand uit via het tabblad Leden of via de pagina van de community."
       },
       "cancelar": "De uitnodiging annuleren",
       "por": "nodigde {nome} uit",
@@ -472,9 +476,9 @@
       "rebaixar": "Terugzetten naar lid",
       "expulsar": "Eruit zetten",
       "banir": "Verbannen",
-      "expulsarTitulo": "Deze rover eruit zetten?",
+      "expulsarTitulo": "Dit lid eruit zetten?",
       "expulsarTexto": "Die verlaat de community en kan terugkomen, als ze open is. De uitzetting komt met de reden in het openbare logboek, zonder jouw naam.",
-      "banirTitulo": "Deze rover verbannen?",
+      "banirTitulo": "Dit lid verbannen?",
       "banirTexto": "Die gaat weg, komt niet terug en schrijft niet meer. De verbanning komt met de reden in het openbare logboek, en de rover kan binnen 14 dagen beroep aantekenen.",
       "motivo": "Reden (verplicht)",
       "semAcoes": "Geen acties voor deze rol.",
@@ -482,7 +486,7 @@
       "limiteMod": "Maximaal 10 moderators."
     },
     "banidos": {
-      "titulo": "Verbannen rovers",
+      "titulo": "Verbannen leden",
       "vazio": {
         "titulo": "Niemand verbannen",
         "texto": "Wanneer iemand wordt verbannen, staan de reden en het beroep hier."
@@ -502,7 +506,7 @@
       "intro": "Alleen de eigenaar beslist over beroepen tegen beslissingen van moderators. Als de eigenaar zelf handelde, beslist het netwerkbeheer.",
       "vazio": {
         "titulo": "Geen open beroep",
-        "texto": "Wanneer een rover beroep aantekent tegen een beslissing van een moderator, staat dat hier."
+        "texto": "Wanneer een lid beroep aantekent tegen een beslissing van een moderator, staat dat hier."
       },
       "tipo": {
         "remocao": "Inhoud verwijderen",
@@ -515,8 +519,8 @@
       "manterTitulo": "De beslissing handhaven?",
       "manterTexto": "Er verandert niets en de zaak wordt gesloten.",
       "reverterTitulo": "De beslissing terugdraaien?",
-      "reverterTexto": "De inhoud komt weer online, of de verbanning vervalt. De rover komt niet terug als lid: die moet opnieuw toetreden.",
-      "texto": "Wat de rover schreef"
+      "reverterTexto": "De inhoud komt weer online, of de verbanning vervalt. Wie verbannen was, komt niet terug als lid: die moet opnieuw toetreden.",
+      "texto": "Wat het lid schreef"
     },
     "registro": {
       "titulo": "Openbaar moderatieregister",

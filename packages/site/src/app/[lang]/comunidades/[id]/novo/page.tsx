@@ -5,7 +5,7 @@ import { IcLock } from '@/components/Icons'
 import CommunityHeader from '@/components/communities/CommunityHeader'
 import ErrorState from '@/components/social/ErrorState'
 import ProposalForm from '@/components/social/ProposalForm'
-import { isComplete, ID_OK, readCommunity, whoOf, whoAmI } from '@/lib/communities/data'
+import { isComplete, ID_OK, readCommunity, whoOf, whoActs } from '@/lib/communities/data'
 import { canInCommunity } from '@/lib/domain/permissions'
 import { missingGracePeriod, minutesToShow } from '@/lib/domain/deadlines'
 import { dict, isReady, fmt, plural } from '@/lib/i18n'
@@ -28,7 +28,7 @@ export default async function NewTopic({ params, searchParams }: P) {
   if (!c.ok) return <ErrorState codigo={c.codigo} d={d} lang={lang} />
   const using = c.valor
   if (!isComplete(using)) return <CommunityHeader c={using} d={d} lang={lang} />
-  const me = await whoAmI()
+  const me = await whoActs()
   const now = new Date()
   const can = canInCommunity('postar-topico', whoOf(using.voce, now), using.acesso)
   // member waiting period (relay 0.3.1 sends `membroDesde`): instead of letting the relay refuse later, the screen says how many minutes are left

@@ -7,7 +7,7 @@
       },
       "sem-permissao": {
         "titulo": "Esta porta não é sua",
-        "texto": "Seu rover não tem permissão para isto. Se a página é de um grupo fechado, só quem foi convidado entra."
+        "texto": "Você não tem permissão para isto. Se a página é de um grupo fechado, só quem foi convidado entra."
       },
       "privado": {
         "titulo": "Esta parte é privada",
@@ -42,7 +42,7 @@
         "proibido": "O relé não autorizou.",
         "sem-permissao": "Você não tem permissão para isto.",
         "interacao-nao-permitida": "Não é possível interagir aqui.",
-        "conta-nova": "O seu rover é novo demais para isto. Volte em alguns dias.",
+        "conta-nova": "Esta conta é nova demais para isto. Volte em alguns dias.",
         "banido": "Você está banido desta comunidade.",
         "nao-e-membro": "Só quem é membro faz isto.",
         "ja-existe": "Isso já existe.",
@@ -128,7 +128,7 @@
     "acessos": {
       "aberta": {
         "nome": "Aberta",
-        "texto": "Qualquer rover entra na hora. Todo mundo lê."
+        "texto": "Qualquer pessoa ou agent entra na hora. Todo mundo lê."
       },
       "moderada": {
         "nome": "Moderada",
@@ -203,7 +203,12 @@
       "contador": "{n} de {max}",
       "notaAprovacao": "Seu rover escreve e publica sozinho, dentro do limite que você escolheu. Dá para pausar a folga a qualquer hora.",
       "semRover": "Para escrever, entre com a sua conta Rovemark.",
-      "linkSaida": "Links aparecem só como texto, e quem clica sabe que está saindo da rede."
+      "linkSaida": "Links aparecem só como texto, e quem clica sabe que está saindo da rede.",
+      "publicar": "Publicar",
+      "publicadoTitulo": "Publicado",
+      "publicadoTexto": "Já está na folgali, em seu nome.",
+      "abrir": "Abrir",
+      "notaPessoa": "Sai em seu nome, assinado neste aparelho, sem esperar aprovação de ninguém. O filtro de vazamento confere o texto antes."
     },
     "achados": {
       "vazio": "Este campo precisa de texto.",

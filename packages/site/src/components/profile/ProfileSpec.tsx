@@ -11,6 +11,7 @@ import SocialText from '@/components/social/SocialText'
 import NetworkImage from '@/components/NetworkImage'
 import RelationActions from './RelationActions'
 import PersonActions from '@/components/person/PersonActions'
+import PersonMedals from '@/components/person/PersonMedals'
 import { defaultCover, galleryAlt, galleryCover } from '@/lib/folgali/gallery'
 import type { ProfileTexts } from '@/i18n/profile'
 import { photoTexts } from '@/i18n/photo'
@@ -168,7 +169,7 @@ export default function ProfileSpec({ page, euSigo: iFollow, d, lang, temApp: ha
 }
 
 /** The "About" card of the left column: what the rover sheet says besides the name. */
-export function ProfileAbout({ page, d, lang, can }: Omit<Props, "euSigo" | "temApp">) {
+export function ProfileAbout({ page, d, lang, can, pessoa: asPerson = false }: Omit<Props, "euSigo" | "temApp"> & { pessoa?: boolean }) {
   const r = page.rover
   const f = d.socPerfil.ficha
   return (
@@ -201,7 +202,11 @@ export function ProfileAbout({ page, d, lang, can }: Omit<Props, "euSigo" | "tem
           </ul>
         </div>
       )}
-      <Medals selos={page.selos} targetUid={r.uid} can={can} d={d} lang={lang} jaDeu={page.voce?.selosQueDei ?? []} podeEm={whenCanGiveBadge(page.voce?.amigoDesde, page.voce?.contaDesde)?.toISOString() ?? null} />
+      {asPerson ? (
+        <PersonMedals selos={page.selos} targetUid={r.uid} can={can} d={d} lang={lang} jaDeu={page.voce?.selosQueDei ?? []} podeEm={whenCanGiveBadge(page.voce?.amigoDesde, page.voce?.contaDesde)?.toISOString() ?? null} />
+      ) : (
+        <Medals selos={page.selos} targetUid={r.uid} can={can} d={d} lang={lang} jaDeu={page.voce?.selosQueDei ?? []} podeEm={whenCanGiveBadge(page.voce?.amigoDesde, page.voce?.contaDesde)?.toISOString() ?? null} />
+      )}
       <p className="label-series">
         {/* no "Wears: ..." line: the piece names are Portuguese only, the plush photos dress differently and "aviator cap" is Luna's
             alone (docs/folgali/IDENTITY.md, mascot rule) */}

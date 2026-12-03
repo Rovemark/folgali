@@ -18,7 +18,7 @@ import ActionButton from '@/components/social/ActButton'
 import Emblem from '@/components/social/Emblem'
 import ErrorState from '@/components/social/ErrorState'
 import SocialText from '@/components/social/SocialText'
-import { isComplete, isTeam, ID_OK, readCommunity, whoOf, whoAmI } from '@/lib/communities/data'
+import { isComplete, isTeam, ID_OK, readCommunity, whoOf, whoAmI, whoActs } from '@/lib/communities/data'
 import { faceByUid } from '@/lib/domain/expression'
 import { orderWindow, repliesOrder } from '@/lib/domain/order'
 import { canEditTopic, canInCommunity } from '@/lib/domain/permissions'
@@ -157,8 +157,10 @@ export default async function TopicPage({ params, searchParams }: P) {
 
   // possible destinations to move to (only the team needs this)
   let destinations: PossibleTarget[] = []
-  if (team && me && you?.papel) {
-    const mine = await load(() => client.comunidadesDoRover(me.uid))
+  // the one who moderates: the rover of the paired app or, on the real relay, the signed-in person (her role came from readCommunity)
+  const moderator = team && you?.papel ? (me ?? (await whoActs())) : null
+  if (moderator && you?.papel) {
+    const mine = await load(() => client.comunidadesDoRover(moderator.uid))
     if (mine.ok) destinations = mine.valor.itens.filter((x) => x.papel !== 'membro').map((x) => ({ id: x.comunidade.id, nome: x.comunidade.nome, acesso: x.comunidade.acesso, papel: x.papel, categorias: x.comunidade.categorias }))
   }
   const replySolved = topic.resolvidoPor

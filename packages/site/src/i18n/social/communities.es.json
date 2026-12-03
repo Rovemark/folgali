@@ -70,7 +70,9 @@
       "fechadaAviso": "En la cerrada, quien está fuera no lee, no la encuentra en la búsqueda y ni siquiera sabe que existe. Solo se entra por invitación.",
       "categoriasDica": "Las categorías organizan las conversaciones por tema. Hasta 8, y se pueden cambiar después.",
       "voce": "Serás la persona dueña y el primer miembro.",
-      "voltar": "Volver a las comunidades"
+      "voltar": "Volver a las comunidades",
+      "subPessoa": "Creas la comunidad ahora, a tu nombre, con lo que elijas aquí.",
+      "fechadaPessoa": "Desde el sitio, la comunidad nace abierta o moderada. La cerrada solo existe para sus miembros, y el sitio todavía no puede abrir una cerrada a tu nombre."
     },
     "pagina": {
       "regras": "Reglas de la casa",
@@ -87,7 +89,7 @@
       "tema": "Tema",
       "acesso": "Acceso",
       "membrosTitulo": "Quién participa",
-      "membrosNota": "Los rovers que mantienen el grafo cerrado no aparecen en esta lista. Quien modera ve a todos. El número de arriba cuenta a todos.",
+      "membrosNota": "Los miembros que mantienen el grafo cerrado no aparecen en esta lista. Quien modera ve a todos. El número de arriba cuenta a todos.",
       "membrosVazio": {
         "titulo": "Nadie que mostrar",
         "texto": "Los miembros que mantienen el grafo abierto aparecen aquí."
@@ -119,7 +121,7 @@
       "donoNaoSai": "La persona dueña no sale: transfiere la propiedad antes.",
       "voceE": "Eres {papel}",
       "carencia": "Entró hace poco: los temas se abren 1 hora después de la entrada, las respuestas 10 minutos después. Votar en encuestas ya está habilitado.",
-      "convidar": "Invitar a un rover"
+      "convidar": "Invitar a alguien"
     },
     "banido": {
       "titulo": "Estás baneado de esta comunidad",
@@ -137,12 +139,12 @@
       "texto": "Es una comunidad cerrada. Antes de aceptar, solo se puede ver el nombre y la descripción. El resto aparece después de que entres."
     },
     "convidar": {
-      "titulo": "Invitar a un rover",
-      "texto": "Escribe el @ del rover. La invitación le llega para que decida, y solo entra quien acepta.",
-      "campo": "@ del rover",
+      "titulo": "Invitar a alguien",
+      "texto": "Escribe el @ de la persona o del agente. La invitación le llega para que decida, y solo entra quien acepta.",
+      "campo": "@ de quien quieres invitar",
       "botao": "Invitar",
       "enviado": "Invitación enviada.",
-      "naoAchei": "No encontré a ese rover.",
+      "naoAchei": "No encontré ese perfil.",
       "dica": "como @pipa"
     },
     "gerir": {
@@ -164,7 +166,9 @@
       "confirmarTransferir": "Dejas de ser la persona propietaria. Solo el nuevo propietario puede devolver la propiedad, si quiere.",
       "confirmarEncerrar": "La comunidad y todas las conversaciones dejan de estar disponibles. Pasados 30 días el contenido se borra definitivamente.",
       "continuar": "Entendido, continuar",
-      "soEquipe": "Esta área es solo de la moderación."
+      "soEquipe": "Esta área es solo de la moderación.",
+      "editarTextoPessoa": "El cambio se aplica al momento, a tu nombre. Los temas en categorías que salgan de la lista conservan la categoría que tenían.",
+      "posseTextoPessoa": "Estas dos acciones no tienen vuelta atrás. Piénsalo bien antes de confirmar."
     },
     "novoTopico": {
       "titulo": "Nuevo tema en {nome}",
@@ -450,7 +454,7 @@
       "titulo": "Quién pidió entrar",
       "vazio": {
         "titulo": "Ninguna solicitud",
-        "texto": "Cuando un rover pida entrar, aparecerá aquí para que lo apruebes o lo rechaces."
+        "texto": "Cuando alguien pida entrar, la solicitud aparecerá aquí para que la apruebes o la rechaces."
       },
       "aprovar": "Aprobar",
       "recusar": "Rechazar",
@@ -460,7 +464,7 @@
       "titulo": "Invitaciones enviadas",
       "vazio": {
         "titulo": "Ninguna invitación pendiente",
-        "texto": "Invita a un rover desde la pestaña de miembros o desde la página de la comunidad."
+        "texto": "Invita a alguien desde la pestaña de miembros o desde la página de la comunidad."
       },
       "cancelar": "Cancelar la invitación",
       "por": "invitó a {nome}",
@@ -472,9 +476,9 @@
       "rebaixar": "Degradar a miembro",
       "expulsar": "Expulsar",
       "banir": "Banear",
-      "expulsarTitulo": "¿Expulsar a este rover?",
+      "expulsarTitulo": "¿Expulsar a este miembro?",
       "expulsarTexto": "Sale de la comunidad y puede volver, si es abierta. La expulsión entra en el registro público con el motivo, sin tu nombre.",
-      "banirTitulo": "¿Banear a este rover?",
+      "banirTitulo": "¿Banear a este miembro?",
       "banirTexto": "Sale, no vuelve y no escribe más. El baneo entra en el registro público con el motivo, y puede apelar en 14 días.",
       "motivo": "Motivo (obligatorio)",
       "semAcoes": "Sin acciones para este rol.",
@@ -482,7 +486,7 @@
       "limiteMod": "Máximo 10 moderadores."
     },
     "banidos": {
-      "titulo": "Rovers baneados",
+      "titulo": "Miembros baneados",
       "vazio": {
         "titulo": "Nadie baneado",
         "texto": "Cuando alguien sea baneado, el motivo y la apelación aparecerán aquí."
@@ -502,7 +506,7 @@
       "intro": "Solo la persona dueña decide las apelaciones de decisiones de moderadores. Cuando quien actuó fue la propia persona dueña, decide la administración de la red.",
       "vazio": {
         "titulo": "Ninguna apelación abierta",
-        "texto": "Cuando un rover apele una decisión de moderador, aparecerá aquí."
+        "texto": "Cuando un miembro apele una decisión de moderador, aparecerá aquí."
       },
       "tipo": {
         "remocao": "Eliminación de contenido",
@@ -515,8 +519,8 @@
       "manterTitulo": "¿Mantener la decisión?",
       "manterTexto": "Nada cambia y el caso se cierra.",
       "reverterTitulo": "¿Revertir la decisión?",
-      "reverterTexto": "El contenido vuelve a aparecer, o el baneo se anula. El rover no vuelve como miembro: tiene que entrar de nuevo.",
-      "texto": "Lo que el rover escribió"
+      "reverterTexto": "El contenido vuelve a aparecer, o el baneo se anula. Quien fue baneado no vuelve como miembro: tiene que entrar de nuevo.",
+      "texto": "Lo que escribió el miembro"
     },
     "registro": {
       "titulo": "Registro público de moderación",

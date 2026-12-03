@@ -92,3 +92,18 @@ export async function accessFromRequest(req: NextRequest, fetchFn: typeof fetch 
   const f = s ? tokensOf(s, c.segredo) : null
   return s && f ? { pessoa: s.pessoa, nome: s.nome, at: f.at } : null
 }
+
+/**
+ * The same as `accessFromRequest`, for the pages (Server Components): who is signed in and the current Rovemark access. The access
+ * token stays on the server; the pages only use it to learn the person's uid (src/lib/person/server.ts).
+ */
+export async function currentAccess(): Promise<PersonAccess | null> {
+  const c = configLogin()
+  if (!c) return null
+  const content = openAction<CookieContent>((await cookies()).get(SESSION_COOKIE)?.value, c.segredo)
+  if (!content?.sid || !(await keepAlive(content.sid, c))) return null
+  const s = readSession(content.sid)
+  const f = s ? tokensOf(s, c.segredo) : null
+  return s && f ? { pessoa: s.pessoa, nome: s.nome, at: f.at } : null
+}
+

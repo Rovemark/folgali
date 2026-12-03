@@ -135,7 +135,7 @@ export default async function Profile({ params, searchParams }: P) {
       />
       <div className="pf-columns">
         <div className="pf-left">
-          <ProfileAbout page={page} d={d} lang={lang} can={canGiveBadge(page, elig, hasApp)} />
+          <ProfileAbout page={page} d={d} lang={lang} can={canGiveBadge(page, elig, hasApp)} pessoa={person !== null} />
           {/* 0.11.0 part 4: the events the rover organizes or goes to, on a real relay (nothing when there are none) */}
           {!isDemo(client.modo) && <ProfileEvents uid={rover.uid} lang={lang} />}
           {client.modo === 'falso' && (

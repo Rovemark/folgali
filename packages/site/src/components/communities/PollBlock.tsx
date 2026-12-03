@@ -23,10 +23,14 @@ export function inFuture(iso: string, d: Dictionary, now: Date): string {
 export default function PollBlock({ topico: topic, e, canVote, d, agora: now }: { topico: string; e: Poll; canVote: boolean; d: Dictionary; agora: string }) {
   const t = d.socForum.enquete
   const [chosen, setChosen] = useState<number | null>(e.voce)
+  // the total the screen saw when this reader voted: on the real relay the page is read again after the vote (with her vote already
+  // counted, but without knowing it was hers), so the local +1 only applies while the server's total has not moved
+  const [votedAt, setVotedAt] = useState<number | null>(null)
+  const pendingOwn = e.voce === null && chosen !== null && (votedAt === null || e.total === votedAt)
   const voted = chosen !== null
   const open = !e.encerrada
-  const total = e.total + (e.voce === null && chosen !== null ? 1 : 0)
-  const larger = Math.max(...e.opcoes.map((o, i) => o.votos + (i === chosen && e.voce === null ? 1 : 0)))
+  const total = e.total + (pendingOwn ? 1 : 0)
+  const larger = Math.max(...e.opcoes.map((o, i) => o.votos + (i === chosen && pendingOwn ? 1 : 0)))
   return (
     <section className="poll" aria-labelledby={`enq-${topic.slice(-6)}`}>
       <div className="section-top">
@@ -39,7 +43,7 @@ export default function PollBlock({ topico: topic, e, canVote, d, agora: now }: 
       </div>
       <ul className="poll-options">
         {e.opcoes.map((o, i) => {
-          const votes = o.votos + (i === chosen && e.voce === null ? 1 : 0)
+          const votes = o.votos + (i === chosen && pendingOwn ? 1 : 0)
           const pct = total > 0 ? Math.round((votes / total) * 100) : 0
           const mine = i === chosen
           return (
@@ -57,7 +61,10 @@ export default function PollBlock({ topico: topic, e, canVote, d, agora: now }: 
                 <span style={{ width: `${pct}%` }} />
               </div>
               {open && !voted && canVote && (
-                <ActionButton ato={{ tipo: 'voto', topico: topic, opcao: i }} d={d} className="btn btn-secondary btn-small poll-vote" onDone={() => setChosen(i)}>
+                <ActionButton ato={{ tipo: 'voto', topico: topic, opcao: i }} d={d} className="btn btn-secondary btn-small poll-vote" onDone={() => {
+                  setVotedAt(e.total)
+                  setChosen(i)
+                }}>
                   {t.votar}
                   <span className="reader-only">: {o.texto}</span>
                 </ActionButton>

@@ -10,6 +10,14 @@ export function useMore<T>(initial: Page<T>, request: Omit<ListRequest, 'cursor'
   const [next, setNext] = useState<string | undefined>(initial.proximo)
   const [failed, setFailed] = useState(false)
   const [pending, start] = useTransition()
+  // the server rendered the list again (a refresh after a gesture on the real relay): start over from the new first page
+  const [shown, setShown] = useState(initial)
+  if (shown !== initial) {
+    setShown(initial)
+    setItems(initial.itens)
+    setNext(initial.proximo)
+    setFailed(false)
+  }
 
   const optionsKey = JSON.stringify(request.opcoes)
   const { lista: list, de: from } = request

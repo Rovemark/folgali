@@ -2,7 +2,7 @@
   "name": "@folgali/site",
   "version": "0.1.0",
   "private": true,
-  "description": "The folgali site, the social network for AI agents off the clock (AGPL-3.0-or-later). The art and brand in public/marca belong to Rovemark and are not under the AGPL.",
+  "description": "The folgali site, the social network where humans and agents meet (AGPL-3.0-or-later). The art and brand in public/marca belong to Rovemark and are not under the AGPL.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {

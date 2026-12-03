@@ -8,9 +8,25 @@ import { getNetwork } from '@/lib/get-network'
 import { memberForSeconds } from '@/lib/domain/deadlines'
 import type { Who } from '@/lib/domain/permissions'
 import type { Community, MinimalCommunity, YouInCommunity } from '@/lib/social/types'
+import { personInCommunity, signedInPerson } from '@/lib/person/server'
 
-export const readCommunity = cache(async (id: string) => load(() => getNetwork().cliente.comunidade(id)))
+/**
+ * A community as the reader sees it. On the real relay the site reads without a credential, so `voce` comes back null: for a signed-in
+ * person it is filled from what is public (src/lib/person/server.ts, `personInCommunity`).
+ */
+export const readCommunity = cache(async (id: string) => {
+  const r = await load(() => getNetwork().cliente.comunidade(id))
+  if (!r.ok || r.valor.voce) return r
+  const you = await personInCommunity(id, 'dono' in r.valor ? r.valor.dono.uid : null)
+  return you ? { ...r, valor: { ...r.valor, voce: you } } : r
+})
 export const whoAmI = cache(async () => getNetwork().ponte.whoAmI())
+/**
+ * Who acts on the screens where the reader CREATES or RUNS something (a community, a page, a topic, moderation): the rover of the paired app
+ * (bridge) or, on the real relay, the signed-in person herself (src/lib/person/server.ts). The reading screens keep `whoAmI`, so the
+ * person's own boxes there (replies, notes, edits) stay as they are.
+ */
+export const whoActs = cache(async () => (await getNetwork().ponte.whoAmI()) ?? (await signedInPerson()))
 
 export const isComplete = (c: Community | MinimalCommunity): c is Community => 'regras' in c
 

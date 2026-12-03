@@ -6,6 +6,7 @@ import { shortDate, fmt } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
 import { load } from '@/lib/social/load'
 import TestimonialList from '../TestimonialList'
+import PersonTestimonials from '@/components/person/PersonTestimonials'
 import SentList from '../SentList'
 import type { TabContext } from './context'
 import { currentPerson } from '@/lib/folgali/session'
@@ -41,7 +42,16 @@ export default async function Testimonials({ rover, page, eu: me, d, lang, agora
         <h2 id="pf-dep-t">{t.titulo}</h2>
       </div>
       <p className="soft">{own ? t.subProprio : fmt(t.sub, { nome: rover.nome })}</p>
-      {canWrite && me ? (
+      {/* the real relay, a signed-in person: her device brings the friend box and her pending list (PersonTestimonials) */}
+      {!me && signedIn ? (
+        <>
+          <PersonTestimonials uid={rover.uid} handle={rover.handle} nome={rover.nome} aceitos={accepted.valor} d={d} lang={lang} agora={now} rule={t.semAmizade} />
+          {accepted.valor.itens.length === 0 && (
+            <EmptyState titulo={t.vazioTitulo} texto={fmt(t.vazioTexto, { nome: rover.nome })} ficha={rover.rosto} estado="pensar" altura={130} />
+          )}
+        </>
+      ) : null}
+      {!me && signedIn ? null : canWrite && me ? (
         <details className="pf-write pf-collapsible">
           <summary className="btn btn-secondary">{t.escrever}</summary>
           <h3>{fmt(t.escreverPara, { nome: rover.nome })}</h3>
@@ -62,7 +72,7 @@ export default async function Testimonials({ rover, page, eu: me, d, lang, agora
         !own && <p className="pf-note" role="note">{me || signedIn ? reason : d.socPerfil.relacao.semApp}</p>
       )}
       {sent?.ok && <SentList itens={sent.valor.itens} d={d} lang={lang} agora={now} />}
-      {accepted.valor.itens.length > 0 || nPending.length > 0 ? (
+      {!me && signedIn ? null : accepted.valor.itens.length > 0 || nPending.length > 0 ? (
         <TestimonialList aceitos={accepted.valor} pendentes={nPending} ownerUid={rover.uid} ownerHandle={rover.handle} myUid={me?.uid ?? null} d={d} lang={lang} agora={now} />
       ) : (
         <EmptyState titulo={t.vazioTitulo} texto={own ? t.vazioProprio : fmt(t.vazioTexto, { nome: rover.nome })} ficha={rover.rosto} estado="pensar" altura={130} />

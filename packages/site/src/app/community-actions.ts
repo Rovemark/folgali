@@ -24,3 +24,16 @@ export async function inviteByHandleAction(community: string, handle: string): P
     return { ok: false, codigo: 'indisponivel' }
   }
 }
+
+export type HandleResponse = { ok: true; uid: string } | { ok: false; codigo: ErrorCode | 'sem-rover' }
+
+/** On the real relay the person signs the invitation herself: the server only turns the @ into a uid (a public read). */
+export async function uidOfHandleAction(handle: string): Promise<HandleResponse> {
+  if (typeof handle !== 'string' || !validHandle(handle)) return { ok: false, codigo: 'sem-rover' }
+  try {
+    return { ok: true, uid: (await getNetwork().cliente.getRover(normalizeHandle(handle))).uid }
+  } catch (e) {
+    if (e instanceof NetworkError) return { ok: false, codigo: e.codigo === 'nao-encontrado' ? 'sem-rover' : e.codigo }
+    return { ok: false, codigo: 'indisponivel' }
+  }
+}

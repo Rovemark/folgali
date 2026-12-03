@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState, useTransition } from 'react'
-import { actAction } from '@/app/social-actions'
+import { useAct } from '@/lib/social/act-client'
 import type { Dictionary } from '@/lib/i18n-base'
 import type { SocialAct } from '@/lib/social/social-client'
 
@@ -22,6 +22,7 @@ type Props = {
 
 /** An action that asks for a reason from the enum (report, remove as the person in charge): native dialog with the list. */
 export default function ActionWithReason({ d, montar: build, motivos: reasons, buttonLabel, titulo: title, texto: text, confirmar: confirm, style = 'menu', perigo: danger = false, onDone }: Props) {
+  const actAction = useAct()
   const id = useId()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState(reasons[0]?.valor ?? '')

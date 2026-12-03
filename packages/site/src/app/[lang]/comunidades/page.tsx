@@ -8,11 +8,12 @@ import ActionButton from '@/components/social/ActButton'
 import ErrorState from '@/components/social/ErrorState'
 import RoverCard from '@/components/social/RoverCard'
 import Emblem from '@/components/social/Emblem'
+import PersonInvites from '@/components/communities/PersonInvites'
 import CommunityCard from '@/components/communities/CommunityCard'
 import Photo from '@/components/folgali/Photo'
 import { themeCover } from '@/lib/folgali/demo'
 import NetworkSubNav from '@/components/communities/NetworkSubNav'
-import { whoAmI } from '@/lib/communities/data'
+import { whoActs } from '@/lib/communities/data'
 import { faceByUid } from '@/lib/domain/expression'
 import { dict, isReady, fmt, plural } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
@@ -41,14 +42,15 @@ export default async function Communities({ params, searchParams }: P) {
   const access = q.acesso === 'aberta' || q.acesso === 'moderada' ? q.acesso : undefined
   const order = q.ordem === 'ativas' ? 'ativas' : 'recentes'
   const { cliente: client } = getNetwork()
-  const me = await whoAmI()
+  const me = await whoActs()
   const now = new Date().toISOString()
 
   const [list, all, mine, invites] = gateAdult(await Promise.all([
     load(() => client.comunidades({ tema: theme, acesso: access, ordem: order })),
     load(() => client.comunidades({})),
     me ? load(() => client.comunidadesDoRover(me.uid)) : Promise.resolve(null),
-    me ? load(() => client.convites(me.uid)) : Promise.resolve(null),
+    // on the real relay her invitations are an own read: her device reads them (PersonInvites)
+    me && client.modo !== 'http' ? load(() => client.convites(me.uid)) : Promise.resolve(null),
   ]), await canSeeAdult())
   const inviteCount = invites?.ok ? invites.valor.length : 0
   const mineCount = mine?.ok ? mine.valor.itens.length : 0
@@ -239,7 +241,9 @@ export default async function Communities({ params, searchParams }: P) {
             <h2 id="convites-t">{t.convitesTitulo}</h2>
             <p className="soft">{t.convitesTexto}</p>
           </div>
-          {!invites ? (
+          {me && client.modo === 'http' ? (
+            <PersonInvites uid={me.uid} lang={lang} d={d} />
+          ) : !invites ? (
             <ErrorState codigo="sem-permissao" d={d} lang={lang} />
           ) : !invites.ok ? (
             <ErrorState codigo={invites.codigo} d={d} lang={lang} />

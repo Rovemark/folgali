@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useRef, useState, useTransition } from 'react'
-import { actAction } from '@/app/social-actions'
+import { useAct } from '@/lib/social/act-client'
 import ActionButton from '@/components/social/ActButton'
 import { IcPin, IcMod, IcMove, IcPadlock } from '@/components/social/SocialIcons'
 import { canMoveTopic } from '@/lib/domain/permissions'
@@ -30,6 +30,7 @@ type Props = {
 
 /** The moderation bar of a topic: pin, lock, move and remove. Only staff see it. */
 export default function TopicManagement({ topico: topic, fixado: pinned, trancado: locked, origem: origin, destinations, canRemove, d }: Props) {
+  const actAction = useAct()
   const t = d.socForum.gestao
   const id = useId()
   const ref = useRef<HTMLDialogElement>(null)

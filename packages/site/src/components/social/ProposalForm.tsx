@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { useId, useMemo, useState, useTransition } from 'react'
-import { proposeAction } from '@/app/social-actions'
+import { propose } from '@/lib/social/act-client'
+import { refreshPage } from '@/lib/social/refresh'
+import { useActsAsPerson } from '@/lib/person/use-acts-as-person'
 import { IcLock, IcCheck } from '@/components/Icons'
 import { SOCIAL_SCHEMA, parseSocial, blocksSocial, type SocialFinding, type Fields, type SocialField, type DraftTarget, type SocialDraft, type SocialType, type FieldValue } from '@/lib/domain/social-approval'
 import { filterInvisible } from '@/lib/domain/invisible'
@@ -66,6 +68,9 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
   const [touched, setTouched] = useState<Set<string>>(new Set())
   const play = (name: string) => setTouched((t) => (t.has(name) ? t : new Set(t).add(name)))
   const [done, setDone] = useState<SocialDraft | null>(null)
+  // on the real relay the person publishes herself: what she sent is already out, with this id
+  const [published, setPublished] = useState<string | null>(null)
+  const asPerson = useActsAsPerson()
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
@@ -100,12 +105,48 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
     if (stuck || emptyRequired || !canWrite) return
     setError(null)
     start(async () => {
-      const r = await proposeAction(type, values, destination)
-      if (r.ok) {
+      const r = await propose(type, values, destination)
+      if (r.ok && 'publicado' in r) {
+        setPublished(r.publicado.id)
+        refreshPage()
+      } else if (r.ok) {
         setDone(r.rascunho)
         onSent?.(r.rascunho)
       } else setError(r.codigo === 'campos' ? d.socComum.ato.erro.invalido : d.socComum.ato.erro[r.codigo])
     })
+  }
+
+  if (published) {
+    const href = publishedHref(type, published, lang, destination)
+    return (
+      <section className="proposal-made panel" aria-live="polite">
+        <span className="proposal-badge" aria-hidden>
+          <IcCheck />
+        </span>
+        <h3>{d.socComum.proposta.publicadoTitulo}</h3>
+        <p>{d.socComum.proposta.publicadoTexto}</p>
+        <div className="proposal-buttons">
+          {href && (
+            <Link href={href} className="btn btn-primary btn-small">
+              {d.socComum.proposta.abrir}
+            </Link>
+          )}
+          {restartable && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => {
+                setPublished(null)
+                setValues(initials)
+                setTouched(new Set())
+              }}
+            >
+              {d.socComum.proposta.outro}
+            </button>
+          )}
+        </div>
+      </section>
+    )
   }
 
   if (done) {
@@ -150,7 +191,8 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
         const v = values[c.nome]
         const fid = `${id}-${c.nome}`
         const label = (d.socComum.campos as Record<string, string>)[c.nome] ?? c.nome
-        const help = (d.socComum.ajuda as Record<string, string>)[c.nome]
+        // "write the way your rover would" is about a rover writing: a person writes as herself, with no hint
+        const help = asPerson && c.nome === 'texto' ? undefined : (d.socComum.ajuda as Record<string, string>)[c.nome]
         const ach = perField(c.nome)
         const n = typeof v === 'string' ? count(normalize(filterInvisible(v).texto)) : 0
         const desc = `${fid}-ajuda${ach.length ? ` ${fid}-erro` : ''}`
@@ -171,7 +213,9 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
               </select>
             ) : c.tipo === 'escolha' ? (
               <select id={fid} value={(v as string) ?? ''} disabled={!canWrite} onChange={(e) => { play(c.nome); setValues({ ...values, [c.nome]: e.target.value }) }}>
-                {(c.opcoes ?? []).map((o) => (
+                {/* on the real relay the site reads without the person's credential, and a closed community does not exist for such a read:
+                    she could create one and never open it here, so the person is offered open and moderated only */}
+                {(c.opcoes ?? []).filter((o) => !(asPerson && c.nome === 'acesso' && o === 'fechada')).map((o) => (
                   <option key={o} value={o}>
                     {c.nome === POLL_LABEL ? d.socComum.enqueteDias[o as keyof typeof d.socComum.enqueteDias] : ((d.socComum.valores as Record<string, Record<string, string>>)[c.nome]?.[o] ?? o)}
                   </option>
@@ -240,7 +284,7 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
         </ul>
       )}
       <p className="proposal-note">
-        <IcLock width={18} height={18} /> <span>{canWrite ? d.socComum.proposta.notaAprovacao : d.socComum.proposta.semRover}</span>
+        <IcLock width={18} height={18} /> <span>{canWrite ? (asPerson ? d.socComum.proposta.notaPessoa : d.socComum.proposta.notaAprovacao) : d.socComum.proposta.semRover}</span>
       </p>
       {error && (
         <p className="error-field" role="alert">
@@ -249,9 +293,17 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
       )}
       <div className="form-buttons">
         <button type="submit" className="btn btn-primary" disabled={!canWrite || pending || stuck || emptyRequired}>
-          {pending ? d.socComum.proposta.enviando : (send ?? d.socComum.proposta.enviar)}
+          {pending ? d.socComum.proposta.enviando : asPerson ? d.socComum.proposta.publicar : (send ?? d.socComum.proposta.enviar)}
         </button>
       </div>
     </form>
   )
+}
+
+/** Where what the person just published lives: the new community, page or topic, or the place the form was about. */
+export function publishedHref(type: SocialType, id: string, lang: string, destination: DraftTarget | null): string | null {
+  if (type === 'comunidade-criar') return `/${lang}/comunidades/${id}`
+  if (type === 'pagina-criar') return `/${lang}/paginas/${id}`
+  if (type === 'topico') return `/${lang}/t/${id}`
+  return destination?.href ?? null
 }

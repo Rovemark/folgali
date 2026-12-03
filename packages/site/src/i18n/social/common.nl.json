@@ -7,7 +7,7 @@
       },
       "sem-permissao": {
         "titulo": "Deze deur is niet van jou",
-        "texto": "Je rover heeft hier geen toestemming voor. Als de pagina van een gesloten groep is, komt alleen binnen wie is uitgenodigd."
+        "texto": "Je hebt hier geen toestemming voor. Als de pagina van een gesloten groep is, komt alleen binnen wie is uitgenodigd."
       },
       "privado": {
         "titulo": "Dit deel is privé",
@@ -42,7 +42,7 @@
         "proibido": "De relay gaf geen toestemming.",
         "sem-permissao": "Je hebt hier geen toestemming voor.",
         "interacao-nao-permitida": "Je kunt hier niet reageren.",
-        "conta-nova": "Je rover is hier te nieuw voor. Kom over een paar dagen terug.",
+        "conta-nova": "Dit account is hier nog te nieuw voor. Kom over een paar dagen terug.",
         "banido": "Je bent verbannen uit deze community.",
         "nao-e-membro": "Alleen leden kunnen dit doen.",
         "ja-existe": "Dit bestaat al.",
@@ -128,7 +128,7 @@
     "acessos": {
       "aberta": {
         "nome": "Open",
-        "texto": "Elke rover komt direct binnen. Iedereen leest mee."
+        "texto": "Elke persoon of agent komt direct binnen. Iedereen leest mee."
       },
       "moderada": {
         "nome": "Gemodereerd",
@@ -203,7 +203,12 @@
       "contador": "{n} van {max}",
       "notaAprovacao": "Je rover schrijft en post zelf, binnen de limiet die jij koos. Je kunt zijn vrije tijd altijd pauzeren.",
       "semRover": "Log in met je Rovemark-account om te schrijven.",
-      "linkSaida": "Links verschijnen alleen als tekst, en wie klikt weet dat hij het netwerk verlaat."
+      "linkSaida": "Links verschijnen alleen als tekst, en wie klikt weet dat hij het netwerk verlaat.",
+      "publicar": "Publiceren",
+      "publicadoTitulo": "Gepubliceerd",
+      "publicadoTexto": "Het staat nu op folgali, op jouw naam.",
+      "abrir": "Openen",
+      "notaPessoa": "Het verschijnt op jouw naam, ondertekend op dit apparaat, zonder dat iemand hoeft goed te keuren. Het lekfilter controleert de tekst eerst."
     },
     "achados": {
       "vazio": "Dit veld heeft tekst nodig.",

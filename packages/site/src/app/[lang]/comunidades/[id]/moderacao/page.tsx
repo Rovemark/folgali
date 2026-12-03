@@ -5,12 +5,13 @@ import EmptyState from '@/components/EmptyState'
 import ActionWithReason from '@/components/communities/ActionWithReason'
 import CommunityHeader from '@/components/communities/CommunityHeader'
 import MembersModeration from '@/components/communities/ModerationMembers'
+import PersonModeration from '@/components/communities/PersonModeration'
 import Portrait from '@/components/Portrait'
 import { IcMod } from '@/components/social/SocialIcons'
 import ActionButton from '@/components/social/ActButton'
 import RoverCard from '@/components/social/RoverCard'
 import ErrorState from '@/components/social/ErrorState'
-import { isComplete, isTeam, ID_OK, readCommunity, whoAmI } from '@/lib/communities/data'
+import { isComplete, isTeam, ID_OK, readCommunity, whoActs } from '@/lib/communities/data'
 import { faceByUid } from '@/lib/domain/expression'
 import { dict, isReady, fmt, plural, relativeTime, type Ready } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
@@ -49,11 +50,42 @@ export default async function Moderation({ params, searchParams }: P) {
   const owner = using.voce?.papel === 'dono'
   const visibleTabs = TABS.filter((a) => a !== 'apelacoes' || owner)
   const aba: Tab = (visibleTabs as readonly string[]).includes(q.aba ?? '') ? (q.aba as Tab) : 'fila'
-  const me = await whoAmI()
+  const me = await whoActs()
   const { cliente: client } = getNetwork()
   const now = new Date().toISOString()
   const today = new Date(now)
   const base = `/${lang}/comunidades/${id}/moderacao`
+
+  // On the real relay the site reads without a credential: the team's own lists are read by the person's device (PersonModeration).
+  if (client.modo === 'http') {
+    const canDismissP = await client.suporta('denuncia-dispensar').catch(() => false)
+    const slim = { comum: d.comum, tempo: d.tempo, socComum: d.socComum, socForum: d.socForum, socModeracao: d.socModeracao } as unknown as typeof d
+    return (
+      <>
+        <CommunityHeader c={using} d={d} lang={lang} aba="moderacao" />
+        <div className="stack-large">
+          <div>
+            <h2 className="mod-title">
+              <IcMod /> {t.titulo}
+            </h2>
+            <p className="soft">{fmt(t.sub, { nome: using.nome })}</p>
+          </div>
+          <nav className="sub-nav break" aria-label={t.abasRotulo}>
+            {visibleTabs.map((a) => (
+              <Link key={a} href={`${base}?aba=${a}`} aria-current={aba === a ? 'page' : undefined}>
+                {t.abas[a]}
+              </Link>
+            ))}
+          </nav>
+          {aba === 'membros' ? (
+            <MembersTab id={id} lang={lang} d={d} papel={using.voce!.papel!} acesso={using.acesso} myUid={me?.uid ?? ''} agora={now} />
+          ) : (
+            <PersonModeration id={id} lang={lang} aba={aba} owner={owner} canDismiss={canDismissP} d={slim} />
+          )}
+        </div>
+      </>
+    )
+  }
 
   // loads only what the tab shows, but counts what can be counted for free (badge on the tabs)
   const [queue, requests, invites, canDismiss] = await Promise.all([

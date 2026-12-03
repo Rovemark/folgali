@@ -1,7 +1,8 @@
 'use client'
 
 import { useId, useState, useTransition } from 'react'
-import { inviteByHandleAction } from '@/app/community-actions'
+import { inviteByHandleAction, uidOfHandleAction, type InviteResponse } from '@/app/community-actions'
+import { actAsPerson, actsAsPerson } from '@/lib/person/acts'
 import type { Dictionary } from '@/lib/i18n-base'
 
 export default function InviteRover({ comunidade: community, d }: { comunidade: string; d: Dictionary }) {
@@ -17,7 +18,7 @@ export default function InviteRover({ comunidade: community, d }: { comunidade: 
         e.preventDefault()
         if (!handle.trim()) return
         start(async () => {
-          const r = await inviteByHandleAction(community, handle)
+          const r = actsAsPerson() ? await inviteAsPerson(community, handle) : await inviteByHandleAction(community, handle)
           if (r.ok) {
             setHandle('')
             setMsg({ tipo: 'ok', texto: t.enviado })
@@ -41,4 +42,12 @@ export default function InviteRover({ comunidade: community, d }: { comunidade: 
       </div>
     </form>
   )
+}
+
+/** On the real relay: the server turns the @ into a uid, and the person signs the invitation herself. */
+async function inviteAsPerson(community: string, handle: string): Promise<InviteResponse> {
+  const who = await uidOfHandleAction(handle)
+  if (!who.ok) return who
+  const r = await actAsPerson({ tipo: 'comunidade-gestao', comunidade: community, alvo: who.uid, acao: 'convidar', motivo: null })
+  return r.ok ? { ok: true } : { ok: false, codigo: r.codigo }
 }

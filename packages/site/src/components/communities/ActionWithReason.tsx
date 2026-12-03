@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useRef, useState, useTransition } from 'react'
-import { actAction } from '@/app/social-actions'
+import { useAct } from '@/lib/social/act-client'
 import type { Dictionary } from '@/lib/i18n-base'
 import type { SocialAct } from '@/lib/social/social-client'
 import { MODERATION_REASON_LIST, type ModerationReason } from '@/lib/social/types'
@@ -26,6 +26,7 @@ type Props = {
  * removing. The choice is mandatory: without a reason the confirm button stays disabled.
  */
 export default function ActionWithReason({ ato: act, d, rotulo: label, titulo: title, texto: text, confirmar: confirm, className = 'btn btn-danger btn-small' }: Props) {
+  const actAction = useAct()
   const id = useId()
   const ref = useRef<HTMLDialogElement>(null)
   const [reason, setReason] = useState<ModerationReason | ''>('')

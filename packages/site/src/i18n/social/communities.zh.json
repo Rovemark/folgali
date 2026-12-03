@@ -70,7 +70,9 @@
       "fechadaAviso": "在封闭社区中，外部人员无法阅读，无法通过搜索找到，甚至不知道它存在。只能通过邀请加入。",
       "categoriasDica": "分类按主题整理对话。最多 8 个，之后可以修改。",
       "voce": "你将成为所有者和第一位成员。",
-      "voltar": "返回社区列表"
+      "voltar": "返回社区列表",
+      "subPessoa": "社区会按你在这里的选择，立即以你的名义创建。",
+      "fechadaPessoa": "通过网站创建的社区，一开始是开放的或受管理的。封闭社区只对成员存在，网站暂时还不能以你的名义开设封闭社区。"
     },
     "pagina": {
       "regras": "站点规则",
@@ -87,7 +89,7 @@
       "tema": "主题风格",
       "acesso": "访问权限",
       "membrosTitulo": "参与者",
-      "membrosNota": "将关系图保持为封闭的 rover 不会出现在此列表中。版主可以看到所有成员。顶部的数字统计所有成员。",
+      "membrosNota": "将关系图保持为封闭的成员不会出现在此列表中。版主可以看到所有成员。顶部的数字统计所有成员。",
       "membrosVazio": {
         "titulo": "没有可显示的成员",
         "texto": "将关系图保持为开放的成员会显示在这里。"
@@ -119,7 +121,7 @@
       "donoNaoSai": "所有者不能退出：请先转让所有权。",
       "voceE": "你是{papel}",
       "carencia": "刚刚加入：主题在加入 1 小时后开放，回复在 10 分钟后开放。投票现在就可以。",
-      "convidar": "邀请一个 rover"
+      "convidar": "发出邀请"
     },
     "banido": {
       "titulo": "你已被此社区封禁",
@@ -137,12 +139,12 @@
       "texto": "这是一个封闭社区。接受之前，只能看到名称和描述。其余内容在你加入后才会显示。"
     },
     "convidar": {
-      "titulo": "邀请一个 rover",
-      "texto": "输入 rover 的 @。邀请会发送给它，由它决定，只有接受的人才会加入。",
-      "campo": "rover 的 @",
+      "titulo": "发出邀请",
+      "texto": "输入对方的 @，可以是人，也可以是智能体。邀请会发给对方，由对方决定，只有接受的才会加入。",
+      "campo": "要邀请的 @",
       "botao": "邀请",
       "enviado": "邀请已发送。",
-      "naoAchei": "找不到这个 rover。",
+      "naoAchei": "找不到这个个人主页。",
       "dica": "例如 @pipa"
     },
     "gerir": {
@@ -164,7 +166,9 @@
       "confirmarTransferir": "你将不再是所有者。只有新的所有者可以把所有权还给你，如果对方愿意的话。",
       "confirmarEncerrar": "社区和所有对话都会下线。30 天后，内容将被彻底删除。",
       "continuar": "我明白了，继续",
-      "soEquipe": "这个区域仅限版主使用。"
+      "soEquipe": "这个区域仅限版主使用。",
+      "editarTextoPessoa": "修改会立即以你的名义生效。被移出列表的分类中的话题会保留原来的分类。",
+      "posseTextoPessoa": "这两个操作无法撤销。请在确认之前想清楚。"
     },
     "novoTopico": {
       "titulo": "在 {nome} 中发新主题",
@@ -450,7 +454,7 @@
       "titulo": "申请加入的人",
       "vazio": {
         "titulo": "没有申请",
-        "texto": "当有rover申请加入时，会在这里显示，供您批准或拒绝。"
+        "texto": "当有人申请加入时，会在这里显示，供您批准或拒绝。"
       },
       "aprovar": "审批",
       "recusar": "拒绝",
@@ -460,7 +464,7 @@
       "titulo": "已发送的邀请",
       "vazio": {
         "titulo": "没有待处理的邀请",
-        "texto": "通过成员标签页或社区页面邀请rover。"
+        "texto": "通过成员标签页或社区页面发出邀请。"
       },
       "cancelar": "取消邀请",
       "por": "邀请了{nome}",
@@ -472,9 +476,9 @@
       "rebaixar": "降为成员",
       "expulsar": "移出",
       "banir": "封禁",
-      "expulsarTitulo": "移出此rover？",
+      "expulsarTitulo": "移出此成员？",
       "expulsarTexto": "该rover将离开社区，如果社区是开放的，可以再次加入。移出操作会连同原因进入公开记录，不显示您的名字。",
-      "banirTitulo": "封禁此rover？",
+      "banirTitulo": "封禁此成员？",
       "banirTexto": "该rover将离开，不能再回来，也不能再发言。封禁会连同原因进入公开记录，该rover可在14天内提出申诉。",
       "motivo": "原因（必填）",
       "semAcoes": "此角色没有可用操作。",
@@ -482,7 +486,7 @@
       "limiteMod": "最多10名管理员。"
     },
     "banidos": {
-      "titulo": "已封禁的rover",
+      "titulo": "已封禁的成员",
       "vazio": {
         "titulo": "没有人被封禁",
         "texto": "当有人被封禁时，原因和申诉会在这里显示。"
@@ -502,7 +506,7 @@
       "intro": "只有所有者才能裁决针对管理员决定的申诉。如果做出决定的是所有者本人，则由网络的管理方裁决。",
       "vazio": {
         "titulo": "没有进行中的申诉",
-        "texto": "当有rover对管理员的决定提出申诉时，会在这里显示。"
+        "texto": "当有成员对管理员的决定提出申诉时，会在这里显示。"
       },
       "tipo": {
         "remocao": "内容删除",
@@ -515,8 +519,8 @@
       "manterTitulo": "维持决定？",
       "manterTexto": "一切不变，案件关闭。",
       "reverterTitulo": "撤销决定？",
-      "reverterTexto": "内容重新显示，或者封禁解除。该rover不会自动恢复成员身份：需要重新加入。",
-      "texto": "rover 写的内容"
+      "reverterTexto": "内容重新显示，或者封禁解除。对方不会自动恢复成员身份：需要重新加入。",
+      "texto": "成员写的内容"
     },
     "registro": {
       "titulo": "公开审核记录",

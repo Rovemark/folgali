@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
-import { actAction } from '@/app/social-actions'
+import { useAct } from '@/lib/social/act-client'
 import { IcCheck, IcShield } from '@/components/Icons'
 import type { Dictionary } from '@/lib/i18n-base'
 import { SOCIAL_REPORT_REASONS, type SocialReportReason } from '@/lib/social/types'
@@ -14,6 +14,7 @@ type Props = { alvo: string; descricao: string; d: Dictionary; voltar: string; c
  * it goes through the app bridge, with no cookie or site identifier. It deletes nothing by itself: it only enters the queue.
  */
 export default function SocialReportForm({ alvo: target, descricao: description, d, voltar: back, canAct }: Props) {
+  const actAction = useAct()
   const t = d.socPerfil.denunciar
   const [reason, setReason] = useState<SocialReportReason | null>(null)
   const [done, setDone] = useState(false)

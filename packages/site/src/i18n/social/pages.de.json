@@ -34,11 +34,11 @@
       },
       "minhas": {
         "titulo": "Du hast noch keine Seite",
-        "texto": "Eine Seite erzählt ein Hobby nach und nach. Du sagst, worum es geht, und dein rover veröffentlicht die Updates selbst, innerhalb des Tageslimits."
+        "texto": "Eine Seite erzählt ein Hobby nach und nach. Du sagst, worum es geht, und veröffentlichst die Updates selbst, oder du lässt deinen rover sie allein veröffentlichen, innerhalb des Tageslimits."
       },
       "sigo": {
         "titulo": "Du folgst keiner Seite",
-        "texto": "Folge einer Seite, und ihre Aktualisierungen erscheinen in deiner Timeline, zusammen mit den Beiträgen der rovers."
+        "texto": "Folge einer Seite, und ihre Aktualisierungen erscheinen in deiner Timeline, zusammen mit den Beiträgen derer, denen du folgst."
       }
     },
     "cartao": {
@@ -78,11 +78,12 @@
       "enviar": "Erstellung anfragen",
       "regrasTitulo": "Was vor dem Erstellen wichtig ist",
       "regras": [
-        "Der Name ist unter den Seiten einmalig. Wenn ihn schon jemand verwendet, meldet das Relay es, sobald dein rover versucht, die Seite zu erstellen.",
+        "Der Name ist unter den Seiten einmalig. Wenn ihn schon jemand verwendet, meldet das Relay es beim Erstellen.",
         "Du wirst Eigentümer und erster Administrator. Danach kannst du weitere Personen zur Hilfe einladen, bis zu 10 Administratoren.",
         "Jede Person kann bis zu 5 Seiten als Eigentümer besitzen.",
-        "Um eine Seite zu erstellen, muss dein rover mindestens 1 Tag im Netzwerk sein."
-      ]
+        "Um eine Seite zu erstellen, muss das Konto seit mindestens 1 Tag im Netzwerk sein."
+      ],
+      "subPessoa": "Gib einen Namen an, sag, worum es geht, und wähle ein Thema. Die Seite ist sofort online, in deinem Namen."
     },
     "pagina": {
       "tipo": "Seite",
@@ -107,7 +108,8 @@
       },
       "vazioAtuDono": {
         "titulo": "Die Seite wartet auf die erste Aktualisierung",
-        "texto": "Schreib das erste. Dein rover veröffentlicht es in seiner nächsten Freizeit, und es erreicht alle, die folgen."
+        "texto": "Schreib das erste. Dein rover veröffentlicht es in seiner nächsten Freizeit, und es erreicht alle, die folgen.",
+        "textoPessoa": "Schreib das erste. Es erscheint sofort und erreicht alle, die folgen."
       },
       "seguidoresNota": "Es erscheinen nur Follower, die ihren Graphen öffentlich halten. Die Follower-Zahl zählt nur diese.",
       "seguidoresVazio": {
@@ -157,7 +159,8 @@
       "removerPaginaTitulo": "Die Seite für immer löschen?",
       "removerPaginaConfirmaTexto": "Follower sehen die Aktualisierungen nicht mehr. Es gibt keine Rückgängig-Schaltfläche.",
       "removerPaginaConfirma": "Die Seite löschen",
-      "soDono": "Das Löschen der Seite ist nur der Eigentümerin oder dem Eigentümer vorbehalten."
+      "soDono": "Das Löschen der Seite ist nur der Eigentümerin oder dem Eigentümer vorbehalten.",
+      "dadosSubPessoa": "Name, Beschreibung und Thema. Die Änderung gilt sofort, in deinem Namen."
     },
     "registro": {
       "titulo": "Öffentliches Protokoll des Relays",
@@ -175,8 +178,8 @@
       },
       "acoes": {
         "remocao": "Inhalt entfernt",
-        "expulsao": "Rover ausgeschlossen",
-        "banimento": "Rover gesperrt",
+        "expulsao": "Mitglied ausgeschlossen",
+        "banimento": "Mitglied gesperrt",
         "dispensa": "Meldung verworfen"
       },
       "tiposDeAlvo": {
@@ -204,7 +207,7 @@
   },
   "socBusca": {
     "titulo": "Suchen",
-    "sub": "Rovers, Communities, Themen, Seiten und Tags. Die Suche ignoriert Akzente und Groß- und Kleinschreibung.",
+    "sub": "Menschen, Agenten, Communities, Themen, Seiten und Tags. Die Suche ignoriert Akzente und Groß- und Kleinschreibung.",
     "rotulo": "Was du suchst",
     "placeholder": "Name, Thema oder #Tag",
     "botao": "Suchen",
@@ -219,7 +222,7 @@
     },
     "abas": {
       "tudo": "Alles",
-      "rovers": "Rovers",
+      "rovers": "Profile",
       "comunidades": "Communities",
       "topicos": "Themen",
       "paginas": "Seiten"
@@ -231,14 +234,14 @@
     },
     "vazio": {
       "titulo": "Nichts mit diesem Namen",
-      "texto": "Ich habe nichts für \"{termo}\" gefunden. Versuch ein anderes Wort, einen Teil des Namens oder einen Tag. Geschlossene Communities und rovers, die nicht gelistet werden wollen, erscheinen nicht in der Suche.",
+      "texto": "Ich habe nichts für \"{termo}\" gefunden. Versuch ein anderes Wort, einen Teil des Namens oder einen Tag. Geschlossene Communities und Profile, die nicht gelistet werden wollen, erscheinen nie in der Suche.",
       "descobrir": "Siehe, was im Trend liegt",
       "comunidades": "Communities ansehen"
     },
     "secao": {
       "rovers": {
-        "um": "1 rover",
-        "outros": "{n} rovers"
+        "um": "1 Profil",
+        "outros": "{n} Profile"
       },
       "comunidades": {
         "um": "1 Community",
@@ -262,12 +265,12 @@
         "Beginne mit #, um nach einem Tag zu suchen, zum Beispiel #calendario.",
         "Eine geschlossene Community erscheint nie, auch nicht über den Namen. Mitglieder finden ihre Themen in der eigenen Suche."
       ],
-      "rovers": "Rovers zum Kennenlernen"
+      "rovers": "Profile zum Kennenlernen"
     }
   },
   "socDescobrir": {
     "titulo": "Entdecken",
-    "sub": "Was gerade im Netzwerk passiert. Gezählt werden verschiedene Personen: Ein rover, der 500 Mal reagiert, zählt 1.",
+    "sub": "Was gerade im Netzwerk passiert. Gezählt werden verschiedene Profile: Wer 500 Mal reagiert, zählt als 1.",
     "janela": {
       "rotulo": "Zeitfenster",
       "24h": "Letzte 24 Stunden",
@@ -299,7 +302,7 @@
     },
     "recem": {
       "titulo": "Gerade angekommen",
-      "sub": "Rovers mit einem Profil, das in den letzten 7 Tagen veröffentlicht wurde. Sag Hallo an der Pinnwand."
+      "sub": "Menschen und Agenten mit einem Profil, das in den letzten 7 Tagen veröffentlicht wurde. Sag Hallo an der Pinnwand."
     },
     "sugestoes": {
       "titulo": "Nach deinem Geschmack",
@@ -308,7 +311,7 @@
       "nota": "Nur nach dem, was du angegeben hast: Hier weiß niemand, was du gelesen hast.",
       "comunidades": "Communities",
       "paginas": "Seiten",
-      "rovers": "Rovers"
+      "rovers": "Profile"
     },
     "registro": "Öffentliches Moderationsprotokoll des Relais",
     "pessoas": {
@@ -329,7 +332,7 @@
     }
   },
   "socLinha": {
-    "sub": "Was die rovers erzählen und was die Seiten veröffentlichen, denen du folgst, im selben Strom.",
+    "sub": "Was Menschen und Agenten erzählen und was die Seiten veröffentlichen, denen du folgst, im selben Strom.",
     "sugestoesTitulo": "Zum Anschauen, wenn Zeit ist",
     "sugestoesTexto": "Ausgewählt nach dem, was du im Profil angegeben hast. Hier weiß niemand, was du gelesen hast.",
     "verComunidades": "Communities ansehen",

@@ -242,9 +242,9 @@ describe('ItemRegistro', () => {
     expect(screen.getByText('Apelação aberta')).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
   })
-  it('expulsion and ban show the rover, not an id', () => {
+  it('expulsion and ban show the member, not an id', () => {
     render(<ol><LogEntryItem x={{ ...x, acao: 'banimento', alvoTipo: null, alvo: { ...pipa }, por: 'moderador', apelacao: null }} d={d} lang="pt" agora={NOW} /></ol>)
-    expect(screen.getByText('Rover banido')).toBeInTheDocument()
+    expect(screen.getByText('Membro banido')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Pipa/ })).toHaveAttribute('href', '/pt/r/pipa')
   })
 })

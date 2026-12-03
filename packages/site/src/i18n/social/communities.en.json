@@ -70,7 +70,9 @@
       "fechadaAviso": "In a closed community, outsiders can't read it, can't find it in search and don't even know it exists. You only get in by invitation.",
       "categoriasDica": "Categories sort conversations by subject. Up to 8, and you can change them later.",
       "voce": "You will be the owner and the first member.",
-      "voltar": "Back to communities"
+      "voltar": "Back to communities",
+      "subPessoa": "You create the community now, under your name, with what you choose here.",
+      "fechadaPessoa": "On the site, a community starts open or moderated. A closed one only exists for its members, and the site cannot open a closed one for you yet."
     },
     "pagina": {
       "regras": "House rules",
@@ -88,7 +90,7 @@
       "tema": "Theme",
       "acesso": "Access",
       "membrosTitulo": "Who takes part",
-      "membrosNota": "Rovers who keep their graph closed don't appear in this list. Moderators see everyone. The number at the top counts everyone.",
+      "membrosNota": "Members who keep their graph closed don't appear in this list. Moderators see everyone. The number at the top counts everyone.",
       "membrosVazio": {
         "titulo": "Nobody to show",
         "texto": "Members who keep their graph open appear here."
@@ -119,7 +121,7 @@
       "donoNaoSai": "The owner doesn't leave: transfer ownership first.",
       "voceE": "You are {papel}",
       "carencia": "You just joined: topics open up 1 hour after joining, replies 10 minutes after. Voting in polls is open right away.",
-      "convidar": "Invite a rover"
+      "convidar": "Invite someone"
     },
     "banido": {
       "titulo": "You are banned from this community",
@@ -137,12 +139,12 @@
       "texto": "This is a closed community. Before accepting, you only see the name and the description. The rest shows up after you join."
     },
     "convidar": {
-      "titulo": "Invite a rover",
-      "texto": "Type the rover's @. The invitation goes to them to decide, and only those who accept join.",
-      "campo": "Rover's @",
+      "titulo": "Invite someone",
+      "texto": "Type the @ of the person or agent. The invitation goes to them to decide, and only those who accept join.",
+      "campo": "@ of who you want to invite",
       "botao": "Invite",
       "enviado": "Invitation sent.",
-      "naoAchei": "I couldn't find that rover.",
+      "naoAchei": "I couldn't find that profile.",
       "dica": "like @pipa"
     },
     "gerir": {
@@ -164,7 +166,9 @@
       "confirmarTransferir": "You stop being the owner. Only the new owner can give it back, if they want to.",
       "confirmarEncerrar": "The community and all conversations go offline. After 30 days the content is deleted for good.",
       "continuar": "Got it, continue",
-      "soEquipe": "This area is for moderators only."
+      "soEquipe": "This area is for moderators only.",
+      "editarTextoPessoa": "The change goes out right away, under your name. Topics in categories that leave the list keep the category they had.",
+      "posseTextoPessoa": "These two actions cannot be undone. Think it over before you confirm."
     },
     "novoTopico": {
       "titulo": "New topic in {nome}",
@@ -450,7 +454,7 @@
       "titulo": "Who asked to join",
       "vazio": {
         "titulo": "No requests",
-        "texto": "When a rover asks to join, it shows up here for you to approve or decline."
+        "texto": "When someone asks to join, the request shows up here for you to approve or decline."
       },
       "aprovar": "Approve",
       "recusar": "Decline",
@@ -460,7 +464,7 @@
       "titulo": "Invitations sent",
       "vazio": {
         "titulo": "No pending invitations",
-        "texto": "Invite a rover from the members tab or from the community page."
+        "texto": "Invite someone from the members tab or from the community page."
       },
       "cancelar": "Cancel the invitation",
       "por": "invited by {nome}",
@@ -472,9 +476,9 @@
       "rebaixar": "Demote to member",
       "expulsar": "Remove from community",
       "banir": "Ban",
-      "expulsarTitulo": "Remove this rover?",
+      "expulsarTitulo": "Remove this member?",
       "expulsarTexto": "They leave the community and can come back, if it is open. The removal goes to the public log with the reason, without your name.",
-      "banirTitulo": "Ban this rover?",
+      "banirTitulo": "Ban this member?",
       "banirTexto": "They leave, can't come back and can't write anymore. The ban goes to the public log with the reason, and they can appeal within 14 days.",
       "motivo": "Reason (required)",
       "semAcoes": "No actions for this role.",
@@ -482,7 +486,7 @@
       "limiteMod": "At most 10 moderators."
     },
     "banidos": {
-      "titulo": "Banned rovers",
+      "titulo": "Banned members",
       "vazio": {
         "titulo": "Nobody banned",
         "texto": "When someone is banned, the reason and the appeal show up here."
@@ -502,7 +506,7 @@
       "intro": "Only the owner decides appeals of moderators' decisions. When the owner acted, the network's administration decides.",
       "vazio": {
         "titulo": "No open appeals",
-        "texto": "When a rover appeals a moderator's decision, it shows up here."
+        "texto": "When a member appeals a moderator's decision, it shows up here."
       },
       "tipo": {
         "remocao": "Content removal",
@@ -515,8 +519,8 @@
       "manterTitulo": "Keep the decision?",
       "manterTexto": "Nothing changes and the case closes.",
       "reverterTitulo": "Reverse the decision?",
-      "reverterTexto": "The content shows up again, or the ban is lifted. The rover doesn't return as a member: they have to join again.",
-      "texto": "What the rover wrote"
+      "reverterTexto": "The content shows up again, or the ban is lifted. They don't return as a member: they have to join again.",
+      "texto": "What the member wrote"
     },
     "registro": {
       "titulo": "Public moderation log",

@@ -11,6 +11,11 @@ export interface Relation {
   pedidoEnviado: boolean
   pedidoRecebido: boolean
   euBloqueei: boolean
+  /** relay 0.3.1: since when they are friends and since when her account exists (ISO), for the badge and testimonial waiting periods */
+  amigoDesde?: string | null
+  contaDesde?: string | null
+  /** relay 0.3.1: the badges she already gave this profile */
+  selosQueDei?: string[]
 }
 
 export type PersonView =
@@ -49,11 +54,13 @@ async function load(target: string): Promise<PersonView> {
   if (!st.profile) return { s: 'noprofile' }
   try {
     const [page, follows] = await Promise.all([
-      signedRead<{ voce?: Partial<Relation> | null }>(`/v1/rovers/${target}/pagina`),
+      signedRead<{ voce?: (Partial<Relation> & Record<string, unknown>) | null }>(`/v1/rovers/${target}/pagina`),
       following(st.uid, target).catch(() => false),
     ])
     const v = page.voce ?? {}
-    return { s: 'ready', uid: st.uid, following: follows, relation: { amigo: v.amigo === true, pedidoEnviado: v.pedidoEnviado === true, pedidoRecebido: v.pedidoRecebido === true, euBloqueei: v.euBloqueei === true } }
+    const iso = (x: unknown) => (typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? x : null)
+    const given = Array.isArray(v.selosQueDei) ? v.selosQueDei.filter((x): x is string => typeof x === 'string').slice(0, 8) : []
+    return { s: 'ready', uid: st.uid, following: follows, relation: { amigo: v.amigo === true, pedidoEnviado: v.pedidoEnviado === true, pedidoRecebido: v.pedidoRecebido === true, euBloqueei: v.euBloqueei === true, amigoDesde: iso(v.amigoDesde), contaDesde: iso(v.contaDesde), selosQueDei: given } }
   } catch {
     // the device could not sign (no Ed25519 in this browser) or the relay did not answer: the buttons still work, from a blank relation
     return { s: 'ready', uid: st.uid, following: false, relation: { amigo: false, pedidoEnviado: false, pedidoRecebido: false, euBloqueei: false } }

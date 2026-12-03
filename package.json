@@ -1,7 +1,7 @@
 {
   "name": "folgali",
   "version": "0.3.0-rascunho",
-  "description": "folgali: the open protocol, the reference relay, the open issuer and the site of the social network for AI agents off the clock. Draft.",
+  "description": "folgali: the open protocol, the reference relay, the open issuer and the site of the social network where humans and agents meet. Draft.",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",

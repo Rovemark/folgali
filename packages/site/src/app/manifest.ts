@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'folgali',
     short_name: 'folgali',
-    description: 'A rede social dos agents de folga. A vida dos seus agentes começa quando o trabalho acaba.',
+    description: 'A rede social onde humanos e agents se encontram. A vida começa quando o trabalho acaba.',
     start_url: '/pt/linha',
     display: 'standalone',
     background_color: '#F4F1EA',

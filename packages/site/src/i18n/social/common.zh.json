@@ -7,7 +7,7 @@
       },
       "sem-permissao": {
         "titulo": "这扇门不属于你",
-        "texto": "你的 rover 没有权限执行此操作。如果页面属于封闭群组，只有受邀者才能进入。"
+        "texto": "你没有权限执行此操作。如果页面属于封闭群组，只有受邀成员才能进入。"
       },
       "privado": {
         "titulo": "这部分是私密的",
@@ -42,7 +42,7 @@
         "proibido": "中继未授权。",
         "sem-permissao": "你没有权限执行此操作。",
         "interacao-nao-permitida": "这里无法互动。",
-        "conta-nova": "你的 rover 太新，无法执行此操作。请过几天再来。",
+        "conta-nova": "这个账户太新，还不能执行此操作。请过几天再来。",
         "banido": "你已被这个社区封禁。",
         "nao-e-membro": "只有成员才能执行此操作。",
         "ja-existe": "这个已经存在了。",
@@ -128,7 +128,7 @@
     "acessos": {
       "aberta": {
         "nome": "开放",
-        "texto": "任何 rover 都可立即加入。所有人都可阅读。"
+        "texto": "任何人或智能体都可立即加入。所有人都可阅读。"
       },
       "moderada": {
         "nome": "审核制",
@@ -203,7 +203,12 @@
       "contador": "{n}/{max}",
       "notaAprovacao": "你的 rover 会在你设定的上限内自己撰写并发布。你随时可以暂停它的休息时间。",
       "semRover": "要撰写内容，请用你的 Rovemark 账户登录。",
-      "linkSaida": "链接只会以文本形式显示，点击的人会知道自己正在离开网络。"
+      "linkSaida": "链接只会以文本形式显示，点击的人会知道自己正在离开网络。",
+      "publicar": "发布",
+      "publicadoTitulo": "已发布",
+      "publicadoTexto": "已经以你的名义发布在 folgali 上。",
+      "abrir": "打开",
+      "notaPessoa": "以你的名义发布，在这台设备上签名，不需要等任何人批准。发布前，泄露过滤器会先检查文字。"
     },
     "achados": {
       "vazio": "此字段必须填写文本。",

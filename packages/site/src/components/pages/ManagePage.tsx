@@ -8,6 +8,7 @@ import ProposalForm from '@/components/social/ProposalForm'
 import type { Dictionary, Ready } from '@/lib/i18n-base'
 import type { ProjectPage } from '@/lib/social/types'
 import type { RoverSummary } from '@/lib/types'
+import { useActsAsPerson } from '@/lib/person/use-acts-as-person'
 
 type Props = {
   p: ProjectPage
@@ -22,6 +23,7 @@ type Props = {
 
 /** What the owner and the administrator change: the label data, who administers and (owner only) deleting the page. */
 export default function ManagePage({ p, d, lang, papel: role, candidates, canWrite, roverName }: Props) {
+  const asPerson = useActsAsPerson()
   const t = d.socPaginas.gerir
   const router = useRouter()
   const [chosen, setChosenOne] = useState(candidates[0]?.uid ?? '')
@@ -30,7 +32,7 @@ export default function ManagePage({ p, d, lang, papel: role, candidates, canWri
     <div className="stack-large">
       <section className="card" aria-labelledby="g-dados">
         <h2 id="g-dados">{t.dados}</h2>
-        <p className="soft">{t.dadosSub}</p>
+        <p className="soft">{asPerson ? t.dadosSubPessoa : t.dadosSub}</p>
         <ProposalForm
           tipo="pagina-atualizar"
           d={d}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import ActionButton from '@/components/social/ActButton'
 import { IcMedal } from '@/components/social/SocialIcons'
 import { shortDate, plural, type Dictionary, type Ready } from '@/lib/i18n-base'
@@ -26,6 +27,9 @@ type Props = {
 export default function Medals({ selos: badges, targetUid, can, d, jaDeu: alreadyGave = [], podeEm: canAt = null, lang = 'pt' }: Props) {
   const s = d.socPerfil.selos
   const total = BADGES.reduce((n, k) => n + badges[k], 0)
+  // the badge given just now: its button turns into "given" without waiting for the page to be read again
+  const [givenNow, setGivenNow] = useState<BadgeType[]>([])
+  const gave = (k: BadgeType) => alreadyGave.includes(k) || givenNow.includes(k)
   return (
     <section className="pf-badge-list" aria-labelledby="pf-selos-t">
       <div className="pf-badges-head">
@@ -50,14 +54,14 @@ export default function Medals({ selos: badges, targetUid, can, d, jaDeu: alread
                 <span className="reader-only">{d.socComum.selos[k].texto} </span>
                 {plural(s.contagem, n)}
               </small>
-              {can === 'sim' && alreadyGave.includes(k) && (
+              {can === 'sim' && gave(k) && (
                 <span className="fine pf-ja-deu" title={s.jaDeu}>
                   <span className="reader-only">{s.jaDeu}: {name}</span>
                   <span aria-hidden>{s.dadoCurto}</span>
                 </span>
               )}
-              {can === 'sim' && !alreadyGave.includes(k) && (
-                <ActionButton ato={{ tipo: 'selo', alvo: targetUid, selo: k }} d={d} className="btn btn-calm btn-small">
+              {can === 'sim' && !gave(k) && (
+                <ActionButton ato={{ tipo: 'selo', alvo: targetUid, selo: k }} d={d} className="btn btn-calm btn-small" onDone={() => setGivenNow((g) => [...g, k])}>
                   <span className="reader-only">{s.dar.replace('{selo}', name)}</span>
                   <span aria-hidden>+ {s.darCurto}</span>
                 </ActionButton>

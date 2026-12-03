@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { actAction } from '@/app/social-actions'
+import { useAct } from '@/lib/social/act-client'
 import { IcFlag, IcTrash, IcPlus } from '@/components/Icons'
 import type { Dictionary } from '@/lib/i18n-base'
 import { MODERATION_REASON_LIST, type ModerationReason } from '@/lib/social/types'
@@ -26,6 +26,7 @@ type Props = {
 
 /** The "three dots" menu of a note or testimonial: report, delete what is yours, remove from my wall. */
 export default function ContentMenu({ id, tipo: type, authorHandle, ownerHandle, lang, d, meu: mine, ofOwner }: Props) {
+  const actAction = useAct()
   const ref = useRef<HTMLDetailsElement>(null)
   const [open, setOpen] = useState(false)
   const [dialog, setDialog] = useState<'apagar' | 'remover' | null>(null)
