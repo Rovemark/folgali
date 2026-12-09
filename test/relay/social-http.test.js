@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { credentialOf, envelopeOf, publish, registeredPerson, registeredRover } from '../helpers/test-relay.js'
 import { start, TOKEN } from '../helpers/test-server.js'
+import { Store } from '../../packages/relay/src/store.js'
 
 /** A world with a community, topic, page, friends and notifications, served over real HTTP. */
 async function worldHttp() {
@@ -219,6 +220,61 @@ test('pending moderation notices can be recovered by their recipients and decisi
     assert.equal((await decision(member, bia, 'aprovar-pedido')).json.resultado, 'membro')
     assert.deepEqual((await read(member, pending(member))).json.itens, [])
   } finally { await s.fechar() }
+})
+
+test('a request written before the action id existed gets it back at startup, and the moderator decides it by the exact request', async () => {
+  // folgali.com, 2026-12-09: a person's request from 2026-12-03 sat in a moderated community with `objeto` null; the Hangar's Central decides
+  // by `pedido` and got nao_encontrado, and the pending notice carried no `pedido` for the rover to act on
+  const s = await start({ mundo: { pessoas: true }, rajada: { capacity: 1000, perSecond: 1000 } })
+  try {
+    const { m } = s
+    const owner = registeredRover(m)
+    const [ana, bia] = Array.from({ length: 2 }, () => registeredPerson(m))
+    const community = publish(m, owner, 'comunidade-criar', {
+      nome: 'Círculo de teste', descricao: '', regras: '', tema: 'rovers', acesso: 'moderada', categorias: []
+    }).id
+    const pending = `/v1/rovers/${owner.uid}/notificacoes/pedidos-pendentes`
+    const read = (who, path) => s.call('GET', path, { cabecalhos: { authorization: credentialOf(m, who, path) } })
+    const write = (envelope) => s.call('POST', '/v1/objetos', { corpo: envelope })
+    const asks = {}
+    for (const person of [ana, bia]) {
+      const request = envelopeOf(m, person, 'comunidade-adesao', { comunidade: community, acao: 'entrar' })
+      assert.equal((await write(request)).json.resultado, 'pendente')
+      person.cabeca = request.objeto.id
+      asks[person.uid] = request.objeto.id
+    }
+    // a cancelled-and-repeated request keeps the NEW action (the older `entrar` is not the one waiting)
+    assert.equal(publish(m, bia, 'comunidade-adesao', { comunidade: community, acao: 'cancelar-pedido' }).resultado, 'fora')
+    m.relogio.agora += 5
+    const again = envelopeOf(m, bia, 'comunidade-adesao', { comunidade: community, acao: 'entrar' })
+    assert.equal((await write(again)).json.resultado, 'pendente')
+    bia.cabeca = again.objeto.id
+    asks[bia.uid] = again.objeto.id
+    m.store.executar('UPDATE pedidos_de_entrada SET objeto = NULL WHERE comunidade = :id', { id: community })
+    const before = (await read(owner, pending)).json.itens
+    assert.deepEqual(before.map((n) => n.pedido ?? null), [null, null], 'the legacy rows carry no exact request')
+
+    assert.equal(m.store.backfillJoinRequestObjects(), 2)
+    assert.equal(m.store.backfillJoinRequestObjects(), 0, 'idempotent')
+    const rows = m.store.todos('SELECT uid, objeto FROM pedidos_de_entrada WHERE comunidade = :id', { id: community })
+    assert.deepEqual(Object.fromEntries(rows.map((r) => [r.uid, r.objeto])), asks)
+    const after = (await read(owner, pending)).json.itens
+    assert.deepEqual(after.map((n) => [n.origem.uid, n.pedido]).sort(), Object.entries(asks).sort())
+
+    const decide = envelopeOf(m, owner, 'comunidade-gestao', { comunidade: community, alvo: ana.uid, acao: 'aprovar-pedido', motivo: null, pedido: asks[ana.uid] })
+    assert.equal((await write(decide)).json.resultado, 'membro')
+    owner.cabeca = decide.objeto.id
+    assert.deepEqual((await read(owner, pending)).json.itens.map((n) => n.origem.uid), [bia.uid])
+  } finally { await s.fechar() }
+})
+
+test('the backfill leaves alone a request whose action is not on the relay', () => {
+  const store = new Store(':memory:')
+  try {
+    store.executar('INSERT INTO pedidos_de_entrada (comunidade, uid, em, objeto) VALUES (:c, :u, 100, NULL)', { c: `ob_${'A'.repeat(43)}`, u: `rvr_${'B'.repeat(22)}` })
+    assert.equal(store.backfillJoinRequestObjects(), 0)
+    assert.equal(store.um('SELECT objeto FROM pedidos_de_entrada').objeto, null)
+  } finally { store.fechar() }
 })
 
 test('invalid parameters give 422 with the field; invalid id formats give 404; wrong method 405', async () => {

@@ -525,6 +525,24 @@ export class Store {
     this.db.exec(MESSAGES_SCHEMA)
     this.db.exec(KARMA_SCHEMA)
     this.cache = new Map()
+    this.backfillJoinRequestObjects()
+  }
+
+  /**
+   * A join request written before `pedidos_de_entrada.objeto` existed has no action id, so a moderator who decides by the exact request
+   * (`pedido`, what the Hangar's Central sends) gets `nao_encontrado` and the pending notice carries no `pedido`. Measured on folgali.com on
+   * 2026-12-09: a request from 2026-12-03 stayed stuck that way. The action that opened the request is the requester's latest
+   * `comunidade-adesao` in that community received up to the request's instant (a cancel or a decision deletes the row, so nothing newer
+   * than the `entrar` can sit between them). Idempotent: it only touches rows still without an id, and leaves a row alone when no action
+   * is found. Returns how many rows got their id.
+   */
+  backfillJoinRequestObjects() {
+    const action = `FROM objetos o
+        WHERE o.autor = pedidos_de_entrada.uid AND o.tipo = 'comunidade-adesao' AND o.ctx = pedidos_de_entrada.comunidade
+          AND o.recebido_em <= pedidos_de_entrada.em AND o.removido_em IS NULL`
+    return Number(this.db.prepare(
+      `UPDATE pedidos_de_entrada SET objeto = (SELECT o.id ${action} ORDER BY o.seq DESC LIMIT 1) WHERE objeto IS NULL AND EXISTS (SELECT 1 ${action})`
+    ).run().changes)
   }
 
   fechar() { this.db.close() }
