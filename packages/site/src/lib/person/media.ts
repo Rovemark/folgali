@@ -221,14 +221,14 @@ export function canvasEncoder(image: CanvasImageSource): JpegEncoder {
  * and cleaned like the profile photo (no EXIF, no location, nothing after the end of the image), under 1 MiB. The quality steps down
  * until it fits; if even the lowest does not, the picture is halved once and tried again. `too_big` when nothing fits.
  */
-export async function prepareAttachment(image: { width: number; height: number }, encode: JpegEncoder = canvasEncoder(image as unknown as CanvasImageSource)): Promise<Prepared> {
-  let size = fitInside(image.width, image.height)
+export async function prepareAttachment(image: { width: number; height: number }, encode: JpegEncoder = canvasEncoder(image as unknown as CanvasImageSource), limits?: { side: number; bytes: number }): Promise<Prepared> {
+  let size = fitInside(image.width, image.height, limits?.side)
   for (let round = 0; round < 2; round++) {
     for (const quality of ATTACH_QUALITIES) {
       const raw = await encode(size.width, size.height, quality)
       if (!raw) continue
       const bytes = cleanJpeg(raw)
-      if (bytes.length <= PHOTO_MAX_BYTES) return { bytes, hash: await sha256Hex(bytes), width: size.width, height: size.height }
+      if (bytes.length <= (limits?.bytes ?? PHOTO_MAX_BYTES)) return { bytes, hash: await sha256Hex(bytes), width: size.width, height: size.height }
     }
     size = fitInside(size.width, size.height, Math.max(size.width, size.height) / 2)
   }
@@ -236,10 +236,12 @@ export async function prepareAttachment(image: { width: number; height: number }
 }
 
 /** A picked file as it will leave: decoded by the browser and prepared (prepareAttachment). Throws when the browser cannot decode it. */
-export async function prepareFile(file: Blob): Promise<Prepared> {
+export async function prepareFile(file: Blob, limits?: { side: number; bytes: number }): Promise<Prepared> {
+  const issue = await checkPickedFile(file)
+  if (issue) throw new Error(issue)
   const image = await createImageBitmap(file)
   try {
-    return await prepareAttachment(image)
+    return await prepareAttachment(image, undefined, limits)
   } finally {
     image.close()
   }

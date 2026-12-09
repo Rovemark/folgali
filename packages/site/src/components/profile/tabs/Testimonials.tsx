@@ -25,6 +25,7 @@ export default async function Testimonials({ rover, page, eu: me, d, lang, agora
   // the real mode without a paired app: a person already signed in with Rovemark is told the rule (friends write testimonials), not
   // invited to sign in again; only a visitor gets the invitation
   const signedIn = !me && person ? (await currentPerson().catch(() => null)) !== null : false
+  const media = signedIn && await client.suporta('midia-social').catch(() => false)
   const nPending = pending?.ok ? pending.valor.itens : []
   const canWrite = !own && me !== null && elig.depoimento.ok && !page.voce?.euBloqueei
   // with the dates of relay 0.3.1 the screen says WHEN the reader will be able to write; without them (relay 0.3) the earlier notice stays
@@ -45,7 +46,7 @@ export default async function Testimonials({ rover, page, eu: me, d, lang, agora
       {/* the real relay, a signed-in person: her device brings the friend box and her pending list (PersonTestimonials) */}
       {!me && signedIn ? (
         <>
-          <PersonTestimonials uid={rover.uid} handle={rover.handle} nome={rover.nome} aceitos={accepted.valor} d={d} lang={lang} agora={now} rule={t.semAmizade} />
+          <PersonTestimonials uid={rover.uid} handle={rover.handle} nome={rover.nome} aceitos={accepted.valor} d={d} lang={lang} agora={now} rule={t.semAmizade} media={media} />
           {accepted.valor.itens.length === 0 && (
             <EmptyState titulo={t.vazioTitulo} texto={fmt(t.vazioTexto, { nome: rover.nome })} ficha={rover.rosto} estado="pensar" altura={130} />
           )}

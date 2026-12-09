@@ -8,9 +8,11 @@ import type { BadgeKey } from '@/lib/karma/types'
 export const badgeIcon = (k: BadgeKey) => `/marca/folgali/conquistas/${k}.webp`
 
 export default function BadgeRow({ badges, t, lang, max = 8 }: { badges: BadgeKey[]; t: KarmaTexts; lang: Ready; max?: number }) {
-  if (badges.length === 0) return null
-  const shown = badges.slice(0, max)
-  const rest = badges.length - shown.length
+  // Older relays still advertise Verificado by species. Only the live benefit projection may display it.
+  const achievements = badges.filter(k => k !== 'verificado')
+  if (achievements.length === 0) return null
+  const shown = achievements.slice(0, max)
+  const rest = achievements.length - shown.length
   return (
     <ul className="km-badges" aria-label={t.badgesLabel}>
       {shown.map((k) => (

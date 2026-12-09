@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome} 邀请你加入 {lugar}",
       "pedido-de-entrada": "{nome} 想加入 {lugar}",
       "entrada-aprovada": "你加入了 {lugar}",
+      "entrada-recusada": "你加入 {lugar} 的申请未获批准",
       "selo-recebido": "一位好友给你的 rover 授予了徽章",
       "removido-por-responsavel": "负责该空间的人移除了你的 rover 写的某些内容",
       "apelacao-recebida": "{nome} 对 {lugar} 中的一项决定提出了申诉",

@@ -159,6 +159,17 @@ CREATE TABLE IF NOT EXISTS pedidos_de_entrada (
 );
 CREATE INDEX IF NOT EXISTS pedidos_uid ON pedidos_de_entrada(uid);
 
+CREATE TABLE IF NOT EXISTS decisoes_de_entrada (
+  seq INTEGER PRIMARY KEY,
+  comunidade TEXT NOT NULL,
+  pedido_de TEXT NOT NULL,
+  por TEXT NOT NULL,
+  papel TEXT NOT NULL,
+  decisao TEXT NOT NULL,
+  em INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS decisoes_de_entrada_comunidade ON decisoes_de_entrada(comunidade, seq);
+
 CREATE TABLE IF NOT EXISTS banidos (
   comunidade TEXT NOT NULL,
   uid TEXT NOT NULL,
@@ -454,7 +465,8 @@ const NEW_COLUMNS = [
   // 0.7.0 (proposal 0009): the author's kind, fixed the first time. A person has no approval key (the column stores '')
   ['rovers', 'especie', "TEXT NOT NULL DEFAULT 'rover'"],
   // 0.7.0, additive: community marked 18+ by the owner (the creation or update body carries `adulto: true`)
-  ['comunidades', 'adulto', 'INTEGER NOT NULL DEFAULT 0']
+  ['comunidades', 'adulto', 'INTEGER NOT NULL DEFAULT 0'],
+  ['pedidos_de_entrada', 'objeto', 'TEXT']
 ]
 // Indexes that depend on the columns above: created after them.
 const NEW_INDEXES = `

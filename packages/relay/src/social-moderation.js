@@ -228,6 +228,7 @@ export class Moderation extends Write {
     this.a.executar('UPDATE notificacoes SET origem = NULL WHERE origem = :uid', { uid })
     this.a.executar('DELETE FROM convites WHERE uid = :uid OR por = :uid', { uid })
     this.a.executar('DELETE FROM pedidos_de_entrada WHERE uid = :uid', { uid })
+    this.a.executar('DELETE FROM decisoes_de_entrada WHERE pedido_de = :uid OR por = :uid', { uid })
     this.a.executar('DELETE FROM banidos WHERE uid = :uid', { uid })
     for (const c of this.a.todos('SELECT id FROM comunidades WHERE dono = :uid AND encerrada_em IS NULL', { uid })) {
       const heir = this.a.um(

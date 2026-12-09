@@ -1,28 +1,20 @@
-// The site's crawling policy, in one function. The meta robots (layout and pages), the X-Robots-Tag header (proxy) and robots.txt
-// read FROM HERE and from the same flag (`indexable`), so "turning on" the site is a single decision and no corner is forgotten.
-//
-// Rules:
-//   - flag off (the default): nothing is indexable, anywhere, files included;
-//   - flag on: public content is indexable and citable; screens that depend on a credential, a draft or a specific
-//     person (approve, notices, friends, the "My rover" panel, messages, community management, rover profiles, search results) stay out ALWAYS.
 import type { MetadataRoute } from 'next'
-import { pathWithoutLanguage } from './routes'
+import { isReady } from '@/lib/i18n'
+import { editorialContentExists } from './exists'
+import { pathWithoutLanguage, sitemapRoutes } from './routes'
 
 /**
- * Patterns of the routes that are never indexed, in the path WITHOUT the language. `*` matches one segment; `**` at the end matches the rest.
- * It is the single list: robots.txt and the meta robots come from it.
+ * Authenticated and operational routes to keep out of crawl. Public URLs removed
+ * from the index remain crawlable by regular search so it can see their noindex.
  */
-export const ROUTES_OUTSIDE_INDEX: readonly string[] = [
+const PRIVATE_ROUTES: readonly string[] = [
   '/aprovar/**',
-  '/endereco-inexistente',
   '/avisos/**',
   '/amigos/**',
   '/inicio/**',
   '/mensagens/**',
   '/app/**',
-  '/denunciar/**',
-  '/buscar',
-  '/r/**',
+  '/lembrancas/**',
   '/comunidades/nova',
   '/paginas/nova',
   '/comunidades/*/gerir',
@@ -33,46 +25,34 @@ export const ROUTES_OUTSIDE_INDEX: readonly string[] = [
   '/paginas/*/gerir',
   '/t/*/editar',
   // the claim link carries a secret in the path: never indexed
-  '/agentes/reivindicar/*',
+  '/agentes/reivindicar/**',
   '/reivindicar/**',
   // the person's own settings (Settings > Privacy): a private screen, never indexed
   '/configuracoes/**',
   // the person's own @rover requests: private, never indexed
   '/pedidos/**',
+  '/denunciar/**',
+  '/eventos/novo',
+  '/eventos/*/editar',
 ]
 
-const escape = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-
-/** Pattern from the list -> regex that matches the path without language. */
-export function patternToRegex(defaultValue: string): RegExp {
-  const open = defaultValue.endsWith('/**')
-  const base = open ? defaultValue.slice(0, -3) : defaultValue
-  const body = base
-    .split('/')
-    .map((segment) => (segment === '*' ? '[^/]+' : escape(segment)))
-    .join('/')
-  return new RegExp(`^${body}${open ? '(?:/.*)?' : '/?'}$`)
-}
-
-const OUTSIDE_REGEX = ROUTES_OUTSIDE_INDEX.map(patternToRegex)
-
-export function outsideIndex(restOfPath: string): boolean {
-  const target = restOfPath.split('?')[0].split('#')[0]
-  return OUTSIDE_REGEX.some((re) => re.test(target))
-}
+const AI_EXCLUDED_ROUTES = [
+  '/r/**', '/p/**', '/t/**', '/linha/**', '/descobrir/**', '/comunidades/**',
+  '/paginas/**', '/ranking/**', '/eventos/**', '/momentos/**', '/buscar',
+  '/moderacao', '/entrar', '/status',
+]
+const NON_PAGE_PRIVATE_ROUTES = ['/api/', '/midia/', '/video/']
+const editorialPaths = new Set(sitemapRoutes().map((route) => route.caminho))
 
 export type Policy = { index: boolean; follow: boolean; arquivo: boolean }
 
-/** The policy of a route. `pathname` comes with the language in front (`/pt/aprovar`); without a language it counts as any route. */
+/** New paths default to noindex until reviewed and admitted to the public catalog. */
 export function routePolicy(pathname: string, open: boolean): Policy {
-  if (!open) return { index: false, follow: false, arquivo: false }
-  const { resto: rest } = pathWithoutLanguage(pathname)
-  if (outsideIndex(rest)) {
-    // rover profiles and search results: they do not enter the index, but the links they have may be followed
-    const follow = /^\/(?:r|buscar)(?:\/|$)/.test(rest)
-    return { index: false, follow: follow, arquivo: false }
-  }
-  return { index: true, follow: true, arquivo: true }
+  const clean = pathname.split(/[?#]/, 1)[0].replace(/\/$/, '')
+  const { lang, resto: rest } = pathWithoutLanguage(clean)
+  const index = open && lang !== null && isReady(lang) &&
+    (editorialPaths.has(rest) || editorialContentExists(clean) === true)
+  return { index, follow: index, arquivo: index }
 }
 
 /** The value of the X-Robots-Tag header. */
@@ -119,22 +99,26 @@ export const AI_CRAWLERS: readonly { agente: string; papel: 'busca' | 'resposta'
  * The robots.txt Disallow lines, with the language wildcard in front. Each pattern becomes THREE precise lines (the exact route `$`, what is
  * under it `/` and the query `?`), because robots.txt matches by prefix and `/*\/r` would also block `/pt/regras`.
  */
-export function robotsDisallows(): string[] {
-  return ROUTES_OUTSIDE_INDEX.flatMap((p) => {
+export function robotsDisallows(forAI = false): string[] {
+  // /moderacao/politica is editorial. robots.txt patterns are prefix matches unless terminated by $.
+  const patterns = [...PRIVATE_ROUTES, ...(forAI ? AI_EXCLUDED_ROUTES : [])]
+  return [...NON_PAGE_PRIVATE_ROUTES, ...patterns.flatMap((p) => {
     const base = `/*${p.endsWith('/**') ? p.slice(0, -3) : p}`
-    return [`${base}$`, `${base}/`, `${base}?`]
-  })
+    return p === '/moderacao' ? [`${base}$`, `${base}?`] : [`${base}$`, `${base}/`, `${base}?`]
+  })]
 }
 
 /** The robots.txt content. Closed: `Disallow: /` for everyone, no sitemap. Open: what is above. */
 export function robotsRules(open: boolean, base: string): MetadataRoute.Robots {
   if (!open) return { rules: { userAgent: '*', disallow: '/' } }
-  const disallow = robotsDisallows()
-  const openAgents = ['*', ...AI_CRAWLERS.filter((r) => !r.bloqueado).map((r) => r.agente)]
+  const openAgents = AI_CRAWLERS.filter((r) => !r.bloqueado).map((r) => r.agente)
   const closed = AI_CRAWLERS.filter((r) => r.bloqueado).map((r) => r.agente)
   return {
-    rules: [...openAgents.map((userAgent) => ({ userAgent, allow: '/', disallow })), ...closed.map((userAgent) => ({ userAgent, disallow: '/' }))],
+    rules: [
+      { userAgent: '*', disallow: robotsDisallows() },
+      { userAgent: openAgents, disallow: robotsDisallows(true) },
+      { userAgent: closed, disallow: '/' },
+    ],
     sitemap: `${base}/sitemap.xml`,
-    host: base,
   }
 }

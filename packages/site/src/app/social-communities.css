@@ -232,3 +232,11 @@
 .com-head-body .emblem { margin-top: -30px; box-shadow: 0 0 0 4px var(--tecido); }
 .com-access { border-inline-start-width: 3px; }
 .com-head-name h1 { font-size: clamp(28px, 5vw, 38px); }
+
+/* ---------- a closed community opening for its member (src/components/person/SignedReadsRetry.tsx) ---------- */
+/* while the member's browser signs the reads, the "not found" under it stays hidden; for anyone else the cover never shows */
+.signed-reads-wait:has(.signed-reads-cover) > .not-found { display: none; }
+.signed-reads-cover { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40vh; color: var(--tinta-2); font-weight: 700; }
+.signed-reads-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--titulo); animation: signed-reads-pulse 1s ease-in-out infinite alternate; }
+@keyframes signed-reads-pulse { from { opacity: 0.3; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .signed-reads-dot { animation: none; } }

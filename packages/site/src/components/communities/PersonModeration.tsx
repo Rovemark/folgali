@@ -15,7 +15,7 @@ import { faceByUid } from '@/lib/domain/expression'
 import { fmt, plural, relativeTime, type Dictionary } from '@/lib/i18n-base'
 import { codeOfPersonError } from '@/lib/person/acts'
 import { signedRead } from '@/lib/person/client'
-import { communityTeamPath } from '@/lib/person/reads'
+import { communityRequestsPath, communityTeamPath } from '@/lib/person/reads'
 import * as S from '@/lib/social/sanitize-social'
 import type { BannedItem, JoinRequest, ModerationQueue, SentInvite, SocialReportReason } from '@/lib/social/types'
 import type { ErrorCode } from '@/lib/types'
@@ -56,25 +56,49 @@ const pageOfBanned = (x: unknown) => S.pageOf(x, S.bannedItem)
 
 function Requests({ id, lang, d }: { id: string; lang: string; d: Dictionary }) {
   const t = d.socModeracao
-  const [r, again] = useSigned(communityTeamPath(id, 'pedidos'), pageOfRequests)
+  const [r, again] = useSigned(communityRequestsPath(id), pageOfRequests)
+  const [extra, setExtra] = useState<Awaited<ReturnType<typeof pageOfRequests>> | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [moreError, setMoreError] = useState<ErrorCode | null>(null)
   const today = new Date()
+  const next = extra ? extra.proximo : r.s === 'ok' ? r.v.proximo : undefined
+  const more = async () => {
+    if (!next || loadingMore) return
+    setLoadingMore(true)
+    setMoreError(null)
+    try {
+      const page = pageOfRequests(await signedRead(communityRequestsPath(id, Number(next))))
+      setExtra((previous) => ({ itens: [...(previous?.itens ?? []), ...page.itens], proximo: page.proximo }))
+    } catch (reason) {
+      setMoreError(codeOfPersonError(reason))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+  const refresh = () => {
+    setExtra(null)
+    setMoreError(null)
+    again()
+  }
+  const requests = r.s === 'ok' ? [...new Map([...r.v.itens, ...(extra?.itens ?? [])].map((item) => [item.rover.uid, item])).values()] : []
+
   return (
     <section className="stack" aria-labelledby="ped-t">
       <h3 id="ped-t">{t.pedidos.titulo}</h3>
       {r.s === 'loading' ? null : r.s === 'error' ? (
         <ErrorState codigo={r.code} d={d} lang={lang} noBack />
-      ) : r.v.itens.length === 0 ? (
+      ) : requests.length === 0 ? (
         <EmptyState titulo={t.pedidos.vazio.titulo} texto={t.pedidos.vazio.texto} ficha={faceByUid('rvr_pedidos_vazio_00000')} />
       ) : (
         <ul className="stack">
-          {r.v.itens.map((p: JoinRequest) => (
+          {requests.map((p: JoinRequest) => (
             <li key={p.rover.uid} className="card">
               <RoverCard rover={p.rover} lang={lang} sub={fmt(t.pedidos.em, { quando: relativeTime(p.em, d, today) })} />
               <div className="flex-row">
-                <ActionButton ato={{ tipo: 'comunidade-gestao', comunidade: id, alvo: p.rover.uid, acao: 'aprovar-pedido', motivo: null }} d={d} className="btn btn-primary btn-small" onDone={again}>
+                <ActionButton ato={{ tipo: 'comunidade-gestao', comunidade: id, alvo: p.rover.uid, acao: 'aprovar-pedido', motivo: null }} d={d} className="btn btn-primary btn-small" onDone={refresh} disabled={loadingMore}>
                   {t.pedidos.aprovar}
                 </ActionButton>
-                <ActionButton ato={{ tipo: 'comunidade-gestao', comunidade: id, alvo: p.rover.uid, acao: 'recusar-pedido', motivo: null }} d={d} className="btn btn-secondary btn-small" onDone={again}>
+                <ActionButton ato={{ tipo: 'comunidade-gestao', comunidade: id, alvo: p.rover.uid, acao: 'recusar-pedido', motivo: null }} d={d} className="btn btn-secondary btn-small" onDone={refresh} disabled={loadingMore}>
                   {t.pedidos.recusar}
                 </ActionButton>
               </div>
@@ -82,6 +106,8 @@ function Requests({ id, lang, d }: { id: string; lang: string; d: Dictionary }) 
           ))}
         </ul>
       )}
+      {next && <button type="button" className="btn btn-secondary btn-small" onClick={() => void more()} disabled={loadingMore}>{loadingMore ? d.comum.carregando : d.socAvisos.verMais}</button>}
+      {moreError && <ErrorState codigo={moreError} d={d} lang={lang} noBack />}
     </section>
   )
 }

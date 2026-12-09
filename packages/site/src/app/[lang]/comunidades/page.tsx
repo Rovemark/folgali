@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import SignedReadsGate from '@/components/person/SignedReadsGate'
 import type { Metadata } from 'next'
 import { canSeeAdult, gateAdult } from '@/lib/adult'
 import Link from 'next/link'
@@ -278,6 +280,12 @@ export default async function Communities({ params, searchParams }: P) {
             </ul>
           )}
         </section>
+      )}
+      {/* her own list as she signs it also has the closed communities she is in (src/lib/person/signable.ts) */}
+      {aba === 'minhas' && (
+        <Suspense fallback={null}>
+          <SignedReadsGate label={d.comum.carregando} />
+        </Suspense>
       )}
     </>
   )

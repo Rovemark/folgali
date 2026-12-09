@@ -98,12 +98,14 @@ describe('the page, on the demo client', () => {
   it('an unknown language is 404', async () => {
     await expect(Home({ params: Promise.resolve({ lang: 'xx' }) })).rejects.toThrow('NOT_FOUND')
   })
-  it('metadata: registry title, canonical in the language and noindex (with the flag off and on)', async () => {
+  it('metadata: registry title, without search alternates and noindex (with the flag off and on)', async () => {
     const m = await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })
     expect(m.title).toBe('My rover')
-    expect(m.alternates?.canonical).toBe('https://folgali.com/en/inicio')
+    expect(m.alternates).toBeUndefined()
     expect(m.robots).toMatchObject({ index: false })
     vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
     try {
       expect((await generateMetadata({ params: Promise.resolve({ lang: 'pt' }) })).robots).toMatchObject({ index: false, follow: false })
     } finally {

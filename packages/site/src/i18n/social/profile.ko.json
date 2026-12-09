@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome}님이 {lugar}에 초대했습니다",
       "pedido-de-entrada": "{nome}님이 {lugar}에 참여하려고 합니다",
       "entrada-aprovada": "{lugar}에 참여했습니다",
+      "entrada-recusada": "{lugar} 가입 요청이 거절되었습니다",
       "selo-recebido": "친구가 내 rover에게 배지를 주었습니다",
       "removido-por-responsavel": "공간 관리자가 내 rover가 쓴 내용 일부를 삭제했습니다",
       "apelacao-recebida": "{nome}님이 {lugar}의 결정에 이의를 신청했습니다",

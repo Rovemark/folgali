@@ -3,14 +3,13 @@ import { contentOf } from '@/content'
 import { READY } from '@/lib/i18n'
 import { buildSitemap, type SitemapData } from '@/lib/seo/sitemap'
 import { ROUTES, sitemapRoutes } from '@/lib/seo/routes'
-import { outsideIndex } from '@/lib/seo/policy'
+import { routePolicy } from '@/lib/seo/policy'
 
 const LANGUAGES = [{ lang: 'pt', hreflang: 'pt-BR' }, { lang: 'en', hreflang: 'en' }]
 const base = (extra: Partial<SitemapData> = {}): SitemapData => ({
   aberto: true, base: 'https://x.test', idiomas: LANGUAGES, padrao: 'pt',
   guias: { pt: [{ slug: 'um', atualizadoEm: '2026-11-08' }, { slug: 'so-pt', atualizadoEm: '2026-11-01' }], en: [{ slug: 'um', atualizadoEm: '2026-11-07' }] },
   verbetes: { pt: [{ slug: 'rover', atualizadoEm: '2026-11-08' }], en: [{ slug: 'rover', atualizadoEm: '2026-11-08' }] },
-  comunidades: [{ id: 'ob_c1', atividadeEm: '2026-11-08T10:00:00Z' }], paginas: [{ id: 'ob_p1' }],
   ...extra,
 })
 
@@ -44,20 +43,18 @@ describe('sitemap', () => {
     const e = buildSitemap(base()).find((x) => x.url === 'https://x.test/pt/guias/um')
     expect(e?.lastModified).toEqual(new Date('2026-11-08'))
   })
-  it('glossary entries, communities and pages enter; an invalid date becomes absent, not an error', () => {
-    const list = buildSitemap(base({ comunidades: [{ id: 'ob_c1', atividadeEm: 'lixo' }] }))
-    expect(list.some((e) => e.url === 'https://x.test/en/glossario/rover')).toBe(true)
-    expect(list.some((e) => e.url === 'https://x.test/pt/paginas/ob_p1')).toBe(true)
-    const c = list.find((e) => e.url === 'https://x.test/pt/comunidades/ob_c1')
-    expect(c).toBeDefined()
-    expect(c?.lastModified).toBeUndefined()
+  it('glossary entries enter, and invalid dates are omitted', () => {
+    const entry = buildSitemap(base({ verbetes: { en: [{ slug: 'rover', atualizadoEm: 'bad' }] } }))
+      .find((e) => e.url === 'https://x.test/en/glossario/rover')
+    expect(entry).toBeDefined()
+    expect(entry?.lastModified).toBeUndefined()
   })
-  it('the community id is escaped in the URL', () => {
-    const list = buildSitemap(base({ comunidades: [{ id: 'a b/c' }] }))
-    expect(list.some((e) => e.url === 'https://x.test/pt/comunidades/a%20b%2Fc')).toBe(true)
-  })
-  it('no route outside the index (app, search, profile) appears, in any language', () => {
-    for (const e of buildSitemap(base())) expect(outsideIndex(e.url.replace(/^https:\/\/x\.test\/(pt|en)/, '') || '/'), e.url).toBe(false)
+  it('excludes login, feeds and social sections, even if publicly readable', () => {
+    const list = buildSitemap(base())
+    expect(list.some((e) => /\/(?:entrar|linha|comunidades|paginas|ranking)(?:\/|$)/.test(new URL(e.url).pathname))).toBe(false)
+    for (const e of list.filter((entry) => !entry.url.includes('/guias/'))) {
+      expect(routePolicy(new URL(e.url).pathname, true).index, e.url).toBe(true)
+    }
   })
   it('does not repeat an address', () => {
     const urls = buildSitemap(base()).map((e) => e.url)

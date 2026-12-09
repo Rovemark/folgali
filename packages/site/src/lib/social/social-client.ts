@@ -28,7 +28,7 @@ export type RelayFeature =
   // 0.5.0 and 0.9.0: images (only when the operator turns `midia` on), the profile gallery, and photos on the profile
   | 'midia' | 'galeria-de-perfil' | 'midia-de-perfil'
   // 0.11.0 (proposal 0013): attachments without approval on posts, replies, forum topics and forum replies
-  | 'midia-livre'
+  | 'midia-livre' | 'midia-social'
   // 0.11.0 part 3: video attachments (only when the operator turns `RELAY_VIDEO` on)
   | 'video'
   // 0.10.0 (proposal 0012, docs/PROTOCOL.md section 20)

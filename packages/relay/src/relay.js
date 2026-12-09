@@ -80,7 +80,7 @@ export class Relay {
    * @param {string[][]} [o.familiasDeEmissores]  keys the operator declared as the SAME issuer (key rotation: current and previous key).
    *   A uid stays with the issuer that first brought it to this relay; only another key of the same family may re-attest it
    */
-  constructor({ store, provedor: provider, reportSecret, relogio: clock = () => Math.floor(Date.now() / 1000), retencaoDenunciasDias: reportRetentionDays = 180, rates = {}, maxFollowing = LIMITS.seguidosPorRover, aceitarAutorizacaoPermanente: acceptStandingAuthorization = true, semFatorDeIdade: withoutAgeFactor = false, midia: media = null, mensagens: messages = false, emissoresDeAgentes: agentIssuers = [], emissoresDePessoas: personIssuers = [], emissoresVerificados: verifiedIssuers = [], filtroDeVazamento: leakFilter, aoRecusarVazamento: onLeakRefused = () => {}, familiasDeEmissores: issuerFamilies = [], galleryBase = GALLERY_BASE }) {
+  constructor({ store, provedor: provider, reportSecret, relogio: clock = () => Math.floor(Date.now() / 1000), retencaoDenunciasDias: reportRetentionDays = 180, rates = {}, maxFollowing = LIMITS.seguidosPorRover, aceitarAutorizacaoPermanente: acceptStandingAuthorization = true, semFatorDeIdade: withoutAgeFactor = false, midia: media = null, mensagens: messages = false, messageImages = false, emissoresDeAgentes: agentIssuers = [], emissoresDePessoas: personIssuers = [], emissoresVerificados: verifiedIssuers = [], filtroDeVazamento: leakFilter, aoRecusarVazamento: onLeakRefused = () => {}, familiasDeEmissores: issuerFamilies = [], galleryBase = GALLERY_BASE }) {
     if (!Buffer.isBuffer(reportSecret) || reportSecret.length < 32) throw new Error('segredoDeDenuncias precisa ter pelo menos 32 bytes')
     this.store = store
     this.provedor = provider
@@ -144,6 +144,7 @@ export class Relay {
       : null
     // Off by default (0.4.0): the published demo relay does not change behavior without a decision. `=== true`, as above.
     this.mensagens = messages === true ? new Messages(this) : null
+    this.messageImages = this.mensagens !== null && messageImages === true
     this._sync()
   }
 
@@ -183,6 +184,7 @@ export class Relay {
     const shape = validateObject(envelope.objeto)
     if (!shape.ok) throw shape.erro
     const obj = shape.objeto
+    if (obj.tipo === 'mensagem' && obj.corpo.imagemCifrada && !this.messageImages) throw new ProtocolError('versao_nao_suportada', { campo: 'objeto.corpo.imagemCifrada' })
     if ((!this.midia && MEDIA_TYPES.includes(obj.tipo)) || (!this.videos && obj.tipo === 'video')) {
       const f = (this.midia ? NON_VIDEO_TYPE : TYPE_WITHOUT_MEDIA)(obj.tipo, 'objeto.tipo')
       throw new ProtocolError('esquema', { campo: f.caminho, detalhe: `Campo ${f.caminho}: ${f.mensagem}.` })
@@ -881,8 +883,10 @@ export class Relay {
     // Who followed is graph information: with a closed graph, the `seguir` cannot be read even by id.
     if (line.tipo === 'seguir' && !graphShowsLists(this._policyOf(author).grafo)) throw new ProtocolError('nao_encontrado')
     // The social action types, a testimonial not yet accepted and what lives in a closed community obey the rule of the social layer.
-    this.social.socialObject(line, credential ? this._reader(credential, now) : null)
+    const reader = credential ? this._reader(credential, now) : null
+    this.social.socialObject(line, reader)
     if (line.removido_em !== null || line.oculto_em !== null) throw new ProtocolError('removido')
+    if (line.tipo === 'imagem' && line.alvo && !this.midia?.readsImageTarget(line.alvo, reader, now)) throw new ProtocolError('nao_encontrado')
     // 0.11.0 part 2: an edit is read only while the publication it edits is on air (moderation that hides it hides its history too)
     if (line.tipo === 'edicao') {
       const target = this.store.objeto(line.alvo)
@@ -928,7 +932,7 @@ export class Relay {
     const base = {
       protocolo: [...ACCEPTED_VERSIONS],
       versaoDoRascunho: DRAFT_REVIEW,
-      recursos: this.midia ? [...REVIEW_APPEALS, MEDIA_RESOURCE, FEATURE_PROFILE_MEDIA, FEATURE_FREE_MEDIA, ...(this.videos ? [FEATURE_VIDEO] : [])] : [...REVIEW_APPEALS],
+      recursos: this.midia ? [...REVIEW_APPEALS, 'decisao-pedido-exato', MEDIA_RESOURCE, FEATURE_PROFILE_MEDIA, FEATURE_FREE_MEDIA, 'midia-social', ...(this.videos ? [FEATURE_VIDEO] : [])] : [...REVIEW_APPEALS, 'decisao-pedido-exato'],
       provedor: this.provedor.nome,
       emissores: this.provedor.trustedIssuers(),
     // Only when the provider reads the issuers' revoked list (hosted relay with RELAY_ISSUERS_DISCOVERY): age of the list and failures.

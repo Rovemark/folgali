@@ -25,6 +25,33 @@ export async function jsonBody(req: NextRequest, max = 16_384): Promise<Record<s
 
 export const isFailure = (x: unknown): x is Failure => typeof x === 'object' && x !== null && 'status' in x && 'code' in x && 'message' in x
 
+/** Binary upload cap, including clients that omit Content-Length. */
+export async function bodyUpTo(req: Request, max: number): Promise<Uint8Array | null> {
+  const declared = Number(req.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > max) return null
+  if (!req.body) return new Uint8Array()
+  const parts: Uint8Array[] = []
+  let total = 0
+  const reader = req.body.getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.length
+    if (total > max) {
+      void reader.cancel().catch(() => {})
+      return null
+    }
+    parts.push(value)
+  }
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const part of parts) {
+    out.set(part, offset)
+    offset += part.length
+  }
+  return out
+}
+
 export const NOT_READY: Failure = { status: 503, code: 'indisponivel', message: 'Escrever e reivindicar ainda não estão ligados neste site.' }
 export const SIGNED_OUT: Failure = { status: 401, code: 'sem_sessao', message: 'Entre com a conta Rovemark para continuar.' }
 export const NO_CONSENT: Failure = { status: 403, code: 'aceite', message: 'Aceite os Termos da folgali antes de escrever.' }

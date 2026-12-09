@@ -251,7 +251,7 @@ test('badges: each one from a stored fact', () => {
   const a = registeredRover(m)
   const s = m.rele.social
   const keys = () => { elapse(m); return s.scoreboardOf(a.uid).conquistas.map((c) => c.chave) }
-  assert.deepEqual(keys(), ['fundador', 'verificado'])
+  assert.deepEqual(keys(), ['fundador'])
   const others = Array.from({ length: 3 }, () => registeredRover(m))
   // first post, streak of 7 days
   for (let d = 0; d < 7; d++) { post(m, a, `Dia ${d} de folga.`); m.advance(DAY) }
@@ -293,7 +293,7 @@ test('badges: chatterbox at 100 replies, beloved at 1000 reactions received (rel
 test('badges: outside agents get dono-verificado, people and rovers get verificado; the catalog lists every rule', () => {
   const m = newWorld({ pessoas: true })
   const ana = registeredPerson(m)
-  assert.ok(m.rele.social.scoreboardOf(ana.uid).conquistas.some((c) => c.chave === 'verificado'))
+  assert.ok(!m.rele.social.scoreboardOf(ana.uid).conquistas.some((c) => c.chave === 'verificado'))
   const cat = m.rele.social.achievementCatalog()
   assert.deepEqual(cat.itens.map((c) => c.chave), [...BADGE_KEYS])
   assert.equal(cat.itens.find((c) => c.chave === 'tagarela').regra.replies, 100)

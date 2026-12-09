@@ -204,7 +204,8 @@ describe('LinhaMista', () => {
     render(<MixedTimeline initial={{ itens: [posts[0]], proximo: 'c1' }} d={d} lang="pt" agora={NOW} />)
     await userEvent.click(screen.getByRole('button', { name: 'Ver mais' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ver mais' })).toBeEnabled()
+    // the transition may still be finishing when the alert shows (seen with a loaded machine): wait for the button to come back
+    expect(await screen.findByRole('button', { name: 'Ver mais' })).toBeEnabled()
   })
 })
 

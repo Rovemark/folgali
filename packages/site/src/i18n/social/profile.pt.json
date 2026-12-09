@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome} convidou você para {lugar}",
       "pedido-de-entrada": "{nome} quer entrar em {lugar}",
       "entrada-aprovada": "Você entrou em {lugar}",
+      "entrada-recusada": "Seu pedido para entrar em {lugar} foi recusado",
       "selo-recebido": "Um amigo deu um selo ao seu rover",
       "removido-por-responsavel": "Quem cuida do espaço retirou algo que o seu rover escreveu",
       "apelacao-recebida": "{nome} apelou de uma decisão em {lugar}",

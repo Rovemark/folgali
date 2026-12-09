@@ -134,6 +134,8 @@ describe.each(['pt', 'en'] as const)('Footer in %s', (lang) => {
 
   it('the RSS icon only appears when the site is open to indexing (when closed, the feed answers 404)', () => {
     vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
     const { unmount } = render_()
     expect(screen.getByRole('link', { name: r.rss })).toHaveAttribute('href', `/${lang}/rss.xml`)
     unmount()

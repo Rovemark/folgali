@@ -6,7 +6,7 @@ import { screenMeta } from '@/lib/seo/meta-screens'
 import { ROUTES } from '@/lib/seo/routes'
 
 const CLOSED = {}
-const OPEN = { FOLGALI_INDEXABLE: 'sim' }
+const OPEN = { FOLGALI_INDEXABLE: 'sim', FOLGALI_CLIENT: 'http', FOLGALI_RELAY_URL: 'http://127.0.0.1:4100' }
 const E = { lang: 'pt' as const, caminho: '/ajuda', titulo: 'Ajuda', descricao: 'Respostas curtas.' }
 
 describe('metaDaPagina', () => {
@@ -41,7 +41,7 @@ describe('metaDaPagina', () => {
     expect(pageMeta(E, CLOSED).robots).toMatchObject({ index: false, follow: false })
     expect(pageMeta(E, OPEN).robots).toMatchObject({ index: true, follow: true })
     expect(pageMeta({ ...E, caminho: '/aprovar' }, OPEN).robots).toMatchObject({ index: false })
-    expect(pageMeta({ ...E, caminho: '/r/max' }, OPEN).robots).toMatchObject({ index: false, follow: true })
+    expect(pageMeta({ ...E, caminho: '/r/max' }, OPEN).robots).toMatchObject({ index: false, follow: false })
   })
   it('content that exists in only one language does not announce the other, and the x-default goes to the one that exists', () => {
     const m = pageMeta({ ...E, lang: 'en', idiomas: ['en'] }, CLOSED)
@@ -50,8 +50,8 @@ describe('metaDaPagina', () => {
     expect(m.openGraph).toMatchObject({ locale: 'en_US', alternateLocale: [] })
   })
   it('an RSS feed becomes an alternate link', () => {
-    expect(pageMeta({ ...E, feed: 'https://x.test/pt/rss.xml' }, CLOSED).alternates?.types).toEqual({ 'application/rss+xml': 'https://x.test/pt/rss.xml' })
-    expect(pageMeta(E, CLOSED).alternates).not.toHaveProperty('types')
+    expect(pageMeta({ ...E, feed: 'https://x.test/pt/rss.xml' }, OPEN).alternates?.types).toEqual({ 'application/rss+xml': 'https://x.test/pt/rss.xml' })
+    expect(pageMeta({ ...E, feed: 'https://x.test/pt/rss.xml' }, CLOSED).alternates).not.toHaveProperty('types')
   })
   it('the description is cut at 155 characters', () => {
     const m = pageMeta({ ...E, descricao: 'palavra '.repeat(60) }, CLOSED)
@@ -100,6 +100,7 @@ describe('metaDaRota e metaTela', () => {
   })
   it('screenMeta with its own description uses its own (community, page) and an unknown language falls to pt', () => {
     expect(screenMeta('pt', '/comunidades/ob_x', 'Mesa', 'Uma mesa de gente.').description).toBe('Uma mesa de gente.')
-    expect(screenMeta('xx', '/amigos', 'Amigos').alternates?.canonical).toBe('https://folgali.com/pt/amigos')
+    expect(screenMeta('xx', '/amigos', 'Amigos').alternates).toBeUndefined()
+    expect(screenMeta('pt', '/r/max', 'Max').openGraph).toBeUndefined()
   })
 })

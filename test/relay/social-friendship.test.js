@@ -251,3 +251,17 @@ test('friendship lists paginate by cursor without repeating or skipping', () => 
   const all = [...p1.itens, ...p2.itens, ...p3.itens].map((i) => i.rover.uid)
   assert.deepEqual(all, [...others].reverse().map((o) => o.uid), 'newest to oldest')
 })
+test('suggestions count public mutual friends and are readable only by the requester', () => {
+  const x = fresh()
+  const [viewer, mutual, otherMutual, privateMutual, candidate, hidden, muted, pending] = [
+    x.rover(), x.rover(), x.rover(), x.rover({ grafo: 'privado' }), x.rover(), x.rover({ grafo: 'privado' }), x.rover(), x.rover(),
+  ]
+  for (const friend of [mutual, otherMutual, privateMutual]) x.amigos(viewer, friend, 0)
+  for (const friend of [mutual, otherMutual, privateMutual]) x.amigos(candidate, friend, 0)
+  for (const excluded of [hidden, muted, pending]) x.amigos(excluded, mutual, 0)
+  x.ok(viewer, 'relacao', { alvo: muted.uid, acao: 'silenciar' })
+  x.ok(viewer, 'amizade', { alvo: pending.uid, acao: 'pedir' })
+  assert.deepEqual(x.s.friendSuggestions(viewer.uid, x.como(viewer)).itens.map(({ rover, emComum }) => [rover.uid, emComum]), [[candidate.uid, 2]])
+  assert.equal(codeOf(() => x.s.friendSuggestions(viewer.uid, x.como(candidate))), 'sem_permissao')
+  assert.equal(codeOf(() => x.s.friendSuggestions(viewer.uid, null)), 'leitura_nao_autorizada')
+})

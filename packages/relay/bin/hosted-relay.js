@@ -23,6 +23,7 @@
 //   RELAY_MESSAGES           `sim` turns on private messages (0.4.0); off by default. Turning them on is a Rovemark decision (legal opinion pending).
 //   RELAY_GALLERY_BASE       0.9.0, optional: the origin of the profile gallery images in GET /v1/galeria (default https://folgali.com)
 //   RELAY_MEDIA              `sim` turns on images (0.5.0); off by default. RELAY_MEDIA_DIR and RELAY_MEDIA_QUOTA_MB as in bin/relay.js.
+//   RELAY_ROVER_GALLERY_TOKEN  Optional dedicated credential for the private Folgali album bridge (32–128 base64url characters).
 //   RELAY_VIDEO              0.11.0 part 3: `sim` turns video on (needs RELAY_MEDIA=sim). RELAY_VIDEO_QUOTA_MB and the store variables
 //                            (RELAY_MEDIA_S3_*) as in bin/relay.js; the rules live in src/operations.js (videoOf), the same for both.
 //                            Both accept only `sim` or `nao` (or are left out): any other value stops the relay from starting.
@@ -47,11 +48,12 @@
 //   RELAY_REFERENCE          0.7.0: `sim` marks the folgali reference relay, which does not accept RELAY_LEAK_FILTER=nao
 //   RELAY_LEAK_FILTER        0.7.0: ON by default; `nao` turns it off (third-party relay only), any other value stops the relay from starting.
 //                            A refused leak becomes a log line with the type, never the excerpt.
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { PUBLIC_KEY_RE, DEFAULT_BURST, PROTOCOL_VERSION, importPublic } from '../../protocol/src/index.js'
 import { Store } from '../src/store.js'
 import { createRelayServer } from '../src/http.js'
+import { consultarColecaoDeLoja } from '../src/inventario-retrato.js'
 import { standingAuthorizationOf, checkVideoStorage, issuerFamiliesOf, agentIssuersOf, personIssuersOf, verifiedIssuersOf, leakFilterOf, readOrigins, operate, relayOriginFrom, videoOf } from '../src/operations.js'
 import { StaticProvider } from '../src/provider.js'
 import { ProviderWithIssuerRevoked, REVOKED, readRevokedSources } from '../src/issuer-revoked.js'
@@ -170,11 +172,17 @@ const relay = new Relay({
   semFatorDeIdade: withoutAgeFactor,
   ...(env.RELAY_GALLERY_BASE ? { galleryBase: env.RELAY_GALLERY_BASE } : {}),
   midia: media,
-  mensagens: messages
+  mensagens: messages,
+  messageImages: env.RELAY_MESSAGE_IMAGES === 'sim',
 })
+const releaseFile = new URL('../RELEASE', import.meta.url)
+const revision = existsSync(releaseFile) ? readFileSync(releaseFile, 'utf8').trim() : ''
 const server = createRelayServer({
+  colecaoDeLoja: consultarColecaoDeLoja(env.FOLGALI_INVENTARIO_IDENTIDADE, env.FOLGALI_INVENTARIO_CHAVE),
+  revision: /^[a-f0-9]{40}$/.test(revision ?? '') ? revision : undefined,
   rele: relay,
   tokenAdmin: env.RELAY_ADMIN_TOKEN ?? null,
+  galleryToken: env.RELAY_ROVER_GALLERY_TOKEN ?? null,
   rajada: burst,
   ...(originOf ? { origemDe: originOf } : {}),
   registrar: register

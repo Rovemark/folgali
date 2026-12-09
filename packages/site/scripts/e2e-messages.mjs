@@ -115,9 +115,9 @@ const onDisk = () => ['', '-wal', '-shm'].map((s) => `${DB}${s}`).filter((f) => 
 
 const pilots = []
 try {
-  await start('relay', ['--disable-warning=ExperimentalWarning', path.join(REPO, 'packages/relay/bin/relay.js')], {
+  await start('relay', ['--disable-warning=ExperimentalWarning', path.join(REPO, 'packages/relay/bin/hosted-relay.js')], {
     cwd: REPO, ready: /"ouvindo"/,
-    env: { ...inherited, RELAY_MESSAGES: 'sim', RELAY_ISSUERS: people.publicKey, RELAY_PEOPLE_ISSUERS: people.publicKey, RELAY_VERIFIED_ISSUERS: people.publicKey, RELAY_DB: DB, RELAY_PORT: String(pRelay), RELAY_REPORT_SECRET: 'ab'.repeat(32), RELAY_GALLERY_BASE: SITE },
+    env: { ...inherited, RELAY_MESSAGES: 'sim', RELAY_MESSAGE_IMAGES: 'sim', RELAY_BURST_CAPACITY: '2000', RELAY_BURST_PER_SECOND: '100', RELAY_ISSUERS: people.publicKey, RELAY_PEOPLE_ISSUERS: people.publicKey, RELAY_VERIFIED_ISSUERS: people.publicKey, RELAY_DB: DB, RELAY_PORT: String(pRelay), RELAY_REPORT_SECRET: 'ab'.repeat(32), RELAY_GALLERY_BASE: SITE },
   })
   await start('site', ['server.js'], {
     cwd: standalone, ready: /Ready|started|127\.0\.0\.1/i,
@@ -156,6 +156,17 @@ try {
       await b.view(width, theme)
       await ev('window.scrollTo(0,0)')
       await sleep(700)
+      if (name === '11-anexo-privado') {
+        await ev(`(async()=>{
+          const image=document.querySelector('.cv-msg-image');
+          await image.decode();
+          const box=document.querySelector('.cv-scroll');
+          if (box.scrollHeight>box.clientHeight+1) box.scrollTop=box.scrollHeight;
+          else window.scrollBy({top:image.getBoundingClientRect().top-document.querySelector('.cv-head-chat').getBoundingClientRect().bottom-8,behavior:'instant'});
+          return true
+        })()`)
+        await sleep(200)
+      }
       const { data } = await pilot.page.send('Page.captureScreenshot', { format: 'jpeg', quality: 82, fromSurface: true })
       fs.writeFileSync(path.join(photos, `${name}-${width}-${theme}.jpg`), Buffer.from(data, 'base64'))
     }
@@ -360,6 +371,37 @@ try {
     await ana.waitFor(`[...document.querySelectorAll('.cv-msg .cv-text')].length===3`)
   })
 
+  await check('desktop uses three columns and the phone shows one pane at a time', async () => {
+    await ana.reset()
+    assert.equal(await ana.ev("getComputedStyle(document.querySelector('.cv-grid')).gridTemplateColumns.split(' ').length"), 3)
+    await ana.view(390, 'claro')
+    assert.deepEqual(await ana.ev("[...document.querySelectorAll('.cv-col')].filter((el)=>getComputedStyle(el).display!=='none').map((el)=>el.classList[1])"), ['cv-chat'])
+    await ana.reset()
+  })
+
+  await check('a private picture renders only after opening the signed conversation; the relay stores an encrypted block', async () => {
+    const { root } = await ana.pilot.page.send('DOM.getDocument')
+    const { nodeId } = await ana.pilot.page.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.cv-image-input input' })
+    assert.ok(nodeId)
+    await ana.pilot.page.send('DOM.setFileInputFiles', { nodeId, files: [path.join(SITE_DIR, 'public/marca/folgali/og/hero-skate.jpg')] })
+    const caption = 'Foto que só a Bia pode abrir pela conversa.'
+    await say(ana, caption)
+    await bia.goto(`${SITE}/pt/mensagens/${conversation}`)
+    await bia.waitFor("document.querySelector('.cv-msg[data-minha=false] .cv-msg-image')?.naturalWidth>0")
+    const [last] = rows('SELECT id, envelope FROM mensagens ORDER BY seq DESC LIMIT 1')
+    const stored = JSON.parse(last.envelope).objeto.corpo
+    assert.equal(Buffer.from(stored.imagemCifrada, 'base64url').length, 8192 + 16)
+    assert.equal((await relay(`/v1/objetos/${last.id}`)).status, 404)
+    const publicHtml = await (await fetch(`${SITE}/pt/mensagens/${conversation}`)).text()
+    assert.ok(!publicHtml.includes(caption))
+    assert.ok(!publicHtml.includes(stored.imagemCifrada))
+    assert.ok(!onDisk().includes(caption))
+    await bia.shots4('11-anexo-privado', async () => {
+      await bia.goto(`${SITE}/pt/mensagens/${conversation}`)
+      await bia.waitFor("document.querySelector('.cv-msg[data-minha=false] .cv-msg-image')?.naturalWidth>0")
+    })
+  })
+
   console.log(`\n${n} checks passed${photos ? `, photos in ${photos}` : ''}`)
 } catch (e) {
   console.error(e)
@@ -369,4 +411,6 @@ try {
   for (const p of pilots) { try { await p.close() } catch { /* closed */ } }
   for (const c of Object.values(children)) c.kill()
   api.close()
+  api.closeAllConnections()
 }
+process.exit(process.exitCode ?? 0)

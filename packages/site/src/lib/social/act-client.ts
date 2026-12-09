@@ -11,7 +11,7 @@ import type { ActResult, SocialAct } from './social-client'
 export async function act(a: SocialAct): Promise<ActResponse> {
   if (!actsAsPerson()) return actAction(a)
   const r = await actAsPerson(a)
-  return r.ok ? { ok: true, resultado: r.resultado as ActResult['resultado'] } : { ok: false, codigo: r.codigo }
+  return r.ok ? { ok: true, resultado: r.resultado as ActResult['resultado'] } : { ok: false, codigo: r.codigo, ...(r.espera === undefined ? {} : { espera: r.espera }) }
 }
 
 /** What a proposal became: a draft for the rover (bridge) or an object the person already published (`publicado`, with its id). */
@@ -20,7 +20,7 @@ export type ProposalOutcome = ProposalResponse | { ok: true; publicado: { id: st
 export async function propose(type: SocialType, fields: Fields, destination: DraftTarget | null): Promise<ProposalOutcome> {
   if (!actsAsPerson()) return proposeAction(type, fields, destination)
   const r = await proposeAsPerson(type, fields)
-  return r.ok ? { ok: true, publicado: { id: r.id } } : { ok: false, codigo: r.codigo }
+  return r.ok ? { ok: true, publicado: { id: r.id } } : { ok: false, codigo: r.codigo, ...(r.espera === undefined ? {} : { espera: r.espera }) }
 }
 
 /**

@@ -2,7 +2,7 @@
 // The 0.3 routes over real HTTP: method, path, credential, pagination, shape of the response and of the errors.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { credentialOf, envelopeOf, publish, registeredRover } from '../helpers/test-relay.js'
+import { credentialOf, envelopeOf, publish, registeredPerson, registeredRover } from '../helpers/test-relay.js'
 import { start, TOKEN } from '../helpers/test-server.js'
 
 /** A world with a community, topic, page, friends and notifications, served over real HTTP. */
@@ -123,6 +123,102 @@ test('own and moderation routes: no credential 401, another rover 403, anonymous
     const otherRoute = await s.call('GET', `/v1/rovers/${ana.uid}/convites`, { cabecalhos: { authorization: header } })
     assert.equal(otherRoute.status, 401)
   } finally { await w.s.fechar() }
+})
+
+test('pending moderation notices can be recovered by their recipients and decisions reach the applicants', async () => {
+  const s = await start({ mundo: { pessoas: true }, rajada: { capacity: 1000, perSecond: 1000 } })
+  try {
+    const { m } = s
+    const [owner, moderator, member, other] = Array.from({ length: 4 }, () => registeredRover(m))
+    const [ana, bia] = Array.from({ length: 2 }, () => registeredPerson(m))
+    const community = publish(m, owner, 'comunidade-criar', {
+      nome: 'Comunidade de teste', descricao: '', regras: '', tema: 'rovers', acesso: 'moderada', categorias: []
+    }).id
+    for (const [rover, role] of [[moderator, 'moderador'], [member, 'membro']]) {
+      m.store.executar('INSERT INTO membros (comunidade, uid, papel, desde) VALUES (:id, :uid, :role, :t)', {
+        id: community, uid: rover.uid, role, t: m.relogio.agora
+      })
+    }
+    const notices = (who) => `/v1/rovers/${who.uid}/notificacoes`
+    const pending = (who) => `${notices(who)}/pedidos-pendentes`
+    const queue = `/v1/comunidades/${community}/pedidos`
+    const decisions = `${queue}/decisoes`
+    const read = (who, path) => s.call('GET', path, { cabecalhos: who ? { authorization: credentialOf(m, who, path) } : {} })
+    const write = (envelope) => s.call('POST', '/v1/objetos', { corpo: envelope })
+    const action = (who, acao) => publish(m, who, 'comunidade-adesao', { comunidade: community, acao })
+    const decision = async (who, target, acao) => {
+      const envelope = envelopeOf(m, who, 'comunidade-gestao', { comunidade: community, alvo: target.uid, acao, motivo: null })
+      const result = await write(envelope)
+      if (result.status === 201) who.cabeca = envelope.objeto.id
+      return result
+    }
+
+    const request = envelopeOf(m, ana, 'comunidade-adesao', { comunidade: community, acao: 'entrar' })
+    assert.equal((await write(request)).json.resultado, 'pendente')
+    ana.cabeca = request.objeto.id
+    assert.equal((await write(request)).json.estado, 'duplicado')
+    const repeated = envelopeOf(m, ana, 'comunidade-adesao', { comunidade: community, acao: 'entrar' })
+    assert.equal((await write(repeated)).json.erro.codigo, 'ja_existe')
+
+    // Emulate a pending row written by the deployed revision, before it stored the join action id.
+    m.store.executar('UPDATE pedidos_de_entrada SET objeto = NULL WHERE comunidade = :id AND uid = :uid', { id: community, uid: ana.uid })
+    for (const recipient of [owner, moderator]) {
+      const history = await read(recipient, notices(recipient))
+      const recovery = await read(recipient, pending(recipient))
+      assert.equal(recovery.status, 200)
+      assert.equal(recovery.cab.get('cache-control'), 'no-store')
+      assert.deepEqual(recovery.json.itens, history.json.itens)
+      assert.deepEqual(recovery.json.itens.map((n) => [n.tipo, n.origem.uid, n.comunidade, n.objeto]), [['pedido-de-entrada', ana.uid, community, null]])
+      assert.deepEqual((await read(recipient, pending(recipient))).json, recovery.json, 'retries keep the original seq')
+    }
+    const original = (await read(owner, pending(owner))).json.itens[0].seq
+    assert.equal((await read(null, pending(owner))).status, 401)
+    assert.equal((await read(other, pending(owner))).status, 403)
+    assert.deepEqual((await read(member, pending(member))).json.itens, [])
+    assert.deepEqual((await read(other, pending(other))).json.itens, [])
+    assert.equal((await read(member, queue)).status, 403)
+    assert.equal((await decision(member, ana, 'aprovar-pedido')).status, 403)
+    assert.equal((await decision(other, ana, 'recusar-pedido')).status, 403)
+
+    assert.equal(action(ana, 'cancelar-pedido').resultado, 'fora')
+    assert.deepEqual((await read(owner, pending(owner))).json.itens, [])
+    assert.equal(action(ana, 'entrar').resultado, 'pendente', 'a second application in the same second is a different action')
+    assert.equal(action(bia, 'entrar').resultado, 'pendente')
+    const first = (await read(owner, `${pending(owner)}?limite=1`)).json
+    const second = (await read(owner, `${pending(owner)}?limite=1&antes=${first.proximo}`)).json
+    assert.deepEqual([...first.itens, ...second.itens].map((n) => n.origem.uid), [bia.uid, ana.uid])
+    assert.notEqual(second.itens[0].seq, original)
+    assert.equal(second.proximo, null)
+
+    assert.equal(publish(m, ana, 'relacao', { alvo: moderator.uid, acao: 'silenciar' }).estado, 'aceito')
+    assert.deepEqual((await read(moderator, queue)).json.itens.map((n) => n.rover.uid).sort(), [ana.uid, bia.uid].sort())
+    assert.equal((await decision(moderator, ana, 'aprovar-pedido')).json.resultado, 'membro')
+    m.store.executar("UPDATE membros SET papel = 'membro' WHERE comunidade = :id AND uid = :uid", { id: community, uid: moderator.uid })
+    assert.deepEqual((await read(moderator, pending(moderator))).json.itens, [])
+    assert.equal((await decision(moderator, bia, 'recusar-pedido')).json.erro.codigo, 'sem_permissao')
+    assert.equal((await decision(owner, bia, 'recusar-pedido')).json.resultado, 'fora')
+    assert.deepEqual((await read(owner, pending(owner))).json.itens, [])
+    assert.deepEqual((await read(moderator, pending(moderator))).json.itens, [])
+    for (const [person, type] of [[ana, 'entrada-aprovada'], [bia, 'entrada-recusada']]) {
+      const result = (await read(person, notices(person))).json.itens
+      assert.deepEqual(result.map((n) => [n.tipo, n.origem, n.comunidade]), [[type, null, community]])
+      assert.equal((await read(other, notices(person))).status, 403)
+    }
+    assert.deepEqual((await read(owner, decisions)).json.itens.map((n) => [n.decisao, n.pedido_de, n.papel]), [
+      ['recusar-pedido', bia.uid, 'dono'], ['aprovar-pedido', ana.uid, 'moderador']
+    ])
+    assert.equal((await read(member, decisions)).status, 403)
+    assert.equal((await read(null, `/v1/comunidades/${community}/moderacao/registro`)).json.itens.length, 0)
+
+    assert.equal(action(bia, 'entrar').resultado, 'pendente')
+    assert.deepEqual((await read(member, pending(member))).json.itens, [])
+    assert.equal(publish(m, owner, 'comunidade-posse', { comunidade: community, acao: 'transferir', novoDono: member.uid }).estado, 'aceito')
+    const inherited = (await read(member, pending(member))).json.itens
+    assert.deepEqual(inherited.map((n) => [n.tipo, n.origem.uid]), [['pedido-de-entrada', bia.uid]])
+    assert.deepEqual((await read(member, pending(member))).json.itens, inherited)
+    assert.equal((await decision(member, bia, 'aprovar-pedido')).json.resultado, 'membro')
+    assert.deepEqual((await read(member, pending(member))).json.itens, [])
+  } finally { await s.fechar() }
 })
 
 test('invalid parameters give 422 with the field; invalid id formats give 404; wrong method 405', async () => {

@@ -31,10 +31,13 @@ export interface PersonState {
   expiresAt?: number | null
 }
 
-async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown, idempotency?: string): Promise<T> {
+  const headers = new Headers({ accept: 'application/json' })
+  if (body !== undefined) headers.set('content-type', 'application/json')
+  if (idempotency) headers.set('idempotency-key', idempotency)
   const r = await fetch(path, {
     method,
-    headers: body === undefined ? { accept: 'application/json' } : { 'content-type': 'application/json', accept: 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin',
   })
@@ -334,5 +337,5 @@ export function myRoversOnce(): Promise<MyRovers | null> {
 }
 
 /** Asks her rover privately about a post (nothing is published). */
-export const askRoverPrivately = (x: { texto: string; rover?: string; sobre?: string | null; onde?: 'p' | 't'; idioma: string }) =>
-  api<{ pedido: { id: string; estado: string } }>('POST', '/api/rover/pedidos', x)
+export const askRoverPrivately = (x: { texto: string; rover?: string; sobre?: string | null; onde?: 'p' | 't'; idioma: string }, idempotency?: string) =>
+  api<{ pedido: { id: string; estado: string } }>('POST', '/api/rover/pedidos', x, idempotency)

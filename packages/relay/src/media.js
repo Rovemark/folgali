@@ -63,6 +63,19 @@ CREATE TABLE IF NOT EXISTS anexos_removidos (
   motivo TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS anexos_removidos_alvo ON anexos_removidos(alvo);
+CREATE TABLE IF NOT EXISTS rover_galeria (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  rover TEXT NOT NULL,
+  titular TEXT NOT NULL,
+  hash TEXT NOT NULL REFERENCES midia(hash) ON DELETE CASCADE,
+  UNIQUE (rover, titular, hash)
+);
+CREATE INDEX IF NOT EXISTS rover_galeria_album ON rover_galeria(rover, titular, seq DESC);
+CREATE INDEX IF NOT EXISTS rover_galeria_hash ON rover_galeria(hash);
+CREATE TABLE IF NOT EXISTS rover_galeria_exclusoes (
+  conta TEXT PRIMARY KEY,
+  ate INTEGER NOT NULL
+);
 `
 
 // An `imagem` object is live: it has an envelope, was not removed or hidden, is not blocked, the author is visible and, if it is an
@@ -76,11 +89,14 @@ const IMAGE_IN_FLIGHT = `
 
 // A file that is PENDING (uploaded, cited by no `imagem` object and no video poster) and still kept: some upload of it in the last
 // `pendenteS`, and the file younger than `pendenteMaxS`. Alias `m` (midia); parameters :desde (now - pendenteS) and :limite (now - pendenteMaxS).
+const galleryReference = 'SELECT 1 FROM rover_galeria g WHERE g.hash = m.hash'
 const pendingWhere = (videos) => `NOT EXISTS (SELECT 1 FROM imagens i WHERE i.hash = m.hash)
+  AND NOT EXISTS (${galleryReference})
   ${videos ? 'AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.miniatura = m.hash)' : ''}
   AND EXISTS (SELECT 1 FROM midia_envios e WHERE e.hash = m.hash AND e.em > :desde) AND m.recebida_em > :limite`
 
 const summary = (l) => ({ id: l.id, hash: l.hash, formato: l.formato, largura: l.largura, altura: l.altura, bytes: l.bytes, alt: l.alt, ordem: l.ordem })
+const IMAGE_TARGETS = Object.freeze([...ATTACHMENT_TARGETS, 'recado', 'depoimento', 'pagina-publicar'])
 
 /** The only place where a disk path is born. Throws unless the hash is exactly 64 lowercase hexadecimal characters. */
 export function hashPath(dir, hash) {
@@ -105,6 +121,10 @@ export class Media {
     this._lastCollect = -Infinity
     mkdirSync(dir, { recursive: true, mode: 0o700 })
     this.a.db.exec(MEDIA_SCHEMA)
+    if (!this.a.todos('PRAGMA table_info(rover_galeria)').some((column) => column.name === 'conta')) {
+      this.a.db.exec('ALTER TABLE rover_galeria ADD COLUMN conta TEXT')
+    }
+    this.a.db.exec('CREATE INDEX IF NOT EXISTS rover_galeria_conta ON rover_galeria(conta)')
   }
 
   agora() { return this.rele.relogio() }
@@ -120,7 +140,7 @@ export class Media {
       // 0.11.0 (proposal 0013): no human approval per image, the types an image attaches to, and the account-age wait of a
       // non-verified account
       aprovacao: false,
-      alvosDeAnexo: [...ATTACHMENT_TARGETS],
+      alvosDeAnexo: [...IMAGE_TARGETS],
       idadeMinimaS: MEDIA_LIMITS.idadeMinimaS,
       cotaBytes: this.cotaBytes
     }
@@ -195,7 +215,8 @@ export class Media {
     try {
       this.a.transaction(() => {
         this.a.executar(
-          'INSERT OR REPLACE INTO midia (hash, formato, largura, altura, bytes, recebida_em) VALUES (:hash, :formato, :largura, :altura, :bytes, :agora)',
+          `INSERT INTO midia (hash, formato, largura, altura, bytes, recebida_em) VALUES (:hash, :formato, :largura, :altura, :bytes, :agora)
+           ON CONFLICT(hash) DO UPDATE SET recebida_em = excluded.recebida_em`,
           { ...reply, agora: now }
         )
         this.a.executar('INSERT INTO midia_envios (hash, uid, em) VALUES (:hash, :uid, :agora)', { hash, uid, agora: now })
@@ -214,7 +235,7 @@ export class Media {
    */
   _checkPending(hash, uid, size, now) {
     // a file some object already cites is not pending: uploading it again holds nothing new
-    if (this.a.um(`SELECT 1 AS x FROM imagens WHERE hash = :hash ${this.rele.videos ? 'UNION SELECT 1 FROM videos WHERE miniatura = :hash' : ''} LIMIT 1`, { hash })) return
+    if (this.a.um(`SELECT 1 FROM imagens WHERE hash = :hash UNION SELECT 1 FROM rover_galeria WHERE hash = :hash ${this.rele.videos ? 'UNION SELECT 1 FROM videos WHERE miniatura = :hash' : ''} LIMIT 1`, { hash })) return
     const params = { uid, desde: now - MEDIA_LIMITS.pendenteS, limite: now - MEDIA_LIMITS.pendenteMaxS }
     const mine = `${pendingWhere(this.rele.videos)} AND EXISTS (SELECT 1 FROM midia_envios e2 WHERE e2.hash = m.hash AND e2.uid = :uid AND e2.em > :desde)`
     const r = this.a.um(`SELECT COALESCE(SUM(m.bytes), 0) AS n, MAX(CASE WHEN m.hash = :hash THEN 1 ELSE 0 END) AS ja FROM midia m WHERE ${mine}`, { ...params, hash })
@@ -239,6 +260,102 @@ export class Media {
     const temporary = join(dir, `.tmp-${randomBytes(8).toString('hex')}`)
     writeFileSync(temporary, bytes, { mode: 0o600, flag: 'wx' })
     renameSync(temporary, path)
+  }
+
+  /** Album references never make a blob public through the object-media routes. */
+  gallery(rover, titular, before) {
+    this.requireGalleryRover(rover)
+    const album = { rover, titular }
+    const photos = this.a.todos(
+      `SELECT g.seq, g.hash, m.formato, m.largura, m.altura FROM rover_galeria g JOIN midia m ON m.hash = g.hash
+       WHERE g.rover = :rover AND g.titular = :titular AND (:before IS NULL OR g.seq < :before) ORDER BY g.seq DESC LIMIT 25`,
+      { ...album, before }
+    )
+    const used = this.a.um('SELECT COUNT(*) AS n FROM rover_galeria WHERE rover = :rover AND titular = :titular', album).n
+    const items = photos.slice(0, 24)
+    return { usadas: used, fotos: items.map(({ seq: _seq, ...photo }) => photo), antes: photos.length > 24 ? items.at(-1).seq : null }
+  }
+
+  requireGalleryRover(rover) {
+    this.rele._sync()
+    const registered = this.rele.social.roverVisible(rover, this.agora())
+    if (!registered || registered.especie === 'pessoa' || this.rele.emissoresDeAgentes.includes(registered.emissor)) {
+      throw new ProtocolError('nao_encontrado')
+    }
+  }
+
+  putGalleryPhoto(rover, titular, limit, bytes, conta = null) {
+    this.requireGalleryRover(rover)
+    const clean = cleanImage(bytes)
+    if (!clean.ok) throw new ProtocolError(clean.codigo, { detalhe: `Motivo: ${clean.detalhe}.` })
+    const { hash, formato, largura, altura } = clean
+    const params = { rover, titular, hash }
+    const path = hashPath(this.dir, hash)
+    const now = this.agora()
+    if (now - this._lastCollect >= MEDIA_LIMITS.collectEveryS) this.collect(now)
+    let wrote = false
+    try {
+      return this.a.transaction(() => {
+        if (conta && this.a.um('SELECT 1 FROM rover_galeria_exclusoes WHERE conta = :conta AND ate > :now', { conta, now })) {
+          throw new ProtocolError('nao_encontrado')
+        }
+        if (this.a.um('SELECT 1 FROM midia_recusadas WHERE hash = :hash', { hash })) throw new ProtocolError('midia_recusada')
+        if (this.a.um('SELECT 1 FROM rover_galeria WHERE rover = :rover AND titular = :titular AND hash = :hash', params)) {
+          if (conta) this.a.executar('UPDATE rover_galeria SET conta = :conta WHERE rover = :rover AND titular = :titular AND hash = :hash AND conta IS NULL', { ...params, conta })
+          return { estado: 'duplicada', hash, formato, largura, altura }
+        }
+        const used = this.a.um('SELECT COUNT(*) AS n FROM rover_galeria WHERE rover = :rover AND titular = :titular', { rover, titular }).n
+        if (limit !== null && used >= limit) throw new ProtocolError('limite_de_estrutura', { detalhe: 'A galeria já atingiu a cota de fotos do plano.' })
+        const existing = this.a.um('SELECT 1 FROM midia WHERE hash = :hash', { hash })
+        if (!existing) {
+          const taken = this.a.um('SELECT COALESCE(SUM(bytes), 0) AS n FROM midia').n
+          if (taken + clean.bytes.length > this.cotaBytes) throw this._withoutQuota(taken, clean.bytes.length)
+          this.a.executar(
+            'INSERT INTO midia (hash, formato, largura, altura, bytes, recebida_em) VALUES (:hash, :formato, :largura, :altura, :bytes, :agora)',
+            { hash, formato, largura, altura, bytes: clean.bytes.length, agora: now }
+          )
+        }
+        if (!existing || !existsSync(path)) {
+          this._writeFile(path, clean.bytes)
+          wrote = !existing
+        }
+        this.a.executar('INSERT INTO rover_galeria (rover, titular, hash, conta) VALUES (:rover, :titular, :hash, :conta)', { ...params, conta })
+        return { estado: 'recebida', hash, formato, largura, altura }
+      })
+    } catch (error) {
+      if (wrote && !this.a.um('SELECT 1 FROM midia WHERE hash = :hash', { hash })) rmSync(path, { force: true })
+      throw error
+    }
+  }
+
+  /** Older album rows have only a per-rover owner tag. The site derives those tags without giving the relay the person's id. */
+  legacyGalleryRovers(after) {
+    return this.a.todos('SELECT DISTINCT rover FROM rover_galeria WHERE conta IS NULL AND rover > :after ORDER BY rover LIMIT 100', { after }).map(({ rover }) => rover)
+  }
+
+  eraseGalleryAccount(conta, previous) {
+    this.a.transaction(() => {
+      // Block writes already authorized by the site before the signed deletion arrived.
+      this.a.executar('INSERT OR REPLACE INTO rover_galeria_exclusoes (conta, ate) VALUES (:conta, :ate)', { conta, ate: this.agora() + 3600 })
+      this.a.executar('DELETE FROM rover_galeria WHERE conta = :conta', { conta })
+      for (const { rover, titular } of previous) {
+        this.a.executar('DELETE FROM rover_galeria WHERE conta IS NULL AND rover = :rover AND titular = :titular', { rover, titular })
+      }
+    })
+  }
+  galleryPhoto(rover, titular, hash) {
+    this.requireGalleryRover(rover)
+    if (!this.a.um('SELECT 1 FROM rover_galeria WHERE rover = :rover AND titular = :titular AND hash = :hash', { rover, titular, hash })) {
+      throw new ProtocolError('nao_encontrado')
+    }
+    return this._file(hash)
+  }
+
+  removeGalleryPhoto(rover, titular, hash) {
+    this.requireGalleryRover(rover)
+    const removed = this.a.executar('DELETE FROM rover_galeria WHERE rover = :rover AND titular = :titular AND hash = :hash', { rover, titular, hash }).changes
+    if (!removed) throw new ProtocolError('nao_encontrado')
+    return { removida: true }
   }
 
   // ====================================================================================================
@@ -267,9 +384,11 @@ export class Media {
     if (c.uso === 'anexo') {
       const p = this.a.objeto(c.alvo)
       // 0.11.0 (proposal 0013): an image attaches to a post, a reply, a forum topic or a forum reply (ATTACHMENT_TARGETS)
-      if (!p || !ATTACHMENT_TARGETS.includes(p.tipo) || this.a.bloqueado('objeto', p.id)) throw new ProtocolError('alvo_desconhecido', { campo: 'objeto.corpo.alvo', detalhe: `O anexo aponta para um destes: ${ATTACHMENT_TARGETS.join(', ')}.` })
+      if (!p || !IMAGE_TARGETS.includes(p.tipo) || this.a.bloqueado('objeto', p.id)) throw new ProtocolError('alvo_desconhecido', { campo: 'objeto.corpo.alvo', detalhe: `O anexo aponta para um destes: ${IMAGE_TARGETS.join(', ')}.` })
       if (p.removido_em !== null || p.oculto_em !== null) throw new ProtocolError('alvo_removido', { campo: 'objeto.corpo.alvo' })
       if (p.autor !== obj.autor) throw new ProtocolError('sem_permissao', { campo: 'objeto.corpo.alvo', detalhe: 'Só o autor anexa imagens ao que publicou.' })
+      if (p.tipo === 'depoimento' && p.estado !== 'pendente') throw new ProtocolError('sem_permissao', { campo: 'objeto.corpo.alvo', detalhe: 'O depoimento só recebe imagens enquanto aguarda a decisão.' })
+      if (!this.readsImageTarget(p.id, obj.autor, now)) throw new ProtocolError('alvo_desconhecido', { campo: 'objeto.corpo.alvo' })
       const active = this.a.todos(
         `SELECT i.ordem, i.hash FROM imagens i JOIN objetos o ON o.id = i.id WHERE i.alvo = :alvo AND o.envelope IS NOT NULL AND o.removido_em IS NULL`,
         { alvo: p.id }
@@ -317,7 +436,7 @@ export class Media {
 
   /** Effect of removal by the author on the media: the removed post takes its attachments with it. */
   onRemove(targetRow, now) {
-    if (ATTACHMENT_TARGETS.includes(targetRow?.tipo)) this._withdraw(this.a.todos('SELECT id FROM imagens WHERE alvo = :id', { id: targetRow.id }).map((l) => l.id), now)
+    if (IMAGE_TARGETS.includes(targetRow?.tipo)) this._withdraw(this.a.todos('SELECT id FROM imagens WHERE alvo = :id', { id: targetRow.id }).map((l) => l.id), now)
     if (targetRow?.tipo === 'imagem') this.a.executar('DELETE FROM imagens WHERE id = :id', { id: targetRow.id })
   }
 
@@ -335,6 +454,7 @@ export class Media {
     // uncited and no longer pending: no upload in the last `pendenteS`, or the file older than `pendenteMaxS`
     const orphans = this.a.todos(
       `SELECT hash FROM midia m WHERE NOT EXISTS (SELECT 1 FROM imagens i WHERE i.hash = m.hash)
+         AND NOT EXISTS (${galleryReference})
          ${this.rele.videos ? 'AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.miniatura = m.hash)' : ''}
          AND NOT (EXISTS (SELECT 1 FROM midia_envios e WHERE e.hash = m.hash AND e.em > :desde) AND m.recebida_em > :limite)`,
       { desde: now - MEDIA_LIMITS.pendenteS, limite: now - MEDIA_LIMITS.pendenteMaxS }
@@ -344,6 +464,7 @@ export class Media {
       if (!existsSync(hashPath(this.dir, hash))) this.a.executar('DELETE FROM midia WHERE hash = :hash', { hash })
     }
     this.a.executar('DELETE FROM midia_envios WHERE em <= :corte', { corte: now - 86400 })
+    this.a.executar('DELETE FROM rover_galeria_exclusoes WHERE ate <= :now', { now })
     return orphans.length
   }
 
@@ -356,15 +477,38 @@ export class Media {
   // READ
   // ====================================================================================================
 
+  readsImageTarget(id, reader, now) {
+    if (id === null) return true
+    const target = this.a.objeto(id)
+    const social = this.rele.social
+    if (!target?.envelope || target.removido_em !== null || target.oculto_em !== null || this.a.bloqueado('objeto', id) ||
+        !social.roverVisible(target.autor, now) || !social.readableSpace(target, reader)) return false
+    if (target.tipo === 'recado' || target.tipo === 'depoimento') {
+      if (!social.roverVisible(target.alvo, now) || social.blockBetween(target.autor, target.alvo)) return false
+    }
+    if (target.tipo !== 'depoimento' || target.estado === 'aceito') return true
+    return target.estado === 'pendente' && (reader === target.autor || reader === target.alvo)
+  }
+
+  imageForTarget(id, hash, credential) {
+    this.rele._sync()
+    const now = this.agora()
+    const reader = this.rele.social.leitor(credential, now)
+    if (!reader || !MEDIA_HASH_RE.test(hash) ||
+        !this.postImages(id, now, reader).some((image) => image.hash === hash)) throw new ProtocolError('nao_encontrado')
+    const image = this._file(hash)
+    return { tipo: image.tipo, dados: image.bytes.toString('base64') }
+  }
+
   /** The bytes of a hash that some live object cites. Any other case is `nao_encontrado`, identical (the route does not become a probe). */
   ler(hash) {
     this.rele._sync()
     if (!MEDIA_HASH_RE.test(hash)) throw new ProtocolError('nao_encontrado')
     const now = this.agora()
-    const visible = this.a.um(
-      `SELECT 1 AS x FROM imagens i JOIN objetos o ON o.id = i.id JOIN rovers r ON r.uid = o.autor WHERE i.hash = :hash AND ${IMAGE_IN_FLIGHT} LIMIT 1`,
+    const visible = this.a.todos(
+      `SELECT i.alvo FROM imagens i JOIN objetos o ON o.id = i.id JOIN rovers r ON r.uid = o.autor WHERE i.hash = :hash AND ${IMAGE_IN_FLIGHT}`,
       { hash, ...this.rele._visibilityParams(now) }
-    )
+    ).some((image) => this.readsImageTarget(image.alvo, null, now))
     // 0.11.0 part 3: the poster of a video on air is served like an attached image
     if (!visible && !this.rele.videos?.isThumbnailLive(hash, now)) throw new ProtocolError('nao_encontrado')
     return this._file(hash)
@@ -384,7 +528,8 @@ export class Media {
   }
 
   /** The live images of a post, in order. */
-  postImages(id, now) {
+  postImages(id, now, reader = null) {
+    if (!this.readsImageTarget(id, reader, now)) return []
     return this.a.todos(
       `SELECT i.* FROM imagens i JOIN objetos o ON o.id = i.id JOIN rovers r ON r.uid = o.autor WHERE i.alvo = :id AND ${IMAGE_IN_FLIGHT} ORDER BY i.ordem`,
       { id, ...this.rele._visibilityParams(now) }
@@ -395,9 +540,9 @@ export class Media {
    * Extra fields of an item that carries attachments (post; 0.11.0: reply, topic and forum reply): `imagens`, only when there are
    * any, and `anexosRemovidos` (0.11.0), only when moderation removed one of its attachments.
    */
-  itemExtra(line, now) {
-    if (!ATTACHMENT_TARGETS.includes(line.tipo)) return {}
-    const images = this.postImages(line.id, now)
+  itemExtra(line, now, reader = null) {
+    if (!IMAGE_TARGETS.includes(line.tipo) || !this.readsImageTarget(line.id, reader, now)) return {}
+    const images = this.postImages(line.id, now, reader)
     const removed = this.a.um('SELECT COUNT(*) AS n FROM anexos_removidos WHERE alvo = :id', { id: line.id }).n
     return { ...(images.length ? { imagens: images } : {}), ...(removed ? { anexosRemovidos: removed } : {}), ...(this.rele.videos ? this.rele.videos.itemExtra(line, now) : {}) }
   }

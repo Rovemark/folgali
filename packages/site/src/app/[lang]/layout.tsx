@@ -23,7 +23,6 @@ import { issuersReady } from '@/lib/folgali/issuers'
 import { currentPerson } from '@/lib/folgali/session'
 import { fontClasses } from '@/lib/fonts'
 import { META, dict, isReady, type Ready } from '@/lib/i18n'
-import { instDict } from '@/lib/i18n-extra'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { graph, organization, website } from '@/lib/seo/jsonld'
 import { metaRobots, routePolicy } from '@/lib/seo/policy'
@@ -59,14 +58,13 @@ const LIFE_SCRIPT = `(function(){try{if(!matchMedia('(prefers-reduced-motion: re
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params
+  const pathname = (await headers()).get('x-pathname') ?? ''
   const d = dict(isReady(lang) ? lang : 'pt')
   return {
     metadataBase: new URL(urlBase()),
     title: { default: d.meta.titulo, template: '%s · folgali' },
     description: d.meta.descricao,
-    // Closed by default (demonstration on a provisional domain, legal texts in draft). The flag FOLGALI_INDEXABLE=sim opens
-    // the public content; each page overrides it with its own route policy (src/lib/seo/policy.ts).
-    robots: metaRobots(routePolicy(`/${lang}`, indexable())),
+    robots: metaRobots(routePolicy(pathname, indexable())),
     icons: {
       icon: [
         { url: '/marca/folgali/icone-32.png', sizes: '32x32', type: 'image/png' },
@@ -94,7 +92,9 @@ export default async function Layout({ children, params }: { children: React.Rea
   const d = dict(lang)
   const shell = await loadShell()
   // the nonce the proxy put on this response's policy (src/proxy.ts): the two scripts below run only with it
-  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined
+  const requestHeaders = await headers()
+  const nonce = requestHeaders.get(NONCE_HEADER) ?? undefined
+  const editorial = routePolicy(requestHeaders.get('x-pathname') ?? '', indexable()).index
   const f = d.socFolgali
   const me = shell.eu
   // the phone's "Write" button, for a person signed in with Rovemark on the real site
@@ -150,7 +150,7 @@ export default async function Layout({ children, params }: { children: React.Rea
             {children}
           </main>
           <aside className="side" aria-label={f.lateral.titulo}>
-            <Lateral lang={lang} d={d} demonstracao={shell.demonstracao} />
+            {!editorial && <Lateral lang={lang} d={d} demonstracao={shell.demonstracao} />}
             <section className="box lat-block" aria-labelledby="lat-regras">
               <h2 id="lat-regras" className="lat-title">{d.linha.regraTitulo}</h2>
               <ol className="rules">
@@ -167,7 +167,7 @@ export default async function Layout({ children, params }: { children: React.Rea
         <Navigation lang={lang} topo={f.topo} trilho={f.trilho} novas={shell.novas} eu={me} mensagens={shell.mensagens} modo="abas" {...own} />
         <GlobalLife />
         </PlushPhotoProvider>
-        {indexable() && <JsonLd dados={graph(organization(urlBase(), instDict(lang).entidade.descricaoCurta), website(urlBase(), lang, d.meta.titulo, d.meta.descricao))} />}
+        {editorial && <JsonLd dados={graph(organization(), website(urlBase()))} />}
       </body>
     </html>
   )

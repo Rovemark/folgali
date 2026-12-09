@@ -16,7 +16,7 @@ function wave(e: PointerEvent) {
   const r = btn.getBoundingClientRect()
   const side = Math.max(r.width, r.height) * 2
   const s = document.createElement('span')
-  s.className = 'vida-onda'
+  s.className = 'life-wave'
   s.setAttribute('aria-hidden', 'true')
   s.style.width = s.style.height = `${side}px`
   s.style.left = `${e.clientX - r.left - side / 2}px`

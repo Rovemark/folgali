@@ -10,6 +10,11 @@ import { SESSION_COOKIE, AccessError, COOKIE_LIFETIME_S, openAction, configLogin
 
 export const COOKIE_OPTIONS = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const
 
+/** A login in progress or a signed-in request may render personalized HTML. */
+export function hasSessionCookie(req: NextRequest): boolean {
+  return req.cookies.get(SESSION_COOKIE) !== undefined
+}
+
 export function readFromRequest(req: NextRequest, c: ConfigLogin): CookieContent {
   return openAction<CookieContent>(req.cookies.get(SESSION_COOKIE)?.value, c.segredo) ?? {}
 }
@@ -40,6 +45,7 @@ export async function keepAlive(sid: string, c: ConfigLogin, fetchFn: typeof fet
     }
     try {
       const newItems = await renew(c, f.rt, fetchFn)
+      if (readSession(sid)?.pessoa !== s.pessoa || newItems.pessoa.id !== s.pessoa) return false
       saveSession(sid, { pessoa: newItems.pessoa.id, nome: newItems.pessoa.nome, fichas: { at: newItems.access_token, rt: newItems.refresh_token }, venceEm: Date.now() + newItems.expires_in * 1000 }, c.segredo)
       return true
     } catch (e) {
@@ -79,31 +85,42 @@ export interface PersonAccess {
   at: string
 }
 
-/**
- * For the site's own API routes (Route Handlers): who is signed in and the current Rovemark access, renewing it when needed.
- * null without login configuration, without cookie or with the session ended.
- */
-export async function accessFromRequest(req: NextRequest, fetchFn: typeof fetch = fetch): Promise<PersonAccess | null> {
-  const c = configLogin()
-  if (!c) return null
-  const sid = readFromRequest(req, c).sid
+interface SessionAccess {
+  sid: string
+  who: PersonAccess
+  secret: string
+}
+
+async function checkedAccess(sid: string | undefined, c: ConfigLogin, fetchFn?: typeof fetch): Promise<SessionAccess | null> {
   if (!sid || !(await keepAlive(sid, c, fetchFn))) return null
   const s = readSession(sid)
   const f = s ? tokensOf(s, c.segredo) : null
-  return s && f ? { pessoa: s.pessoa, nome: s.nome, at: f.at } : null
+  return s && f ? { sid, who: { pessoa: s.pessoa, nome: s.nome, at: f.at }, secret: c.segredo } : null
 }
 
-/**
- * The same as `accessFromRequest`, for the pages (Server Components): who is signed in and the current Rovemark access. The access
- * token stays on the server; the pages only use it to learn the person's uid (src/lib/person/server.ts).
- */
-export async function currentAccess(): Promise<PersonAccess | null> {
+/** Resolves the current sealed session for a server-side signed read. */
+export async function accessForRender(req?: NextRequest, fetchFn?: typeof fetch): Promise<SessionAccess | null> {
   const c = configLogin()
   if (!c) return null
-  const content = openAction<CookieContent>((await cookies()).get(SESSION_COOKIE)?.value, c.segredo)
-  if (!content?.sid || !(await keepAlive(content.sid, c))) return null
-  const s = readSession(content.sid)
-  const f = s ? tokensOf(s, c.segredo) : null
-  return s && f ? { pessoa: s.pessoa, nome: s.nome, at: f.at } : null
+  const content = req
+    ? readFromRequest(req, c)
+    : openAction<CookieContent>((await cookies()).get(SESSION_COOKIE)?.value, c.segredo)
+  return checkedAccess(content?.sid, c, fetchFn)
 }
 
+export async function accessFromRequest(req: NextRequest, fetchFn: typeof fetch = fetch): Promise<PersonAccess | null> {
+  return (await accessForRender(req, fetchFn))?.who ?? null
+}
+
+export async function currentAccess(): Promise<PersonAccess | null> {
+  return (await accessForRender())?.who ?? null
+}
+
+export async function accessForSession(sid: string, c: ConfigLogin, fetchFn: typeof fetch = fetch): Promise<PersonAccess | null> {
+  return (await checkedAccess(sid, c, fetchFn))?.who ?? null
+}
+
+export async function currentSessionAccess(): Promise<{ sid: string; access: PersonAccess } | null> {
+  const session = await accessForRender()
+  return session ? { sid: session.sid, access: session.who } : null
+}

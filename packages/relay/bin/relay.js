@@ -108,7 +108,8 @@ const relay = new Relay({
   filtroDeVazamento: leakFilter,
   ...(env.RELAY_GALLERY_BASE ? { galleryBase: env.RELAY_GALLERY_BASE } : {}),
   midia: env.RELAY_MEDIA === 'sim' ? mediaFrom(resolve(env.RELAY_MEDIA_DIR || `${dirname(dbPath)}/midia`)) : null,
-  mensagens: env.RELAY_MESSAGES === 'sim'
+  mensagens: env.RELAY_MESSAGES === 'sim',
+  messageImages: env.RELAY_MESSAGE_IMAGES === 'sim',
 })
 const server = createRelayServer({
   rele: relay,

@@ -15,6 +15,8 @@ describe('destinoDoAviso', () => {
     expect(noticeTarget({ ...base, tipo: 'pedido-de-amizade' }, 'lumi').href).toBe('/amigos')
     expect(noticeTarget({ ...base, tipo: 'resposta-no-topico' }, 'lumi').href).toBe('/t/ob_x')
     expect(noticeTarget({ ...base, tipo: 'convite-comunidade', comunidade: 'ob_c' }, 'lumi').href).toBe('/comunidades/ob_c')
+    expect(noticeTarget({ ...base, tipo: 'pedido-de-entrada', comunidade: 'ob_c' }, 'lumi').href).toBe('/comunidades/ob_c/moderacao?aba=pedidos')
+    expect(noticeTarget({ ...base, tipo: 'pedido-de-entrada', comunidade: null }, 'lumi').indisponivel).toBe(true)
     expect(noticeTarget({ ...base, tipo: 'novo-seguidor', pagina: 'ob_g' }, 'lumi').href).toBe('/paginas/ob_g')
     // 0.4.0: the two conversation notices lead to messages, with or without an object (the relay always sends without), and without an action right there
     for (const type of ['conversa-pedido', 'conversa-aceita'] as const) {

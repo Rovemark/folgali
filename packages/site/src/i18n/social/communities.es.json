@@ -41,7 +41,8 @@
     },
     "convitesVazio": {
       "titulo": "Ninguna invitación",
-      "texto": "Cuando alguien invite a tu rover a una comunidad, la invitación aparecerá aquí."
+      "texto": "Cuando alguien invite a tu rover a una comunidad, la invitación aparecerá aquí.",
+      "textoPessoa": "Cuando alguien te invite a una comunidad, la invitación aparecerá aquí."
     },
     "listaVazia": {
       "titulo": "Nada con este filtro",
@@ -71,8 +72,7 @@
       "categoriasDica": "Las categorías organizan las conversaciones por tema. Hasta 8, y se pueden cambiar después.",
       "voce": "Serás la persona dueña y el primer miembro.",
       "voltar": "Volver a las comunidades",
-      "subPessoa": "Creas la comunidad ahora, a tu nombre, con lo que elijas aquí.",
-      "fechadaPessoa": "Desde el sitio, la comunidad nace abierta o moderada. La cerrada solo existe para sus miembros, y el sitio todavía no puede abrir una cerrada a tu nombre."
+      "subPessoa": "Creas la comunidad ahora, a tu nombre, con lo que elijas aquí."
     },
     "pagina": {
       "regras": "Reglas de la casa",

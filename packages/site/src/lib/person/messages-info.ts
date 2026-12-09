@@ -11,6 +11,7 @@ export interface MessagesInfo {
   issuers: string[]
   /** seconds a message stays on the relay (30 days in the protocol) */
   retentionS: number
+  images?: boolean
 }
 
 const KEY = /^[A-Za-z0-9_-]{43}$/
@@ -21,7 +22,7 @@ export function messagesInfoOf(x: unknown): MessagesInfo {
   const issuers = Array.isArray(o.emissores) ? o.emissores.filter((e): e is string => typeof e === 'string' && KEY.test(e)).slice(0, 50) : []
   const l = (typeof o.limites === 'object' && o.limites !== null ? o.limites : {}) as Record<string, unknown>
   const r = Number.isSafeInteger(l.retencaoDeMensagemS) && (l.retencaoDeMensagemS as number) > 0 ? (l.retencaoDeMensagemS as number) : 30 * 86400
-  return { on: resources.includes('mensagens') && issuers.length > 0, issuers, retentionS: r }
+  return { on: resources.includes('mensagens') && issuers.length > 0, issuers, retentionS: r, ...(resources.includes('mensagens-imagem') ? { images: true } : {}) }
 }
 
 let kept: { until: number; value: MessagesInfo } | null = null

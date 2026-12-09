@@ -8,11 +8,13 @@ import { getNetwork } from '@/lib/get-network'
 import { load } from '@/lib/social/load'
 import NoteList from '../NoteList'
 import type { TabContext } from './context'
+import { attachTexts } from '@/i18n/attach'
 
 export default async function Wall({ rover, page, eu: me, d, lang, agora: now, eleg: elig, pessoa: person }: TabContext) {
   const m = d.socPerfil.mural
   const { cliente: client } = getNetwork()
   const own = page.voce?.papel === 'proprio'
+  const media = person && !me && await client.suporta('midia-social').catch(() => false) ? attachTexts(lang).composer : undefined
   const list = await load(() => client.recados(rover.uid))
   if (!list.ok) return <ErrorState codigo={list.codigo} d={d} lang={lang} />
   const refusal = !elig.recado.ok && !own
@@ -29,7 +31,7 @@ export default async function Wall({ rover, page, eu: me, d, lang, agora: now, e
         page.rover.recados === 'ninguem' ? (
           <p className="pf-note" role="note">{m.ninguem}</p>
         ) : (
-          <PersonNote uid={rover.uid} nome={rover.nome} t={person.t} signIn={person.signIn} friendsOnly={page.rover.recados === 'amigos'} friendsOnlyText={m.amigos} leak={legalDict(lang).vazamento} max={500} />
+          <PersonNote uid={rover.uid} nome={rover.nome} t={person.t} signIn={person.signIn} friendsOnly={page.rover.recados === 'amigos'} friendsOnlyText={m.amigos} leak={legalDict(lang).vazamento} max={500} media={media} />
         )
       ) : page.voce?.euBloqueei ? null : refusal || !me ? (
         <p className="pf-note" role="note">

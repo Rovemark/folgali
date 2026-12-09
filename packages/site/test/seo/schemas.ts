@@ -7,23 +7,13 @@ const ref = { type: 'object', required: ['@id'], properties: { '@id': url } }
 export const SCHEMAS: Record<string, object> = {
   Organization: {
     type: 'object',
-    required: ['@type', '@id', 'name', 'url', 'description', 'logo', 'parentOrganization', 'sameAs'],
-    properties: {
-      '@type': { const: 'Organization' }, '@id': url, name: text, url, description: text, logo: url,
-      parentOrganization: { type: 'object', required: ['@type', 'name', 'url'], properties: { '@type': { const: 'Organization' }, name: text, url } },
-      sameAs: { type: 'array', minItems: 1, items: url },
-    },
+    required: ['@type', '@id', 'name', 'legalName', 'url'],
+    properties: { '@type': { const: 'Organization' }, '@id': url, name: text, legalName: text, url },
   },
   WebSite: {
     type: 'object',
-    required: ['@type', '@id', 'url', 'name', 'inLanguage', 'potentialAction'],
-    properties: {
-      '@type': { const: 'WebSite' }, '@id': url, url, name: text, inLanguage: text,
-      potentialAction: {
-        type: 'object', required: ['@type', 'target', 'query-input'],
-        properties: { '@type': { const: 'SearchAction' }, target: { type: 'object', required: ['@type', 'urlTemplate'], properties: { '@type': { const: 'EntryPoint' }, urlTemplate: { type: 'string', pattern: '\\{search_term_string\\}' } } }, 'query-input': { type: 'string', pattern: 'search_term_string' } },
-      },
-    },
+    required: ['@type', '@id', 'url', 'name', 'publisher'],
+    properties: { '@type': { const: 'WebSite' }, '@id': url, url, name: text, publisher: ref },
   },
   BreadcrumbList: {
     type: 'object',

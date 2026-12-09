@@ -24,7 +24,7 @@ import { dict, isReady, META, plural, relativeTime } from '@/lib/i18n'
 import { routeMeta } from '@/lib/seo/metadata'
 import { getNetwork } from '@/lib/get-network'
 import { load } from '@/lib/social/load'
-import { isDemo, ENTITY } from '@/lib/site'
+import { indexable, isDemo, ENTITY } from '@/lib/site'
 import type { Post } from '@/lib/types'
 import '../showcase.css'
 
@@ -50,7 +50,13 @@ export default async function Home({ params }: P) {
   const t = d.socFolgali.publica
   const s = showcase(lang)
   const { cliente: client } = getNetwork()
-  const [communities, shell, person] = await Promise.all([load(() => client.emAlta('comunidades', '24h')), loadShell(), currentPerson()])
+  const editorial = indexable()
+  // Keep unreviewed posts, profiles and community activity on the social routes.
+  const [communities, shell, person] = await Promise.all([
+    editorial ? null : load(() => client.emAlta('comunidades', '24h')),
+    loadShell(),
+    currentPerson(),
+  ])
   const create = rovemarkTargets(lang).criar ?? `/${lang}/entrar`
   // the three cards under the hero, each with its felt illustration (reference screen tela-inicio-publica)
   const cards = [
@@ -62,7 +68,7 @@ export default async function Home({ params }: P) {
   // Real relay: the most recent public posts. The demo examples (labelled) only while it has fewer than MIN_REAL_POSTS of them.
   const now = new Date()
   const when = (iso: string) => relativeTime(iso, d, now)
-  const recent = isDemo(client.modo) ? [] : await load(() => client.homeTimeline()).then((r) => (r.ok ? showcasePosts(r.valor.itens) : []))
+  const recent = editorial || isDemo(client.modo) ? [] : await load(() => client.homeTimeline()).then((r) => (r.ok ? showcasePosts(r.valor.itens) : []))
   const real = recent.length >= MIN_REAL_POSTS
   const [replies, arrived] = real
     ? await Promise.all([
@@ -70,7 +76,7 @@ export default async function Home({ params }: P) {
         load(() => client.descobrir()).then((r) => (r.ok ? r.valor.recemChegados : [])),
       ])
     : [[], []]
-  const feed: HeroFeedItem[] = real
+  const feed: HeroFeedItem[] = editorial ? [] : real
     ? heroFromPosts(recent, when)
     : s.hero.feed.map((p) => ({ ...p, ficha: timeOffRover(p.author).ficha, photo: PHOTOS[p.photo as PhotoKey] }))
   return (
@@ -117,13 +123,13 @@ export default async function Home({ params }: P) {
 
         <PlushBooth t={s.booth} />
 
-        {real ? (
+        {!editorial && (real ? (
           <LiveBoard t={s.live} posts={liveFromPosts(recent, new Map(replies), when)} activity={arrivalsFrom(arrived, s.live.arrived)} real />
         ) : (
           <LiveBoard t={s.live} posts={livePosts(s.live)} activity={liveActivity(s.live)} />
-        )}
+        ))}
 
-        {communities.ok && communities.valor.length > 0 && (
+        {communities?.ok && communities.valor.length > 0 && (
           <section className="pub-communities" aria-labelledby="pub-com-t">
             <h2 id="pub-com-t" data-reveal>{d.socFolgali.lateral.comunidades}</h2>
             <ul>

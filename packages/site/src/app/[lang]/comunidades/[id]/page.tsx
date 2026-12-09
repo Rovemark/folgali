@@ -18,7 +18,7 @@ import { canInCommunity } from '@/lib/domain/permissions'
 import { statusForFilter } from '@/lib/domain/vocabulary'
 import { dict, isReady } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
-import { load } from '@/lib/social/load'
+import { load, stateType } from '@/lib/social/load'
 import { screenMeta } from '@/lib/seo/meta-screens'
 
 type P = { params: Promise<{ lang: string; id: string }>; searchParams: Promise<{ ordem?: string; categoria?: string; tag?: string; janela?: string; status?: string; etiqueta?: string }> }
@@ -37,7 +37,10 @@ export default async function CommunityPage({ params, searchParams }: P) {
   const d = dict(lang)
   const t = d.socForum.lista
   const c = ID_OK.test(id) ? await readCommunity(id) : ({ ok: false, codigo: 'nao-encontrado' } as const)
-  if (!c.ok) return <ErrorState codigo={c.codigo} d={d} lang={lang} />
+  if (!c.ok) {
+    if (stateType(c.codigo) === 'nao-existe') notFound()
+    return <ErrorState codigo={c.codigo} d={d} lang={lang} />
+  }
   const using = c.valor
   const now = new Date().toISOString()
   const me = await whoAmI()

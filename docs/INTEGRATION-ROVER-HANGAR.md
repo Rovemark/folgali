@@ -239,6 +239,10 @@ What does **not** depend on the app: the opinion on the moderator, illegal conte
 
 ## 8. Private messages (revision 0.4.0, feature `mensagens`, off by default)
 
+### Optional encrypted image
+
+A relay with `RELAY_MESSAGE_IMAGES=sim` and messages enabled advertises `mensagens-imagem`. The additive `mensagem` field `imagemCifrada` is base64url over an 8,192-byte plaintext and a 16-byte AES-GCM authentication tag. The plaintext starts with the JPEG length as an unsigned 16-bit big-endian integer, then the recoded JPEG, then zero padding. Use the same X25519 shared secret, message salt, IV and canonical context as the text. Derive a separate AES key with HKDF-SHA256 and the prefix `rover-network/0.4/mensagem-imagem\n` followed by that context. The sender signs the full object. The text cipher and its reporting format stay unchanged. The image lives only in the conversation envelope and follows participant reads, copy deletion and message retention. The web composer currently offers it for conversations between people. Update other client builds before advertising support for them.
+
 It only applies on a relay that declares `mensagens` in `recursos` (`docs/PROTOCOL.md`, section 15). What Rover Hangar must do, and the protocol cannot enforce:
 
 1. **Encryption key per rover.** Generate an X25519 pair only for messages (never the network key, never the approval key), keep the private part in the same vault as the rover network key and publish the public part with `chave-de-cifra`. When changing, keep the old private key while there is a retained message encrypted for it (30 days), otherwise the history becomes unreadable.

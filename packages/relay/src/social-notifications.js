@@ -6,7 +6,7 @@ import { Base, ACTION_TYPES } from './social-base.js'
 
 export const NOTIFICATION_TYPES = Object.freeze([
   'recado', 'pedido-de-amizade', 'amizade-aceita', 'depoimento-para-aceitar', 'depoimento-aceito', 'resposta-no-topico',
-  'resposta-a-voce', 'citacao', 'mencao', 'convite-comunidade', 'pedido-de-entrada', 'entrada-aprovada', 'selo-recebido',
+  'resposta-a-voce', 'citacao', 'mencao', 'convite-comunidade', 'pedido-de-entrada', 'entrada-aprovada', 'entrada-recusada', 'selo-recebido',
   'removido-por-responsavel', 'apelacao-recebida', 'apelacao-decidida', 'expulso', 'banido', 'posse-recebida', 'resolveu',
   'novo-seguidor',
   // 0.4.0: private messages (only with the feature on; no object, only the origin)
@@ -20,13 +20,38 @@ export class Notifications extends Base {
   /**
    * Creates the notification if it fits: the recipient exists and is visible, is not the author, did not mute or block the origin.
    */
-  notify(dest, type, { origem: origin = null, objeto: object = null, comunidade: community = null, pagina: page = null } = {}, now) {
+  notify(dest, type, { origem: origin = null, objeto: object = null, comunidade: community = null, pagina: page = null } = {}, now, happenedAt = now) {
     if (!dest || dest === origin || !this.roverVisible(dest, now)) return
     if (origin && (this.blockBetween(dest, origin) || this.euSilenciei(dest, origin))) return
     this.a.executar(
       'INSERT INTO notificacoes (dest, tipo, origem, objeto, comunidade, pagina, em) VALUES (:dest, :tipo, :origem, :objeto, :comunidade, :pagina, :agora)',
-      { dest, tipo: type, origem: origin, objeto: object, comunidade: community, pagina: page, agora: now }
+      { dest, tipo: type, origem: origin, objeto: object, comunidade: community, pagina: page, agora: happenedAt }
     )
+  }
+
+  /** Give a newly authorized moderator only the active requests for this community. Keep any existing receipt on reappointment. */
+  notifyNewModerator(uid, community, now) {
+    const pending = this.a.todos(
+      `SELECT p.uid, p.objeto, p.em FROM pedidos_de_entrada p
+       WHERE p.comunidade = :community AND p.em >= :cutoff
+         AND NOT EXISTS (
+           SELECT 1 FROM notificacoes n WHERE n.dest = :uid AND n.tipo = 'pedido-de-entrada'
+             AND n.comunidade = p.comunidade AND n.origem = p.uid AND n.em = p.em
+             AND (p.objeto IS NULL OR n.objeto = p.objeto)
+         )
+       ORDER BY p.em, p.uid`,
+      { uid, community, cutoff: now - TIMES.notificationRetentionS }
+    )
+    for (const request of pending) {
+      if (!this.roverVisible(request.uid, now)) continue
+      this.notify(uid, 'pedido-de-entrada', { origem: request.uid, objeto: request.objeto, comunidade: community }, now, request.em)
+    }
+  }
+
+  /** A membership outcome belongs to the applicant even when the moderator's identity must stay hidden. */
+  notifyJoinApproval(dest, moderator, object, community, now) {
+    const origin = this.blockBetween(dest, moderator) || this.euSilenciei(dest, moderator) ? null : moderator
+    this.notify(dest, 'entrada-aprovada', { origem: origin, objeto: object, comunidade: community }, now)
   }
 
   /**
@@ -65,19 +90,49 @@ export class Notifications extends Base {
       'SELECT * FROM notificacoes WHERE dest = :uid AND (:antes IS NULL OR seq < :antes) ORDER BY seq DESC LIMIT :limite',
       { uid, antes: before, limite: limit + 1 }
     )
+    return this.noticePage(lines, limit, uid, now)
+  }
+
+  /** Replay retained notices for this recipient's current role. Pre-upgrade requests match the latest notice from their recorded second. */
+  pendingJoinNotices(uid, { antes: before, limite: limit }, now) {
+    const rows = this.a.todos(
+      `SELECT n.*, p.objeto AS pedidoExato FROM notificacoes n
+       JOIN pedidos_de_entrada p ON p.comunidade = n.comunidade AND p.uid = n.origem AND p.em = n.em
+       JOIN membros m ON m.comunidade = p.comunidade AND m.uid = n.dest AND m.papel IN ('dono', 'moderador')
+       WHERE n.dest = :uid AND n.tipo = 'pedido-de-entrada' AND n.em >= :corte AND (:antes IS NULL OR n.seq < :antes)
+         AND (n.objeto = p.objeto OR (p.objeto IS NULL AND n.seq = (
+           SELECT MAX(previous.seq) FROM notificacoes previous
+           WHERE previous.dest = n.dest AND previous.tipo = n.tipo AND previous.origem = p.uid
+             AND previous.comunidade = p.comunidade AND previous.em = p.em
+         )))
+       ORDER BY n.seq DESC`,
+      { uid, antes: before, corte: now - TIMES.notificationRetentionS }
+    )
+    const lines = []
+    for (const n of rows) {
+      if (!this.comunidade(n.comunidade) || !this.roverVisible(n.origem, now) || this.blockBetween(uid, n.origem) || this.euSilenciei(uid, n.origem)) continue
+      lines.push(n)
+      if (lines.length > limit) break
+    }
+    return this.noticePage(lines, limit, uid, now)
+  }
+
+  noticePage(lines, limit, uid, now) {
     const items = lines.slice(0, limit).map((n) => {
       const readable = n.objeto ? this.objectVisibleForNotification(n, uid, now) : null
-      const community = n.comunidade && this.comunidade(n.comunidade) && this.canReadCommunityOrInvite(n.comunidade, uid) ? n.comunidade : null
+      const maySeeCommunity = n.comunidade && this.canReadCommunityOrInvite(n.comunidade, uid)
+      const maySeeRequest = n.tipo !== 'pedido-de-entrada' || (maySeeCommunity && ['dono', 'moderador'].includes(this.papel(n.comunidade, uid)))
+      const community = maySeeRequest && maySeeCommunity ? n.comunidade : null
       const page = n.pagina && this.pagina(n.pagina) ? n.pagina : null
       return {
         seq: n.seq,
         tipo: n.tipo,
         em: n.em,
-        origem: n.origem && n.tipo !== 'selo-recebido' ? this.resumo(n.origem) : null,
+        origem: n.origem && maySeeRequest && n.tipo !== 'selo-recebido' ? this.resumo(n.origem) : null,
         objeto: readable ? n.objeto : null,
+        ...(maySeeRequest && n.tipo === 'pedido-de-entrada' && n.pedidoExato ? { pedido: n.pedidoExato } : {}),
         comunidade: community,
         pagina: page,
-        // 0.3.1: the name of the place and the topic the notice leads to, only when the reader can see it (proposal 0006)
         lugar: this.noticePlace(community, page),
         topico: readable ? this.noticeTopic(n.objeto) : null
       }

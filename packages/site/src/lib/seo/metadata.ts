@@ -44,17 +44,20 @@ export function summarize(text: string, max = 155): string {
 
 export function pageMeta(e: MetaEntry, env: Environment = process.env): Metadata {
   const base = urlBase(env)
-  const open = indexable(env)
+  const pathname = `/${e.lang}${e.caminho}`
+  const policy = routePolicy(pathname, indexable(env))
+  const description = summarize(e.descricao)
+  const title = e.caminho === '' ? { absolute: e.titulo } : e.titulo.replace(/\s*[|·]\s*folgali$/i, '')
+  const common = { title, description, robots: metaRobots(policy) }
+  // Private, social and unknown routes do not advertise themselves as canonical translations.
+  if (!routePolicy(pathname, true).index) return common
   const url = absoluteUrl(base, e.lang, e.caminho)
   const languageSet = readyLanguages().filter((i) => !e.idiomas || (e.idiomas as readonly string[]).includes(i.lang))
   const languages = alternatives(base, e.caminho, languageSet, e.idiomas && !e.idiomas.includes(DEFAULT) ? e.idiomas[0] : DEFAULT)
-  const description = summarize(e.descricao)
   const image = `${base}/og/${e.lang}/${e.imageId ?? 'padrao'}`
   return {
-    title: e.caminho === '' ? { absolute: e.titulo } : e.titulo,
-    description: description,
-    alternates: { canonical: url, languages, ...(e.feed ? { types: { 'application/rss+xml': e.feed } } : {}) },
-    robots: metaRobots(routePolicy(`/${e.lang}${e.caminho}`, open)),
+    ...common,
+    alternates: { canonical: url, languages, ...(policy.index && e.feed ? { types: { 'application/rss+xml': e.feed } } : {}) },
     openGraph: {
       type: e.tipo ?? 'website',
       url,

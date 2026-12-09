@@ -9,14 +9,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { MessagesTexts } from '@/i18n/messages'
 import { fmt, plural } from '@/lib/i18n-base'
 import { PersonError, personState } from '@/lib/person/client'
-import { cipherStatus, isActive, listConversations, messagesSupported, type CipherStatus, type Conversation } from '@/lib/person/messages'
+import { cipherStatus, getConversation, isActive, listConversations, messagesSupported, type CipherStatus, type Conversation } from '@/lib/person/messages'
 import type { ConversationFilter } from '@/lib/person/reads'
 import type { Leak } from '@/components/person/LeakNotice'
 import ActivateMessages from './ActivateMessages'
 import ConversationView from './ConversationView'
 import ConversationDetails from './ConversationDetails'
 import NewConversation from './NewConversation'
-import { Avatar, type Report } from './shared'
+import { Avatar, refusalText, type Report } from './shared'
 
 export type Props = {
   lang: string
@@ -30,6 +30,7 @@ export type Props = {
   profileHref: string
   /** a conversation to open first (the /mensagens/<id> address) */
   initial?: string | null
+  images?: boolean
 }
 
 type Boot =
@@ -101,7 +102,7 @@ export default function PersonMessages(p: Props) {
   return <Inbox {...p} me={boot.uid} onLostKey={(status) => setBoot({ s: 'activate', uid: boot.uid, status })} />
 }
 
-function Inbox({ t, lang, leak, issuers, retentionDays, initial, me, onLostKey }: Props & { me: string; onLostKey: (s: CipherStatus) => void }) {
+function Inbox({ t, lang, leak, issuers, retentionDays, initial, me, onLostKey, images }: Props & { me: string; onLostKey: (s: CipherStatus) => void }) {
   const [filter, setFilter] = useState<ConversationFilter>('todas')
   const [list, setList] = useState<Conversation[] | null>(null)
   const [listError, setListError] = useState(false)
@@ -113,6 +114,8 @@ function Inbox({ t, lang, leak, issuers, retentionDays, initial, me, onLostKey }
   const [version, setVersion] = useState(0)
   const bump = useCallback(() => setVersion((v) => v + 1), [])
   const [all, setAll] = useState<Conversation[]>([])
+  const [direct, setDirect] = useState<{ id: string; conversation: Conversation } | { id: string; error: string } | null>(null)
+  const [snippets, setSnippets] = useState<Record<string, string>>({})
 
   useEffect(() => {
     let live = true
@@ -152,7 +155,28 @@ function Inbox({ t, lang, leak, issuers, retentionDays, initial, me, onLostKey }
       /* idem */
     }
   }
-  const current = useMemo(() => list?.find((c) => c.id === openId) ?? all.find((c) => c.id === openId) ?? null, [list, all, openId])
+  const listed = useMemo(() => list?.find((c) => c.id === openId) ?? all.find((c) => c.id === openId) ?? null, [list, all, openId])
+  useEffect(() => {
+    if (!openId || listed) return
+    let live = true
+    const loadDirect = () => getConversation(me, openId)
+      .then((conversation) => { if (live) setDirect({ id: openId, conversation }) })
+      .catch((error) => { if (live) setDirect({ id: openId, error: refusalText(error, t, lang).text }) })
+    void loadDirect()
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void loadDirect() }, POLL_MS)
+    return () => { live = false; clearInterval(timer) }
+  }, [me, openId, listed, version, t, lang])
+  const fallback = direct?.id === openId ? direct : null
+  const current = listed ?? (fallback && 'conversation' in fallback ? fallback.conversation : null)
+  const addSnippet = useCallback((id: string, text: string | null) => {
+    setSnippets((previous) => {
+      if ((previous[id] ?? null) === text) return previous
+      const next = { ...previous }
+      if (text) next[id] = text
+      else delete next[id]
+      return next
+    })
+  }, [])
   const busy = useMemo(() => new Set(all.filter((c) => c.estado === 'pendente' || c.estado === 'ativa').map((c) => c.com.uid)), [all])
 
   const when = (s: number | null) => (s ? new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(s * 1000)) : '')
@@ -184,14 +208,15 @@ function Inbox({ t, lang, leak, issuers, retentionDays, initial, me, onLostKey }
             <ul className="cv-conversations">
               {list.map((c) => {
                 const received = c.estado === 'pendente' && c.iniciadaPor !== me
-                const sub = c.estado === 'pendente' ? (received ? t.theyAsked : t.youAsked) : plural(t.messagesN, c.mensagens)
+                const lastMessage = c.estado === 'ativa' && c.mensagens > 0 ? snippets[c.id] : undefined
+                const sub = c.estado === 'pendente' ? (received ? t.theyAsked : t.youAsked) : lastMessage ?? plural(t.messagesN, c.mensagens)
                 return (
                   <li key={c.id}>
                     <button type="button" className="cv-conversation" aria-current={c.id === openId ? 'true' : undefined} data-estado={c.estado} data-pede={received || undefined} onClick={() => open(c.id)}>
                       <Avatar who={c.com} />
                       <span className="cv-conversation-who">
                         <strong>{c.com.nome ?? (c.com.handle ? `@${c.com.handle}` : c.com.uid)}</strong>
-                        <span>{sub}</span>
+                        <span dir="auto">{sub}</span>
                       </span>
                       <span className="cv-conversation-side">
                         <span className="cv-state-pill" data-estado={c.estado}>{t.states[c.estado]}</span>
@@ -219,6 +244,8 @@ function Inbox({ t, lang, leak, issuers, retentionDays, initial, me, onLostKey }
               issuers={issuers}
               version={version}
               onChanged={bump}
+              onSnippet={addSnippet}
+              attachImage={images && current.com.especie === 'pessoa'}
               onBack={back}
               onDetails={() => setPane('details')}
               onReport={(r) => { setReport(r); setPane('details') }}
@@ -226,7 +253,8 @@ function Inbox({ t, lang, leak, issuers, retentionDays, initial, me, onLostKey }
             />
           ) : (
             <div className="cv-empty">
-              <p>{t.pickOne}</p>
+              {openId && <button type="button" className="btn btn-calm btn-small cv-back" onClick={() => { setOpenId(null); back() }}>{t.back}</button>}
+              {fallback && 'error' in fallback ? <p role="alert">{fallback.error}</p> : <p>{openId ? t.loading : t.pickOne}</p>}
             </div>
           )}
         </section>

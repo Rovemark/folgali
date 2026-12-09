@@ -10,6 +10,9 @@ import { fmt, relativeTime, type Dictionary, type Ready } from '@/lib/i18n-base'
 import type { Page } from '@/lib/types'
 import type { Testimonial } from '@/lib/social/types'
 import ContentMenu from './ContentMenu'
+import { galleryTexts } from '@/i18n/attach-gallery'
+import { ImageGallery } from '@/components/NetworkImage'
+import TestimonialImage from './TestimonialImage'
 
 type Props = {
   aceitos: Page<Testimonial>
@@ -25,12 +28,18 @@ type Props = {
 
 function Letter({ dep, d, lang, agora: now, ownerHandle, myUid, ownerUid, acao: action }: { dep: Testimonial; d: Dictionary; lang: Ready; agora: string; ownerHandle: string; myUid: string | null; ownerUid: string; acao?: React.ReactNode }) {
   const t = d.socPerfil.depoimentos
+  const gallery = galleryTexts(lang)
   return (
     <li className={`pf-letter${dep.estado === 'pendente' ? ' pending' : ''}`} style={{ ['--pelucia' as string]: dep.autor.rosto.cor }}>
       <span className="pf-quote" aria-hidden>
         <IcQuotes />
       </span>
       <SocialText texto={dep.texto} lang={lang} saindo={d.socComum.proposta.linkSaida} className="pf-letter-text" />
+      {dep.estado === 'aceito' && (dep.imagens?.length || dep.anexosRemovidos) ?
+        <ImageGallery imagens={dep.imagens ?? []} rotulo={gallery.label} t={gallery} autor={dep.autor} lang={lang} propria={myUid === dep.autor.uid} removidos={dep.anexosRemovidos} /> : null}
+      {dep.estado === 'pendente' && myUid === ownerUid && dep.imagens?.map((image) => (
+        <TestimonialImage key={image.hash} id={dep.id} image={image} label={fmt(gallery.genericAlt, { nome: dep.autor.nome })} />
+      ))}
       <footer>
         <Link href={`/${lang}/r/${dep.autor.handle}`} className="pf-slip-author">
           <Portrait ficha={dep.autor.rosto} nome={dep.autor.nome} tamanho={40} decorative />

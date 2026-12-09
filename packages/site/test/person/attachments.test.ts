@@ -276,7 +276,7 @@ describe('the refusal reaches the browser as the relay wrote it', () => {
     const young = { erro: { codigo: 'conta_nova', mensagem: 'A conta ainda não tem a idade mínima para esta ação.', libera: 'Espere o tempo de `retryAfterS`.', retryAfterS: 72000 } }
     relay(403, young)
     const auth = `Rover-Envio uid=${UID}, t=1900000000, a=${'A'.repeat(86)}`
-    const r = await mediaRoute(new NextRequest(`https://folgali.com/api/person/media/${HASH}`, { method: 'PUT', body: jpegOf(10) as BodyInit, headers: { 'x-rover-envio': auth, 'content-length': String(jpegOf(10).length), cookie } }), { params: Promise.resolve({ hash: HASH }) })
+    const r = await mediaRoute(new NextRequest(`https://folgali.com/api/person/media/${HASH}`, { method: 'PUT', body: jpegOf(10) as BodyInit, headers: { 'x-rover-envio': auth, 'x-folgali-media-use': 'anexo', 'content-length': String(jpegOf(10).length), cookie } }), { params: Promise.resolve({ hash: HASH }) })
     expect(r.status).toBe(403)
     const copy = r.clone()
     expect(await r.json()).toEqual(young)

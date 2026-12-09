@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { markNoticesSeenAction } from '@/app/social-actions'
 import { IcAlert, IcBalloon, IcLock, IcCheck, IcShield, IcTrash } from '@/components/Icons'
 import Portrait from '@/components/Portrait'
@@ -12,6 +12,9 @@ import { noticeAction, noticeTarget, isNewItem, noticePhrase } from '@/lib/domai
 import { relativeTime, type Dictionary, type Ready } from '@/lib/i18n-base'
 import type { Page } from '@/lib/types'
 import type { Notification, NotificationType } from '@/lib/social/types'
+import { signedRead } from '@/lib/person/client'
+import { noticesPath } from '@/lib/person/reads'
+import { notification, pageOf } from '@/lib/social/sanitize-social'
 
 const ICON: Record<NotificationType, React.ReactNode> = {
   recado: <IcWall />,
@@ -26,6 +29,7 @@ const ICON: Record<NotificationType, React.ReactNode> = {
   'convite-comunidade': <IcInvite />,
   'pedido-de-entrada': <IcGroup />,
   'entrada-aprovada': <IcCheck />,
+  'entrada-recusada': <IcBlock />,
   'selo-recebido': <IcMedal />,
   'removido-por-responsavel': <IcTrash />,
   'apelacao-recebida': <IcMod />,
@@ -39,16 +43,17 @@ const ICON: Record<NotificationType, React.ReactNode> = {
   'conversa-aceita': <IcLock />,
 }
 
-type Props = { initial: Page<Notification>; myUid: string; myHandle: string; visto: number; d: Dictionary; lang: Ready; agora: string; onlyUnread?: boolean }
+type Props = { initial: Page<Notification>; myUid: string; myHandle: string; visto: number; d: Dictionary; lang: Ready; agora: string; onlyUnread?: boolean; person?: boolean }
 
 // the phrase lives in src/lib/domain/notice.ts so that the "My rover" panel (a server component) uses the same one; the name is still exported from here
 export { noticePhrase }
 
 /** Notices of the rover: the new ones highlighted, "see more" and an action button where it fits. On opening, it marks them as seen (in the app, no cookie). */
-export default function NoticeList({ initial, myUid, myHandle, visto: seenFromServer, d, lang, agora: now, onlyUnread = false }: Props) {
+export default function NoticeList({ initial, myUid, myHandle, visto: seenFromServer, d, lang, agora: now, onlyUnread = false, person = false }: Props) {
   // what was new stays highlighted on this visit, even after being marked as seen
   const [seen] = useState(seenFromServer)
-  const { itens: items, proximo: next, pendente: pending, failed, mais: more } = useMore(initial, { lista: 'notificacoes', de: myUid }, (n) => String(n.seq))
+  const readPage = useCallback(async (cursor: string) => pageOf(await signedRead(noticesPath(myUid, Number(cursor))), notification), [myUid])
+  const { itens: items, proximo: next, pendente: pending, failed, mais: more } = useMore(initial, { lista: 'notificacoes', de: myUid }, (n) => String(n.seq), person ? readPage : undefined)
   const larger = initial.itens[0]?.seq ?? 0
   useEffect(() => {
     if (larger > seen) void markNoticesSeenAction(larger)

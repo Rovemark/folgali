@@ -86,7 +86,7 @@ export default function LiveHero({ locale, title, support, text, primary, second
         )}
       </div>
 
-      <ParallaxStage className="sc-hero-stage">
+      <ParallaxStage className={feed.length ? 'sc-hero-stage' : 'sc-hero-stage sc-hero-stage-editorial'}>
         <div className="sc-collage" role="img" aria-label={photosAlt}>
           {tiles.map((p, i) => (
             <div key={p.src} className="sc-tile" style={{ '--d': [1.2, 0.7, 0.9, 1.5][i % 4] } as React.CSSProperties}>
@@ -98,7 +98,7 @@ export default function LiveHero({ locale, title, support, text, primary, second
           ))}
         </div>
 
-        <aside className="sc-ticker" aria-label={t.feedLabel}>
+        {feed.length > 0 && <aside className="sc-ticker" aria-label={t.feedLabel}>
           <p className="sc-ticker-head">
             <span className="sc-live-dot" aria-hidden />
             <span>{t.feedLabel}</span>
@@ -109,7 +109,7 @@ export default function LiveHero({ locale, title, support, text, primary, second
               {!reduce && <TickerList items={feed} reactions={t.reactions} hidden />}
             </div>
           </div>
-        </aside>
+        </aside>}
       </ParallaxStage>
 
     </section>

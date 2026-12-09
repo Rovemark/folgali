@@ -1,8 +1,6 @@
 // Public identity of the site and the key that decides whether it is indexable.
 //
-// The site TODAY is a demonstration on a provisional domain and the legal texts are still drafts: by default NOTHING is indexable.
-// The flag `FOLGALI_INDEXABLE=sim` turns everything on at once (meta robots, X-Robots-Tag, robots.txt and sitemap.xml read the SAME
-// function), so nobody forgets a corner. It is read at run time, never at build time.
+// The indexing flag is evaluated at runtime. Fake or explicitly demo relays stay closed even if the flag was copied into their environment.
 
 import '@/lib/legacy-env'
 export const DEFAULT_BASE_URL = 'https://folgali.com'
@@ -34,9 +32,10 @@ export function isDemo(mode: 'falso' | 'http', env: Environment = process.env): 
   return mode === 'falso' || env.FOLGALI_DEMO === 'sim'
 }
 
-/** `sim` turns it on. Anything else (including `true`, `1`, empty) keeps the site closed: fail closed. */
+/** Only an explicitly enabled, real relay can serve indexable pages. */
 export function indexable(env: Environment = process.env): boolean {
-  return env.FOLGALI_INDEXABLE === 'sim'
+  return env.FOLGALI_INDEXABLE === 'sim' && env.FOLGALI_CLIENT === 'http' &&
+    Boolean(env.FOLGALI_RELAY_URL?.trim()) && !isDemo('http', env)
 }
 
 /** Base address with no trailing slash. Only accepts https (or http on localhost); the rest falls back to the default. */

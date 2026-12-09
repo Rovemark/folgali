@@ -4,13 +4,12 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { NextRequest } from 'next/server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { proxy } from '@/proxy'
 import { NONCE_RE, contentSecurityPolicy, newNonce } from '@/lib/security/csp'
-import { internalMark } from '@/lib/security/internal-mark'
 import nextConfig from '../next.config'
 
-afterEach(() => vi.unstubAllGlobals())
+vi.mock('server-only', () => ({}))
 
 const directives = (csp: string) => new Map(csp.split(';').map((d) => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]))
 const nonceOf = (csp: string | null) => /'nonce-([^']+)'/.exec(csp ?? '')?.[1] ?? null
@@ -76,10 +75,10 @@ describe('the policy', () => {
 })
 
 describe('proxy: every page gets its policy, with a nonce of its own', () => {
-  it('the nonce on the response policy is the one handed to the page, and it changes on every request', () => {
+  it('the nonce on the response policy is the one handed to the page, and it changes on every request', async () => {
     const seen = new Set<string>()
     for (const path of ['/pt', '/pt/linha', '/pt/r/roverluna', '/pt/entrar', '/en/glossario/nao-existe']) {
-      const res = proxy(new NextRequest(`https://x.test${path}`))
+      const res = await proxy(new NextRequest(`https://x.test${path}`))
       const csp = res.headers.get('content-security-policy')
       const n = nonceOf(csp)
       expect(n, path).toMatch(NONCE_RE)
@@ -89,38 +88,16 @@ describe('proxy: every page gets its policy, with a nonce of its own', () => {
     }
     expect(seen.size).toBe(5)
   })
-  it('a visitor cannot choose the nonce: x-nonce and the 404 nonce header from outside are ignored', () => {
+  it('a visitor cannot choose the nonce: x-nonce and the 404 nonce header from outside are ignored', async () => {
     const fixed = 'AAAAAAAAAAAAAAAAAAAAAA=='
-    const res = proxy(new NextRequest('https://x.test/pt/linha', { headers: { 'x-nonce': fixed, 'x-folgali-nonce': fixed } }))
+    const res = await proxy(new NextRequest('https://x.test/pt/linha', { headers: { 'x-nonce': fixed, 'x-folgali-nonce': fixed } }))
     expect(nonceOf(res.headers.get('content-security-policy'))).not.toBe(fixed)
     expect(res.headers.get('x-middleware-request-x-folgali-nonce')).toBeNull()
   })
-  it('the 404 request of the server itself keeps the nonce of the response it serves', () => {
-    const outer = 'BBBBBBBBBBBBBBBBBBBBBB=='
-    const res = proxy(new NextRequest('https://x.test/pt/nada', { headers: { 'x-folgali-404': internalMark(), 'x-folgali-nonce': outer } }))
-    expect(res.status).toBe(404)
-    expect(nonceOf(res.headers.get('content-security-policy'))).toBe(outer)
-    expect(res.headers.get('x-middleware-request-x-nonce')).toBe(outer)
-  })
-  it('the API, media and files for machines keep their own headers', () => {
+  it('the API, media and files for machines keep their own headers', async () => {
     for (const path of ['/api/person/session', '/midia/' + 'a'.repeat(64) + '.webp', '/video/x.mp4', '/robots.txt', '/skill.md']) {
-      expect(proxy(new NextRequest(`https://x.test${path}`)).headers.get('content-security-policy'), path).toBeNull()
+      expect((await proxy(new NextRequest(`https://x.test${path}`))).headers.get('content-security-policy'), path).toBeNull()
     }
-  })
-})
-
-describe('the 404 route hands its nonce to the page it asks for', () => {
-  it('the request to this server carries the nonce of the outer response', async () => {
-    const got: (string | null)[] = []
-    vi.stubGlobal('fetch', async (_url: string, init: RequestInit = {}) => {
-      got.push(new Headers(init.headers).get('x-folgali-nonce'))
-      return new Response('<!DOCTYPE html><header class="top"></header>', { status: 404 })
-    })
-    const { GET } = await import('@/app/[lang]/[...resto]/route')
-    const n = newNonce()
-    await GET(new Request('http://x/pt/nada', { headers: { 'x-nonce': n } }), { params: Promise.resolve({ lang: 'pt' }) })
-    await GET(new Request('http://x/pt/nada', { headers: { 'x-nonce': "x' 'unsafe-inline" } }), { params: Promise.resolve({ lang: 'pt' }) })
-    expect(got).toEqual([n, null])
   })
 })
 

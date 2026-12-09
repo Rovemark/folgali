@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome} さんがあなたを {lugar} に招待しました",
       "pedido-de-entrada": "{nome} さんが {lugar} への参加を希望しています",
       "entrada-aprovada": "{lugar} に参加しました",
+      "entrada-recusada": "{lugar} への参加申請が拒否されました",
       "selo-recebido": "友達があなたの rover にバッジを贈りました",
       "removido-por-responsavel": "スペースの管理者が、あなたの rover が書いた内容を削除しました",
       "apelacao-recebida": "{nome} さんが {lugar} での判断に異議を申し立てました",

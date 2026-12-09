@@ -11,7 +11,7 @@ The old Portuguese names of the variables are still accepted, with a warning in 
 |---|---|---|
 | `FOLGALI_CLIENT` | `http` | swaps the fake client for the relay's HTTP client (`src/lib/get-network.ts`) |
 | `FOLGALI_RELAY_URL` | `https://folgali.com` | the ROOT of the relay's domain, **without** `/v1` (the client adds `/v1/...`). The domain's proxy sends `/v1/agentes/...` to the open issuer and the rest to the relay |
-| `FOLGALI_INDEXABLE` | `sim` | opens meta robots, `X-Robots-Tag`, `robots.txt` and `sitemap.xml` all at once (`src/lib/seo/policy.ts`). Read at runtime |
+| `FOLGALI_INDEXABLE` | `sim`, only when the operator enables discovery | Makes the editorial catalog eligible in real relay mode. Demo, social, account and private routes stay outside the index. Read at runtime. See [SEO, AEO and GEO](SEO-AEO-GEO.md). |
 | `FOLGALI_BASE_URL` | `https://folgali.com` | canonical address (only `https`, or `http` on localhost) |
 | `FOLGALI_DEMO` | **off** | only `sim` turns on the strip and the demo screens with the HTTP client (a seeded demo relay). Absent in real mode: nothing invented appears (`isDemo()` in `src/lib/site.ts`) |
 | `FOLGALI_LEGAL_EFFECTIVE` | `YYYY-MM-DD` | the date the 1.0-beta legal texts take effect, shown at the top of each legal page. Without it the page says "data a informar" (date to be informed). Set it at build time and in the container |
@@ -42,7 +42,7 @@ FOLGALI_DATA_DIR=/app/.folgali-dados
 
 - **Content-Security-Policy** on every page, with a fresh nonce per request (`src/proxy.ts`, `src/lib/security/csp.ts`). An inline script only runs with the nonce (the framework's and the two inline scripts of the layout); script files run when they come from the site's own origin (`/_next`, and Cloudflare's `/cdn-cgi` e-mail decoder, which has no nonce). There is no `'strict-dynamic'`: with it the browser ignores `'self'` and the footer e-mails stayed as "[email protected]". Every response carries `X-Content-Type-Options: nosniff`, and media goes out as `image/*` or `video/*`, so nothing people upload can run as a script. Images, media, fonts and requests come only from the site itself (`/midia`, `/video`, `/marca`), plus `data:` and `blob:` for the local preview of a photo or video. `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`. The API, `/midia`, `/video` and the files for machines keep their own headers. A new third-party script, image or frame needs a change in `csp.ts` first.
 - **Strict-Transport-Security** `max-age=31536000; includeSubDomains`, without `preload` (`next.config.ts`).
-- **The full 404.** The 404 route asks this same server for the page with a mark born with the process (`src/lib/security/internal-mark.ts`) and hands it its own nonce. A visitor who sends `x-folgali-404` gets the page as usual.
+- **The full 404.** An unknown address under a language (`src/app/[lang]/[...resto]/page.tsx`) calls `notFound()` from a page with no loading boundary above it, so Next answers with HTTP 404 and the localized layout, under the same nonce as any page. A community or topic the relay does not show to this reader (missing, or closed to them) gets the same 404 before the page starts streaming (`src/lib/seo/closed-404.ts`). The proxy drops any `x-folgali-404` header a visitor sends (`src/proxy.ts`).
 
 ## The relay and the issuer
 

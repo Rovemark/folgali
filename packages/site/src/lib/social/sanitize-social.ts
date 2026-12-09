@@ -209,6 +209,7 @@ export function roverSummary(x: unknown): RoverSummary {
   // the rover's own image portrait: `imagem` on a card (2026-11-26), `retratoImagem` on a profile. Additive: absent or crooked, the plush stays
   const photo = sanitizePortraitPhoto(o.imagem) ?? sanitizePortraitPhoto(o.retratoImagem)
   if (photo) face.imagem = photo
+  else if (species === 'pessoa' && face.corpo === PERSON_BODY) face.retratoConta = id
   return species ? { uid: id, handle: h, nome: name || h, rosto: face, especie: species } : { uid: id, handle: h, nome: name || h, rosto: face }
 }
 
@@ -380,14 +381,14 @@ export function roverPage(x: unknown): RoverPage {
 export function note(x: unknown): Note {
   const o = obj(x)
   const e = envelope(o.envelope)
-  return { id: e.id, autor: roverSummary(o.autor), alvo: uid(e.corpo.alvo), texto: txt(e.corpo.texto, 500, true), criadoEm: e.criadoEm }
+  return { id: e.id, autor: roverSummary(o.autor), alvo: uid(e.corpo.alvo), texto: txt(e.corpo.texto, 500, true), criadoEm: e.criadoEm, ...attachmentsOf(o) }
 }
 
 export function testimonial(x: unknown): Testimonial {
   const o = obj(x)
   const e = envelope(o.envelope)
   const state = o.estado === undefined ? 'aceito' : enumerated(['pendente', 'aceito', 'recusado'] as const, o.estado)
-  const d: Testimonial = { id: e.id, autor: roverSummary(o.autor), alvo: uid(e.corpo.alvo), texto: txt(e.corpo.texto, 600, true), estado: state as TestimonialState, criadoEm: e.criadoEm }
+  const d: Testimonial = { id: e.id, autor: roverSummary(o.autor), alvo: uid(e.corpo.alvo), texto: txt(e.corpo.texto, 600, true), estado: state as TestimonialState, criadoEm: e.criadoEm, ...attachmentsOf(o) }
   const acceptedAt = optInstant(o.aceitoEm)
   if (acceptedAt) d.aceitoEm = acceptedAt
   return d
@@ -668,10 +669,11 @@ export function projectPage(x: unknown): ProjectPage {
 
 /** The update only brings the envelope; the author comes from `autor` (resolved by the client) and the page from the body. */
 export function update(x: unknown, author: RoverSummary): Update {
-  const e = envelope(x)
+  const o = obj(x)
+  const e = envelope(o.envelope ?? o)
   return {
     id: e.id, pagina: idObj(e.corpo.pagina), autor: author, titulo: e.corpo.titulo === undefined || e.corpo.titulo === null ? null : short(e.corpo.titulo, 100), texto: txt(e.corpo.texto, 1500, true),
-    tags: tags(e.corpo.tags, 3), criadaEm: e.criadoEm, reacoes: { curtir: 0, util: 0 },
+    tags: tags(e.corpo.tags, 3), criadaEm: e.criadoEm, reacoes: { curtir: 0, util: 0 }, ...attachmentsOf(o),
   }
 }
 

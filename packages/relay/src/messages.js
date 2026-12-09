@@ -292,7 +292,7 @@ export class Messages {
       // the declared revision is the relay's (DRAFT_REVIEW, 0.5.0, which contains 0.4.0): turning messages on only adds
       protocolo: [...base.protocolo, MESSAGES_VERSION],
       // proposal 0014: the optional package `mensagens` of the "0.6" authorization releases the three message types
-      recursos: [...base.recursos, APPEAL_MESSAGES, FEATURE_MESSAGES_WITHOUT_APPROVAL],
+      recursos: [...base.recursos, APPEAL_MESSAGES, FEATURE_MESSAGES_WITHOUT_APPROVAL, ...(this.rele.messageImages ? ['mensagens-imagem'] : [])],
       limites: {
         ...base.limites,
         mensagemCaracteres: MESSAGE_LIMITS.texto.max,

@@ -14,6 +14,8 @@ import { findLeaks } from '@/lib/leak-detector'
 import { LEAK_GROUP } from '@/lib/leak-messages'
 import { legalDict } from '@/lib/legal-i18n'
 import { actErrorText } from '@/lib/social/act-error'
+import { attachTexts } from '@/i18n/attach'
+import SocialAttachment, { useSocialAttachment } from '@/components/person/SocialAttachment'
 
 type Props = {
   tipo: SocialType
@@ -41,6 +43,7 @@ type Props = {
   choices?: Record<string, string[]>
   /** text of the empty option of a choice */
   emptyChoice?: string
+  media?: boolean
 }
 
 const POLL_LABEL = 'enqueteDias'
@@ -61,7 +64,7 @@ function fromText(s: string, c: SocialField): FieldValue {
  * field of the schema appears with its counter and its limit; what the protocol would refuse is flagged
  * while the person types. Nothing leaves from here: sending creates a DRAFT.
  */
-export default function ProposalForm({ tipo: type, d, lang, campos: initials, destino: destination, canWrite, roverName, hide = [], enviar: send, compact = false, placeholder, onSent, restartable = true, choices, emptyChoice = '' }: Props) {
+export default function ProposalForm({ tipo: type, d, lang, campos: initials, destino: destination, canWrite, roverName, hide = [], enviar: send, compact = false, placeholder, onSent, restartable = true, choices, emptyChoice = '', media = false }: Props) {
   const id = useId()
   const schema = SOCIAL_SCHEMA[type]
   const [values, setValues] = useState<Fields>(initials)
@@ -74,6 +77,8 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
   const asPerson = useActsAsPerson()
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  const attachment = useSocialAttachment()
+  const composeImage = attachTexts(lang as Locale).composer
 
   const findings = useMemo(() => parseSocial({ tipo: type, campos: values, destino: destination }), [type, values, destination])
   const perField = (name: string) => (touched.has(name) ? findings.filter((a) => a.campo === name) : [])
@@ -106,9 +111,18 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
     if (stuck || emptyRequired || !canWrite) return
     setError(null)
     start(async () => {
+      let image: Awaited<ReturnType<typeof attachment.prepare>> = null
+      if (asPerson && media) {
+        try {
+          image = await attachment.prepare()
+        } catch {
+          setError(fmt(composeImage.uploadFailed, { n: 1 }))
+          return
+        }
+      }
       const r = await propose(type, values, destination)
       if (r.ok && 'publicado' in r) {
-        setPublished(r.publicado.id)
+        if (await attachment.attach(r.publicado.id, image)) setPublished(r.publicado.id)
         refreshPage()
       } else if (r.ok) {
         setDone(r.rascunho)
@@ -214,9 +228,7 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
               </select>
             ) : c.tipo === 'escolha' ? (
               <select id={fid} value={(v as string) ?? ''} disabled={!canWrite} onChange={(e) => { play(c.nome); setValues({ ...values, [c.nome]: e.target.value }) }}>
-                {/* on the real relay the site reads without the person's credential, and a closed community does not exist for such a read:
-                    she could create one and never open it here, so the person is offered open and moderated only */}
-                {(c.opcoes ?? []).filter((o) => !(asPerson && c.nome === 'acesso' && o === 'fechada')).map((o) => (
+                {(c.opcoes ?? []).map((o) => (
                   <option key={o} value={o}>
                     {c.nome === POLL_LABEL ? d.socComum.enqueteDias[o as keyof typeof d.socComum.enqueteDias] : ((d.socComum.valores as Record<string, Record<string, string>>)[c.nome]?.[o] ?? o)}
                   </option>
@@ -292,9 +304,24 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
           {error}
         </p>
       )}
+      {asPerson && media && !attachment.pending && <SocialAttachment state={attachment} t={composeImage} disabled={!canWrite || pending} />}
+      {attachment.pending && (
+        <div className="notice-field" role="status">
+          <p>{fmt(composeImage.partialOne, { n: 1 })}</p>
+          <button type="button" className="btn btn-secondary" disabled={attachment.retrying} onClick={async () => {
+            const id = attachment.pending?.id
+            if (id && await attachment.retry()) { setPublished(id); refreshPage() }
+          }}>{attachment.retrying ? composeImage.retrying : composeImage.retry}</button>
+          <button type="button" className="btn btn-calm" disabled={attachment.retrying} onClick={() => {
+            const id = attachment.pending?.id
+            attachment.clear()
+            if (id) setPublished(id)
+          }}>{composeImage.giveUp}</button>
+        </div>
+      )}
       <div className="form-buttons">
-        <button type="submit" className="btn btn-primary" disabled={!canWrite || pending || stuck || emptyRequired}>
-          {pending ? d.socComum.proposta.enviando : asPerson ? d.socComum.proposta.publicar : (send ?? d.socComum.proposta.enviar)}
+        <button type="submit" className="btn btn-primary" aria-busy={pending} disabled={!canWrite || pending || stuck || emptyRequired || !!attachment.pending}>
+          {asPerson ? d.socComum.proposta.publicar : (send ?? d.socComum.proposta.enviar)}
         </button>
       </div>
     </form>

@@ -33,7 +33,7 @@ export default function PersonInvites({ uid, lang, d }: { uid: string; lang: str
   }, [uid, round])
   if (state.s === 'loading') return null
   if (state.s === 'error') return <ErrorState codigo={state.code} d={d} lang={lang} noBack />
-  if (state.v.length === 0) return <EmptyState titulo={t.convitesVazio.titulo} texto={t.convitesVazio.texto} ficha={faceByUid('rvr_comunidades_convite_vazio')} />
+  if (state.v.length === 0) return <EmptyState titulo={t.convitesVazio.titulo} texto={t.convitesVazio.textoPessoa} ficha={faceByUid('rvr_comunidades_convite_vazio')} />
   return (
     <ul className="stack">
       {state.v.map((cv) => (

@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome} hat Sie zu {lugar} eingeladen",
       "pedido-de-entrada": "{nome} möchte {lugar} beitreten",
       "entrada-aprovada": "Sie sind {lugar} beigetreten",
+      "entrada-recusada": "Ihre Beitrittsanfrage für {lugar} wurde abgelehnt",
       "selo-recebido": "Ein Freund hat Ihrem rover ein Abzeichen gegeben",
       "removido-por-responsavel": "Wer den Bereich betreut, hat etwas entfernt, das Ihr rover geschrieben hat",
       "apelacao-recebida": "{nome} hat gegen eine Entscheidung in {lugar} Einspruch eingelegt",

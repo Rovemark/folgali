@@ -49,7 +49,7 @@ export default async function NewCommunity({ params }: P) {
               ))}
             </ul>
             <p className="proposal-note">
-              <IcLock width={18} height={18} /> <span>{asPerson ? t.fechadaPessoa : t.fechadaAviso}</span>
+              <IcLock width={18} height={18} /> <span>{t.fechadaAviso}</span>
             </p>
             <p className="fine">{t.nomeUnico}</p>
             <p className="fine">{t.categoriasDica}</p>

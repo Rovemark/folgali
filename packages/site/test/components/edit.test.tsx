@@ -16,6 +16,8 @@ const h = vi.hoisted(() => ({
   pessoa: null as null | { id: string },
 }))
 vi.mock('server-only', () => ({}))
+// jsdom renders the reply controls. The async server boundary runs in e2e-closed.mjs.
+vi.mock('@/components/person/SignedReadsGate', () => ({ default: () => null }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NOT_FOUND') }, redirect: vi.fn(), useRouter: () => ({ push: vi.fn(), refresh: h.refresh }), usePathname: () => '/pt' }))
 vi.mock('@/app/actions', () => ({ reportAction: vi.fn(), reactAction: vi.fn(), deleteAction: vi.fn(), followAction: vi.fn() }))

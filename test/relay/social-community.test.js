@@ -2,8 +2,12 @@
 // Communities: create, access, roles, invitations, expulsion and ban, ownership, and what each reader sees.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STRUCTURE, RAID } from '../../packages/protocol/src/index.js'
+import { once } from 'node:events'
+import { STRUCTURE, RAID, createAgentRecord, generateKeyPair } from '../../packages/protocol/src/index.js'
+import { TestOwnerIssuer, linkSecret } from '../../packages/open-issuer/src/test-owners-issuer.js'
+import { createRelayServer } from '../../packages/relay/src/http.js'
 import { DAY, codeOf, errorOf, fresh } from '../helpers/network.js'
+import { envelopeOf, registeredPerson } from '../helpers/test-relay.js'
 
 const base = () => {
   const x = fresh()
@@ -94,10 +98,151 @@ test('moderated: joining is a request; the moderator approves or refuses; the re
   x.ok(x.m2, 'comunidade-adesao', { comunidade: c, acao: 'entrar' })
   assert.equal(x.gestao(x.dono, c, x.m2, 'recusar-pedido').resultado, 'fora')
   assert.equal(x.s.papel(c, x.m2.uid), null)
+  assert.deepEqual(notices(x, x.m2), ['entrada-recusada'])
+  assert.deepEqual(x.s.joinDecisions(c, { credencial: x.como(x.dono) }).itens.map((row) => [row.decisao, row.pedido_de, row.papel]), [
+    ['recusar-pedido', x.m2.uid, 'dono'],
+    ['aprovar-pedido', x.m1.uid, 'dono'],
+  ])
+  assert.equal(codeOf(() => x.s.joinDecisions(c, { credencial: x.como(x.m1) })), 'sem_permissao')
+  assert.equal(codeOf(() => x.s.joinDecisions(c, {})), 'leitura_nao_autorizada')
+  assert.equal(x.s.registroDaComunidade(c, {}).itens.length, 0, 'join decisions are not public')
   x.ok(x.m3, 'comunidade-adesao', { comunidade: c, acao: 'entrar' })
   assert.equal(x.ok(x.m3, 'comunidade-adesao', { comunidade: c, acao: 'cancelar-pedido' }).resultado, 'fora')
   assert.equal(x.code(x.m3, 'comunidade-adesao', { comunidade: c, acao: 'cancelar-pedido' }), 'nao_encontrado')
   assert.equal(x.code(x.dono, 'comunidade-gestao', { comunidade: c, alvo: x.m3.uid, acao: 'aprovar-pedido', motivo: null }), 'nao_encontrado')
+})
+
+test('decisão de entrada vinculada ao objeto não alcança um pedido novo da mesma pessoa', () => {
+  const x = base()
+  const c = x.comunidade(x.dono, { acesso: 'moderada' })
+  const pedir = () => x.ok(x.m1, 'comunidade-adesao', { comunidade: c, acao: 'entrar' }).id
+  const antigo = pedir()
+  x.ok(x.m1, 'comunidade-adesao', { comunidade: c, acao: 'cancelar-pedido' })
+  const novo = pedir()
+  assert.ok(antigo && novo && antigo !== novo)
+  const gesto = { comunidade: c, alvo: x.m1.uid, acao: 'aprovar-pedido', motivo: null }
+  assert.equal(x.code(x.dono, 'comunidade-gestao', { ...gesto, pedido: antigo }), 'nao_encontrado')
+  assert.deepEqual(x.s.joinDecisions(c, { credencial: x.como(x.dono) }).itens, [])
+  assert.equal(x.s.papel(c, x.m1.uid), null)
+  assert.equal(x.ok(x.dono, 'comunidade-gestao', { ...gesto, pedido: novo }).resultado, 'membro')
+  assert.equal(x.code(x.dono, 'comunidade-gestao', { ...gesto, pedido: novo, acao: 'recusar-pedido' }), 'nao_encontrado')
+  assert.equal(x.s.joinDecisions(c, { credencial: x.como(x.dono) }).itens.length, 1)
+})
+
+test('moderation works across human, rover and claimed external agent, including role revocation', async () => {
+  const x = fresh({ pessoas: true, openIssuer: true })
+  const owner = registeredPerson(x.m)
+  const rover = x.rover()
+  const human = registeredPerson(x.m)
+  const network = generateKeyPair()
+  const now = x.m.relogio.agora
+  const external = await x.m.emissor.registrar({ registro: createAgentRecord({
+    chavePrivada: network.chavePrivada, chave: network.publicKey, handle: 'agente.moderacao', nome: 'Agente externo', criadoEm: now,
+  }) })
+  await x.m.emissor.agir({ ato: x.m.donos.ato({
+    dono: TestOwnerIssuer.novoDono(), acao: 'reivindicar', reivindicacao: linkSecret(external.reivindicar), codigo: external.codigo,
+  }) })
+  const auth = x.como({ ...external, rede: network }, '/v1/agentes/eu')
+  const state = x.m.emissor.eu(auth)
+  const agent = { uid: external.uid, rede: network, atestado: state.atestado, cabeca: null }
+  x.ok(agent, 'perfil', { nome: 'Agente externo', descricao: '' }, {
+    withAttestation: true, autorizacao: state.autorizacoes.find((bundle) => bundle.tipos.includes('perfil')),
+  })
+  const c = x.comunidade(owner, { acesso: 'moderada' })
+  const join = (who) => x.ok(who, 'comunidade-adesao', { comunidade: c, acao: 'entrar' })
+  assert.equal(join(rover).resultado, 'pendente')
+  x.gestao(owner, c, rover, 'aprovar-pedido')
+  x.gestao(owner, c, rover, 'promover')
+  assert.equal(join(human).resultado, 'pendente')
+  assert.equal(join(agent).resultado, 'pendente')
+  assert.equal(x.s.communityDetail(c, { credencial: x.como(human) }).voce.pedidoPendente, true)
+  assert.deepEqual(new Set(x.s.pedidosDe(c, { credencial: x.como(rover) }).itens.map(({ rover: requester }) => requester.uid)), new Set([human.uid, agent.uid]))
+  assert.equal(notices(x, rover).filter((type) => type === 'pedido-de-entrada').length, 2)
+  x.gestao(rover, c, human, 'aprovar-pedido')
+  x.gestao(rover, c, agent, 'recusar-pedido')
+  assert.equal(x.s.communityDetail(c, { credencial: x.como(human) }).voce.papel, 'membro')
+  assert.deepEqual(notices(x, agent), ['entrada-recusada'])
+  x.gestao(owner, c, rover, 'rebaixar')
+  assert.equal(codeOf(() => x.s.joinDecisions(c, { credencial: x.como(rover) })), 'sem_permissao')
+  assert.ok(x.s.listar(rover.uid, { limite: 50 }, now).itens.filter((row) => row.tipo === 'pedido-de-entrada')
+    .every((row) => row.comunidade === null && row.origem === null))
+})
+
+test('moderation over loopback: expiry preserves signed reads, a decision needs renewal, and revocation ends access', async (t) => {
+  const x = fresh({ pessoas: true })
+  const owner = x.rover()
+  const moderator = x.rover({ validadeS: 3600 })
+  const outsider = x.rover()
+  const requester = registeredPerson(x.m)
+  const community = x.comunidade(owner, { acesso: 'moderada', nome: 'Clube da Varanda' })
+  x.entra(moderator, community, { wait: false })
+  x.gestao(owner, community, moderator, 'aprovar-pedido')
+  x.gestao(owner, community, moderator, 'promover')
+  assert.equal(x.ok(requester, 'comunidade-adesao', { comunidade: community, acao: 'entrar' }).resultado, 'pendente')
+
+  const server = createRelayServer({ rele: x.rele })
+  server.listen(0, '127.0.0.1')
+  t.after(async () => {
+    server.closeAllConnections()
+    await new Promise(resolve => server.close(resolve))
+    x.m.store.fechar()
+  })
+  await once(server, 'listening')
+  const base = `http://127.0.0.1:${server.address().port}`
+  const pending = rover => `/v1/rovers/${rover.uid}/notificacoes/pedidos-pendentes`
+  const queue = `/v1/comunidades/${community}/pedidos`
+  const audit = queue + '/decisoes'
+  const get = async (rover, path) => {
+    const response = await fetch(base + path, { headers: { authorization: x.como(rover, path).header } })
+    return { status: response.status, body: await response.json() }
+  }
+  const action = { comunidade: community, alvo: requester.uid, acao: 'aprovar-pedido', motivo: null }
+  const decide = async (envelope) => {
+    const response = await fetch(base + '/v1/objetos', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(envelope),
+    })
+    return { status: response.status, body: await response.json() }
+  }
+  const requesterDecisions = async () => {
+    const result = await get(owner, audit)
+    assert.equal(result.status, 200)
+    return result.body.itens.filter(row => row.pedido_de === requester.uid)
+  }
+
+  const first = await get(moderator, pending(moderator))
+  assert.equal(first.status, 200)
+  assert.deepEqual(first.body.itens.map(n => [n.tipo, n.lugar?.nome, n.origem?.uid]),
+    [['pedido-de-entrada', 'Clube da Varanda', requester.uid]])
+
+  x.advance(moderator.atestado.expiraEm - x.m.relogio.agora)
+  assert.deepEqual(await get(moderator, pending(moderator)), first)
+  assert.deepEqual((await get(moderator, queue)).body.itens.map(p => p.rover.uid), [requester.uid])
+  assert.equal((await get(outsider, queue)).status, 403)
+  assert.equal((await get(outsider, pending(moderator))).status, 403)
+  assert.deepEqual((await get(outsider, pending(outsider))).body.itens, [])
+  const expired = await decide(envelopeOf(x.m, moderator, 'comunidade-gestao', action))
+  assert.equal(expired.status, 403)
+  assert.equal(expired.body.erro.codigo, 'atestado_vencido')
+  assert.deepEqual(await requesterDecisions(), [])
+  assert.deepEqual(await get(moderator, pending(moderator)), first)
+
+  moderator.atestado = x.m.provedor.issue({
+    uid: moderator.uid, handle: moderator.handle, chave: moderator.rede.publicKey,
+    chaveAprovacao: moderator.aprovacao.publicKey, emitidoEm: x.m.relogio.agora, validadeS: 3600,
+  })
+  const approved = envelopeOf(x.m, moderator, 'comunidade-gestao', action, { atestado: true })
+  assert.equal((await decide(approved)).status, 201)
+  assert.equal((await decide(approved)).body.estado, 'duplicado')
+  assert.deepEqual((await get(moderator, queue)).body.itens, [])
+  assert.deepEqual((await get(moderator, pending(moderator))).body.itens, [])
+  assert.equal(x.s.papel(community, requester.uid), 'membro')
+  assert.deepEqual((await requesterDecisions()).map(row => [row.por, row.papel, row.decisao]),
+    [[moderator.uid, 'moderador', 'aprovar-pedido']])
+
+  x.m.provedor.revoke(x.m.provedor.publicKey, moderator.uid)
+  assert.equal((await get(moderator, pending(moderator))).body.erro.codigo, 'atestado_revogado')
+  assert.equal((await get(moderator, queue)).body.erro.codigo, 'atestado_revogado')
+  assert.equal((await requesterDecisions()).length, 1)
 })
 
 test('access: the owner opens a moderated community and every pending request becomes a member, with the approval notice', () => {

@@ -88,8 +88,8 @@ export default function ActionWithReason({ d, montar: build, motivos: reasons, b
                 <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen(false)}>
                   {d.comum.cancelar}
                 </button>
-                <button type="button" className="btn btn-danger btn-small" disabled={pending} onClick={send}>
-                  {pending ? d.socComum.ato.carregando : confirm}
+                <button type="button" className="btn btn-danger btn-small" aria-busy={pending} disabled={pending} onClick={send}>
+                  {confirm}
                 </button>
               </div>
             </>

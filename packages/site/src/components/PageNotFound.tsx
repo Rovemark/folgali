@@ -12,7 +12,7 @@ const SUGGESTIONS = ['descobrir', 'comunidades', 'ajuda', 'glossario', 'protocol
 
 /**
  * The 404 inside the whole site (top bar, menu, footer): the lost-in-the-woods scene, a search and the useful ways out. The same
- * content for `notFound()` inside a page and for an address that does not exist at all (served with a real 404 by the proxy).
+ * content for a missing item and for the catch-all. Both use the same Next.js not-found boundary.
  */
 export default function PageNotFound({ lang }: { lang: Ready }) {
   const d = dict(lang)
@@ -20,6 +20,7 @@ export default function PageNotFound({ lang }: { lang: Ready }) {
   return (
     <div className="not-found">
       <EmptyState
+        heading="h1"
         titulo={d.erro.naoEncontradoTitulo}
         texto={d.erro.naoEncontradoTexto}
         ficha={faceByUid('rvr_nao_encontrado_0000000')}

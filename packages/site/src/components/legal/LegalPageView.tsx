@@ -6,7 +6,7 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import LegalMarkdown, { headingsOf, titleOf } from '@/components/legal/LegalMarkdown'
 import { effectiveDate, legalLink, legalPage, legalText, legalVersion, LEGAL_PAGES } from '@/legal/pages'
 import { META, isReady, type Ready } from '@/lib/i18n'
-import { metaOf, labelOf } from '@/lib/i18n-extra'
+import { instDict, metaOf, labelOf } from '@/lib/i18n-extra'
 import { fill, legalDict } from '@/lib/legal-i18n'
 import { routeMeta } from '@/lib/seo/metadata'
 import { graph, breadcrumbs as breadcrumbsJson, page as pageJson } from '@/lib/seo/jsonld'
@@ -86,8 +86,8 @@ export function legalPageView(key: string) {
         {indexable() && (
           <JsonLd
             dados={graph(
-              pageJson(base, { url, titulo: m.titulo, descricao: m.descricao, lang, atualizadoEm: '2026-11-24' }),
-              breadcrumbsJson([{ nome: 'folgali', url: absoluteUrl(base, lang) }, { nome: m.titulo, url }]),
+              pageJson(base, { url, titulo: title, descricao: m.descricao, lang: META[doc.lang].html }),
+              breadcrumbsJson([{ nome: instDict(lang).editorial.inicio, url: absoluteUrl(base, lang) }, { nome: m.titulo, url }]),
             )}
           />
         )}

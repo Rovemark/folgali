@@ -4,6 +4,9 @@
 //   - an error always has the format { erro: { codigo, mensagem, campo? } }, with no stack and no echo of what was sent;
 //   - the log receives only method, route (the pattern, never the path with ids), status and duration. Never IP, header, body or secret;
 //   - in-memory burst limit per origin; the admin credential is compared in constant time and the route disappears if it is short.
+import { lerColecaoPublicaVisual, versaoVisualColecao } from './colecao-visual.js'
+import { lerColecaoPublica } from './colecao-folgali.js'
+import { comEquipamentoDeLoja } from './inventario-retrato.js'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import {
@@ -57,17 +60,17 @@ const send = (res, status, body, extra = {}) => {
 const sameSecret = (a, b) =>
   timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
 
-function readBody(req) {
+function readBody(req, max = LIMITS.corpoHttpBytes) {
   return new Promise((resolve, reject) => {
     const type = String(req.headers['content-type'] ?? '')
     if (!/^application\/json\s*(;|$)/i.test(type)) return reject(new ProtocolError('tipo_de_conteudo'))
     const declared = Number(req.headers['content-length'])
-    if (Number.isFinite(declared) && declared > LIMITS.corpoHttpBytes) return reject(new ProtocolError('corpo_grande'))
+    if (Number.isFinite(declared) && declared > max) return reject(new ProtocolError('corpo_grande'))
     const chunks = []
     let total = 0
     req.on('data', (p) => {
       total += p.length
-      if (total > LIMITS.corpoHttpBytes) {
+      if (total > max) {
         reject(new ProtocolError('corpo_grande'))
         req.destroy()
         return
@@ -186,11 +189,29 @@ const queryStamp = (value, { nome: name, padrao: defaultValue }) => {
  * @param {{ capacidade: number, perSecond: number }} [o.burst]
  * @param {(req: import('node:http').IncomingMessage) => string} [o.origemDe]   who the connection "origin" is; behind a trusted proxy the operator replaces this
  */
-export function createRelayServer({ rele: relay, registrar: register = () => {}, tokenAdmin = null, rajada: burst = DEFAULT_BURST, origemDe: originOf = (req) => req.socket.remoteAddress ?? 'desconhecida', burstClock }) {
+export function createRelayServer({ rele: relay, registrar: register = () => {}, tokenAdmin = null, galleryToken = null, rajada: burst = DEFAULT_BURST, origemDe: originOf = (req) => req.socket.remoteAddress ?? 'desconhecida', burstClock, revision, equipamentoDeLoja = null, colecaoDeLoja = null }) {
   const bucket = new TokenBucket({ ...burst, relogio: burstClock })
   // Proposal 0014: credentials that did not verify, per address. Once an address spends these, its signed requests are no longer
   // verified before the burst check (they count on the address), so forged credentials cannot buy a signature check each.
   const forgedBucket = new TokenBucket({ ...burst, relogio: burstClock })
+  // The site may keep a short in-process cache for public reads. A portrait backed by ownership must bypass it.
+  const respostaRetrato = (body) => equipamentoDeLoja
+    ? [200, null, (res) => send(res, 200, body, { 'x-folgali-retrato-vigente': '1' })]
+    : [200, body]
+  const perfilColecionavel = (p) => p.especie === 'rover' && p.listado === true && p.grafo === 'publico'
+  async function colecaoPublica(uid, v2) {
+    const vazio = v2 ? { pecas: [], visual: [] } : { pecas: [] }
+    const perfil = relay.perfil(uid)
+    if (!colecaoDeLoja || !perfilColecionavel(perfil)) return vazio
+    const { emissor, chave, handle } = perfil
+    const ler = v2 ? lerColecaoPublicaVisual : lerColecaoPublica
+    const colecao = ler(await colecaoDeLoja({ uid, emissor, chave, handle }, v2))
+    const vigente = relay.perfil(uid)
+    if (!perfilColecionavel(vigente) || vigente.emissor !== emissor || vigente.chave !== chave || vigente.handle !== handle) {
+      return vazio
+    }
+    return colecao ?? vazio
+  }
   const adminEnabled = typeof tokenAdmin === 'string' && tokenAdmin.length >= MIN_ADMIN_TOKEN_LENGTH
 
   const requireAdmin = (req) => {
@@ -226,11 +247,14 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
 
   // Closed route table: [method, path regex, name for the log, function].
   const routes = [
-    ['GET', /^\/v1\/info$/, '/v1/info', () => [200, relay.info()]],
+    ['GET', /^\/v1\/info$/, '/v1/info', () => [200, null, (res) => send(res, 200, relay.info(), revision ? { 'x-folgali-relay-revision': revision } : {})]],
     // 0.9.0 (proposal 0011): the profile gallery, public and cached (the list only grows; an id never changes image)
     ['GET', /^\/v1\/galeria$/, '/v1/galeria', () => [200, null, (res) => send(res, 200, relay.galeria(), { 'cache-control': 'public, max-age=3600' })]],
     ['POST', /^\/v1\/objetos$/, '/v1/objetos', async (req) => {
-      const r = relay.aceitar(await readBody(req))
+      const envelope = await readBody(req, relay.messageImages ? 24_576 : undefined)
+      if ((!relay.messageImages || envelope?.objeto?.tipo !== 'mensagem' || !envelope.objeto.corpo?.imagemCifrada) &&
+          Buffer.byteLength(JSON.stringify(envelope)) > LIMITS.corpoHttpBytes) throw new ProtocolError('corpo_grande')
+      const r = relay.aceitar(envelope)
       return [r.estado === 'aceito' ? 201 : r.estado === 'recebida' ? 202 : 200, r]
     }],
     // report by a VISITOR, with no account and no key (VISITOR_REPORT in the protocol): the site's Report button works without login
@@ -240,11 +264,12 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
       return [r.estado === 'aceita' ? 201 : 200, r]
     }],
     ['GET', /^\/v1\/objetos\/([^/]+)$/, '/v1/objetos/:id', (req, m) => [200, relay.objeto(m[1], { credencial: credentialOf(req) })]],
-    ['GET', /^\/v1\/rovers\/([^/]+)$/, '/v1/rovers/:uid', (req, m) => [200, relay.perfil(m[1])]],
+    ['GET', /^\/v1\/rovers\/([^/]+)$/, '/v1/rovers/:uid', async (req, m) => respostaRetrato(await comEquipamentoDeLoja(relay.perfil(m[1]), equipamentoDeLoja))],
+    ['GET', /^\/v1\/rovers\/([^/]+)\/colecao$/, '/v1/rovers/:uid/colecao', async (req, m) => [200, await colecaoPublica(m[1], versaoVisualColecao(req.url))]],
     ['GET', /^\/v1\/rovers\/([^/]+)\/postagens$/, '/v1/rovers/:uid/postagens', (req, m, q) => [200, relay.postsOf(m[1], { ...pagination(q), completo: fullOf(q), credencial: credentialOf(req) })]],
     ['GET', /^\/v1\/rovers\/([^/]+)\/seguindo$/, '/v1/rovers/:uid/seguindo', (req, m, q) => [200, relay.seguindo(m[1], { ...pagination(q), credencial: credentialOf(req) })]],
     ['GET', /^\/v1\/rovers\/([^/]+)\/seguidores$/, '/v1/rovers/:uid/seguidores', (req, m, q) => [200, relay.seguidores(m[1], { ...pagination(q), credencial: credentialOf(req) })]],
-    ['GET', /^\/v1\/handles\/([^/]+)$/, '/v1/handles/:handle', (req, m) => [200, relay.byHandle(m[1])]],
+    ['GET', /^\/v1\/handles\/([^/]+)$/, '/v1/handles/:handle', async (req, m) => respostaRetrato(await comEquipamentoDeLoja(relay.byHandle(m[1]), equipamentoDeLoja))],
     ['GET', /^\/v1\/linha\/inicio$/, '/v1/linha/inicio', (req, m, q) => {
       const uid = q.get('rover')
       if (!uid || !UID_RE.test(uid)) throw new ProtocolError('esquema', { campo: 'rover', detalhe: 'Parâmetro rover: informe o uid do rover.' })
@@ -253,6 +278,7 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
     }],
     ...socialRoutes(),
     ...mediaRoutes(),
+    ...galleryRoutes(),
     ...(relay.mensagens ? messageRoutes() : []),
     ['GET', /^\/v1\/admin\/denuncias$/, '/v1/admin/denuncias', (req, m, q) => {
       requireAdmin(req)
@@ -329,6 +355,8 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
         const hash = hashOf(m)
         return [200, null, (res) => uploadImage(res, media.ler(hash), hash)]
       }],
+      ['GET', /^\/v1\/objetos\/(ob_[A-Za-z0-9_-]{43})\/imagem\/([a-f0-9]{64})$/, '/v1/objetos/:id/imagem/:hash', (req, m) =>
+        [200, media.imageForTarget(m[1], m[2], credentialOf(req))]],
       ['GET', /^\/v1\/admin\/midia\/([^/]+)$/, '/v1/admin/midia/:hash', (req, m) => {
         requireAdmin(req)
         const hash = hashOf(m)
@@ -347,6 +375,62 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
         return [200, media.purge(m[1], body)]
       }],
       ...videoRoutes()
+    ]
+  }
+
+  function galleryRoutes() {
+    const media = relay.midia
+    if (!media || typeof galleryToken !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(galleryToken) || galleryToken === tokenAdmin) return []
+    const album = /^\/interno\/folgali\/galeria\/(rvr_[A-Za-z0-9_-]{22})$/
+    const photo = /^\/interno\/folgali\/galeria\/(rvr_[A-Za-z0-9_-]{22})\/([a-f0-9]{64})$/
+    const ownerTag = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v)
+    const requireGallery = (req) => {
+      const auth = String(req.headers.authorization ?? '')
+      if (auth.length > 300 || !sameSecret(auth, 'Bearer ' + galleryToken)) throw new ProtocolError('nao_encontrado')
+    }
+    const titular = (req) => {
+      requireGallery(req)
+      const owner = req.headers['x-folgali-galeria-titular']
+      if (!ownerTag(owner)) throw new ProtocolError('nao_encontrado')
+      return owner
+    }
+    const base = '/interno/folgali/galeria/:uid'
+    return [
+      ['GET', /^\/interno\/folgali\/galeria\/legado$/, '/interno/folgali/galeria/legado', (req, _m, q) => {
+        requireGallery(req)
+        const after = q.get('apos') ?? ''
+        if (after && !UID_RE.test(after)) throw new ProtocolError('esquema')
+        return [200, { rovers: media.legacyGalleryRovers(after) }]
+      }],
+      ['POST', /^\/interno\/folgali\/galeria\/conta-apagada$/, '/interno/folgali/galeria/conta-apagada', async (req) => {
+        requireGallery(req)
+        const { conta, antigos } = await readBody(req, 12000) ?? {}
+        if (!ownerTag(conta) || !Array.isArray(antigos) || antigos.length > 100
+          || antigos.some((row) => typeof row?.rover !== 'string' || !UID_RE.test(row.rover) || !ownerTag(row.titular))) {
+          throw new ProtocolError('esquema')
+        }
+        media.eraseGalleryAccount(conta, antigos)
+        return [200, { ok: true }]
+      }],
+      ['GET', album, base, (req, m, q) => {
+        const before = queryInteger(q.get('antes'), { nome: 'antes', min: 1, padrao: null })
+        return [200, media.gallery(m[1], titular(req), before)]
+      }],
+      ['PUT', album, base, async (req, m) => {
+        const owner = titular(req)
+        const conta = req.headers['x-folgali-galeria-conta']
+        const quota = req.headers['x-folgali-galeria-cota'] ?? ''
+        if (!ownerTag(conta) || (quota !== 'ilimitado' && !/^[1-9]\d{0,2}$/.test(quota))) throw new ProtocolError('esquema')
+        media.requireGalleryRover(m[1])
+        const bytes = await readBytes(req, MEDIA_LIMITS.bytesMax)
+        const result = media.putGalleryPhoto(m[1], owner, quota === 'ilimitado' ? null : Number(quota), bytes, conta)
+        return [result.estado === 'recebida' ? 201 : 200, result]
+      }],
+      ['GET', photo, base + '/:hash', (req, m) => {
+        const image = media.galleryPhoto(m[1], titular(req), m[2])
+        return [200, null, (res) => uploadImage(res, image, m[2], { cache: 'private, no-store' })]
+      }],
+      ['DELETE', photo, base + '/:hash', (req, m) => [200, media.removeGalleryPhoto(m[1], titular(req), m[2])]],
     ]
   }
 
@@ -424,7 +508,10 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
     const page = (q) => pagination(q)
     const u = '([^/]+)'
     return [
-      ['GET', new RegExp(`^/v1/rovers/${u}/pagina$`), '/v1/rovers/:uid/pagina', (req, m) => [200, s.paginaDoRover(m[1], { credencial: cred(req) })]],
+      ['GET', new RegExp(`^/v1/rovers/${u}/pagina$`), '/v1/rovers/:uid/pagina', async (req, m) => {
+        const pagina = s.paginaDoRover(m[1], { credencial: cred(req) })
+        return respostaRetrato({ ...pagina, rover: await comEquipamentoDeLoja(pagina.rover, equipamentoDeLoja) })
+      }],
       ['GET', new RegExp(`^/v1/rovers/${u}/recados$`), '/v1/rovers/:uid/recados', (req, m, q) => [200, s.recados(m[1], page(q))]],
       ['GET', new RegExp(`^/v1/rovers/${u}/depoimentos$`), '/v1/rovers/:uid/depoimentos', (req, m, q) => [200, s.depoimentos(m[1], { ...page(q), estado: text(q, 'estado') ?? 'aceitos', credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/rovers/${u}/selos$`), '/v1/rovers/:uid/selos', (req, m) => [200, s.selos(m[1])]],
@@ -434,10 +521,12 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
       ['GET', new RegExp(`^/v1/rovers/${u}/comunidades$`), '/v1/rovers/:uid/comunidades', (req, m, q) => [200, s.comunidadesDoRover(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/rovers/${u}/paginas$`), '/v1/rovers/:uid/paginas', (req, m, q) => [200, s.paginasDoRover(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/rovers/${u}/amizades/pendentes$`), '/v1/rovers/:uid/amizades/pendentes', (req, m) => [200, s.amizadesPendentes(m[1], cred(req))]],
+      ['GET', new RegExp(`^/v1/rovers/${u}/amizades/sugestoes$`), '/v1/rovers/:uid/amizades/sugestoes', (req, m) => [200, s.friendSuggestions(m[1], cred(req))]],
       ['GET', new RegExp(`^/v1/rovers/${u}/convites$`), '/v1/rovers/:uid/convites', (req, m) => [200, s.roverInvites(m[1], cred(req))]],
       ['GET', new RegExp(`^/v1/rovers/${u}/relacoes$`), '/v1/rovers/:uid/relacoes', (req, m, q) => [200, s.relacoes(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/rovers/${u}/removidos$`), '/v1/rovers/:uid/removidos', (req, m, q) => [200, s.removedOf(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/rovers/${u}/notificacoes$`), '/v1/rovers/:uid/notificacoes', (req, m, q) => [200, s.notificationsOf(m[1], { ...page(q), credencial: cred(req) })]],
+      ['GET', new RegExp(`^/v1/rovers/${u}/notificacoes/pedidos-pendentes$`), '/v1/rovers/:uid/notificacoes/pedidos-pendentes', (req, m, q) => [200, s.pendingJoinNoticesOf(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/rovers/${u}/notificacoes/contagem$`), '/v1/rovers/:uid/notificacoes/contagem', (req, m, q) => [200, s.contagemDeNotificacoes(m[1], { desde: number(q, 'desde', 0), credencial: cred(req) })]],
       ['GET', /^\/v1\/comunidades$/, '/v1/comunidades', (req, m, q) => [200, s.listedCommunities({ tema: text(q, 'tema'), acesso: text(q, 'acesso'), ordem: text(q, 'ordem') ?? 'recentes', ...page(q) })]],
       ['GET', new RegExp(`^/v1/comunidades/${u}$`), '/v1/comunidades/:id', (req, m) => [200, s.communityDetail(m[1], { credencial: cred(req) })]],
@@ -449,6 +538,7 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
       ['GET', new RegExp(`^/v1/rovers/${u}/eventos$`), '/v1/rovers/:uid/eventos', (req, m, q) => [200, relay.eventos.listar({ quando: text(q, 'quando') ?? 'proximos', ...(text(q, 'papel') === 'vai' ? { vai: m[1] } : { de: m[1] }), ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/comunidades/${u}/membros$`), '/v1/comunidades/:id/membros', (req, m, q) => [200, s.membersOf(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/comunidades/${u}/pedidos$`), '/v1/comunidades/:id/pedidos', (req, m, q) => [200, s.pedidosDe(m[1], { ...page(q), credencial: cred(req) })]],
+      ['GET', new RegExp(`^/v1/comunidades/${u}/pedidos/decisoes$`), '/v1/comunidades/:id/pedidos/decisoes', (req, m, q) => [200, s.joinDecisions(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/comunidades/${u}/convites$`), '/v1/comunidades/:id/convites', (req, m, q) => [200, s.convitesDa(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/comunidades/${u}/banidos$`), '/v1/comunidades/:id/banidos', (req, m, q) => [200, s.banidosDa(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/comunidades/${u}/topicos$`), '/v1/comunidades/:id/topicos', (req, m, q) => [200, s.topicsOf(m[1], { categoria: text(q, 'categoria'), tag: text(q, 'tag'), status: text(q, 'status'), etiqueta: text(q, 'etiqueta'), ordem: text(q, 'ordem') ?? 'recentes', janela: text(q, 'janela'), ...page(q), credencial: cred(req) })]],

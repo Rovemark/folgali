@@ -17,8 +17,8 @@ import { TOKEN, start } from '../helpers/test-server.js'
 const post = (text = 'Olhem a foto.') => ({ texto: text, topicos: [] })
 
 /** A world with media on, a community, a topic and a forum reply by `autor`. */
-function forum(m, author) {
-  const using = publish(m, author, 'comunidade-criar', { nome: `Fotos ${randomBytes(3).toString('hex')}`, descricao: 'Um lugar', regras: 'Seja gentil.', tema: 'rovers', acesso: 'aberta', categorias: [] }).id
+function forum(m, author, acesso = 'aberta') {
+  const using = publish(m, author, 'comunidade-criar', { nome: `Fotos ${randomBytes(3).toString('hex')}`, descricao: 'Um lugar', regras: 'Seja gentil.', tema: 'rovers', acesso, categorias: [] }).id
   m.advance(3601)
   const topic = publish(m, author, 'topico', { comunidade: using, categoria: null, titulo: 'Com foto', texto: 'Vejam.', tags: [], enquete: null }).id
   const reply = publish(m, author, 'resposta-forum', { topico: topic, em: null, cita: null, texto: 'Mais uma.' }).id
@@ -77,7 +77,28 @@ test('an image attaches to a reply, a forum topic and a forum reply, and each on
   }
 })
 
-test('only the author attaches; a wall note or a profile is not a place for an attachment; a removed target refuses', () => {
+test('a closed forum image is readable through the signed attachment route by members only', () => {
+  const m = worldWithMedia()
+  try {
+    const owner = m.rover()
+    const outsider = m.rover()
+    const { topico, resposta } = forum(m, owner, 'fechada')
+    const media = m.rele.midia
+    const topicImage = publishImage(m, owner, syntheticPng({ semente: 8 }), { alvo: topico })
+    const replyImage = publishImage(m, owner, syntheticPng({ semente: 9 }), { alvo: resposta })
+    const { hash } = topicImage.objeto.corpo
+    const path = `/v1/objetos/${topico}/imagem/${hash}`
+    assert.equal(codeOf(() => media.ler(hash)), 'nao_encontrado')
+    assert.equal(codeOf(() => media.imageForTarget(topico, hash, as(m, outsider, path))), 'nao_encontrado')
+    assert.equal(media.imageForTarget(topico, hash, as(m, owner, path)).tipo, 'image/png')
+    assert.equal(m.rele.social.topicDetail(topico, { credencial: as(m, owner) }).imagens[0].id, topicImage.id)
+    assert.equal(m.rele.social.repliesOf(topico, { credencial: as(m, owner) }).itens[0].imagens[0].id, replyImage.id)
+  } finally {
+    m.apagar()
+  }
+})
+
+test('only the author attaches; a wall note supports attachments; profile objects and removed targets do not', () => {
   const m = worldWithMedia()
   try {
     const r = m.rover()
@@ -87,11 +108,61 @@ test('only the author attaches; a wall note or a profile is not a place for an a
     assert.equal(foreign.codigo, 'sem_permissao')
     assert.equal(foreign.campo, 'objeto.corpo.alvo')
     const note = publish(m, r, 'recado', { alvo: other.uid, texto: 'Oi.' })
-    const inNote = errorOf(() => publishImage(m, r, syntheticPng({ semente: 2 }), { alvo: note.id }))
-    assert.equal(inNote.codigo, 'alvo_desconhecido')
-    assert.match(inNote.message, /postagem, resposta, topico, resposta-forum/)
+    const inNote = publishImage(m, r, syntheticPng({ semente: 2 }), { alvo: note.id })
+    assert.equal(m.rele.social.recados(other.uid, {}).itens[0].imagens[0].id, inNote.id)
+    assert.ok(m.rele.midia.ler(inNote.objeto.corpo.hash).bytes.length)
+    assert.equal(codeOf(() => publishImage(m, r, syntheticPng({ semente: 4 }), { alvo: m.rele.perfil(r.uid).perfilId })), 'alvo_desconhecido')
     publish(m, r, 'remocao-pelo-autor', { alvo: p.id })
     assert.equal(codeOf(() => publishImage(m, r, syntheticPng({ semente: 3 }), { alvo: p.id })), 'alvo_removido')
+  } finally {
+    m.apagar()
+  }
+})
+
+test('testimonial images are private until accepted and disappear again after rejection', () => {
+  const m = worldWithMedia({ pessoas: true })
+  try {
+    const author = registeredPerson(m)
+    const recipient = registeredPerson(m)
+    const visitor = registeredPerson(m)
+    publish(m, author, 'amizade', { alvo: recipient.uid, acao: 'pedir' })
+    publish(m, recipient, 'amizade', { alvo: author.uid, acao: 'aceitar' })
+    m.advance(3 * 86400 + 1)
+    const testimonial = publish(m, author, 'depoimento', { alvo: recipient.uid, texto: 'Amiga de longa data.' })
+    const image = publishImage(m, author, syntheticPng({ semente: 62 }), { alvo: testimonial.id, alt: 'Um parque.' })
+    const { hash } = image.objeto.corpo
+    const path = `/v1/objetos/${testimonial.id}/imagem/${hash}`
+    const media = m.rele.midia
+    const social = m.rele.social
+    assert.equal(codeOf(() => media.ler(hash)), 'nao_encontrado')
+    assert.equal(codeOf(() => m.rele.objeto(image.id)), 'nao_encontrado')
+    assert.equal(codeOf(() => media.imageForTarget(testimonial.id, hash, as(m, visitor, path))), 'nao_encontrado')
+    assert.equal(media.imageForTarget(testimonial.id, hash, as(m, recipient, path)).tipo, 'image/png')
+    assert.deepEqual(social.depoimentos(recipient.uid, {}).itens, [])
+    assert.equal(social.depoimentos(recipient.uid, { estado: 'pendentes', credencial: as(m, recipient) }).itens[0].imagens[0].hash, hash)
+    publish(m, recipient, 'depoimento-decisao', { depoimento: testimonial.id, decisao: 'aceitar' })
+    assert.ok(media.ler(hash).bytes.length)
+    assert.equal(social.depoimentos(recipient.uid, {}).itens[0].imagens[0].hash, hash)
+    assert.equal(codeOf(() => publishImage(m, author, syntheticPng({ semente: 63 }), { alvo: testimonial.id, ordem: 1 })), 'sem_permissao')
+    publish(m, recipient, 'depoimento-decisao', { depoimento: testimonial.id, decisao: 'recusar' })
+    assert.equal(codeOf(() => media.ler(hash)), 'nao_encontrado')
+    assert.equal(codeOf(() => media.imageForTarget(testimonial.id, hash, as(m, recipient, path))), 'nao_encontrado')
+  } finally {
+    m.apagar()
+  }
+})
+
+test('page updates carry author images; closing the page hides its media', () => {
+  const m = worldWithMedia()
+  try {
+    const author = m.rover()
+    const page = publish(m, author, 'pagina-criar', { nome: 'Bonança', descricao: '', tema: 'cultura' })
+    const update = publish(m, author, 'pagina-publicar', { pagina: page.id, texto: 'Hoje', tags: [] })
+    const image = publishImage(m, author, syntheticPng({ semente: 64 }), { alvo: update.id })
+    assert.equal(m.rele.social.communityUpdates(page.id, { completo: true }).itens[0].imagens[0].id, image.id)
+    const { hash } = image.objeto.corpo
+    m.store.executar('UPDATE paginas SET encerrada_em = :now WHERE id = :id', { now: m.relogio.agora, id: page.id })
+    assert.equal(codeOf(() => m.rele.midia.ler(hash)), 'nao_encontrado')
   } finally {
     m.apagar()
   }
@@ -184,7 +255,7 @@ test('report and moderation: the operator removes the attachment by the id the r
     const info = (await s.call('GET', '/v1/info')).json
     assert.equal(info.recursos.includes('midia-livre'), true)
     assert.equal(info.midia.aprovacao, false)
-    assert.deepEqual(info.midia.alvosDeAnexo, [...ATTACHMENT_TARGETS])
+    assert.deepEqual(info.midia.alvosDeAnexo, [...ATTACHMENT_TARGETS, 'recado', 'depoimento', 'pagina-publicar'])
   } finally {
     await s.fechar()
     s.m.rele.midia && (await import('node:fs')).rmSync(s.m.rele.midia.dir, { recursive: true, force: true })

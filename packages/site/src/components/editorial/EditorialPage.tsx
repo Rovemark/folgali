@@ -5,9 +5,10 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import type { Source, GuideSection } from '@/content/types'
 import { META, type Ready } from '@/lib/i18n'
 import { instDict, labelOf } from '@/lib/i18n-extra'
-import { graph, type JsonLd as Data } from '@/lib/seo/jsonld'
+import { breadcrumbs as breadcrumbsJson, graph, type JsonLd as Data } from '@/lib/seo/jsonld'
+import { routePolicy } from '@/lib/seo/policy'
 import { ROUTES } from '@/lib/seo/routes'
-import { indexable } from '@/lib/site'
+import { indexable, urlBase } from '@/lib/site'
 
 export type BreadcrumbItem = { nome: string; href: string }
 
@@ -77,12 +78,12 @@ export function SeeAlso({ lang, ids }: { lang: Ready; ids: readonly string[] }) 
   )
 }
 
-export function Sources({ lang, fontes: sources }: { lang: Ready; fontes?: readonly Source[] }) {
+export function Sources({ lang, fontes: sources, id = 'fontes-t' }: { lang: Ready; fontes?: readonly Source[]; id?: string }) {
   if (!sources || sources.length === 0) return null
   const e = instDict(lang).editorial
   return (
-    <section className="sources" aria-labelledby="fontes-t">
-      <h2 id="fontes-t">{e.fontes}</h2>
+    <section className="sources" aria-labelledby={id}>
+      <h2 id={id}>{e.fontes}</h2>
       <ul>
         {sources.map((f) => (
           <li key={f.url}>{f.url.startsWith('http') ? <a href={f.url} rel="noopener">{f.titulo}</a> : <Link href={f.url}>{f.titulo}</Link>}</li>
@@ -123,6 +124,13 @@ type Props = {
 
 export default function EditorialPage({ lang, titulo: title, respostaCurta: shortReply, atualizadoEm: updatedAt, rascunho: draft, migalhas: breadcrumbs, jsonld, fontes: sources, ver: view = [], cover, children }: Props) {
   const e = instDict(lang).editorial
+  const base = urlBase()
+  const current = breadcrumbs.at(-1)
+  const structured = current && routePolicy(current.href, indexable()).index
+  const trail = () => breadcrumbsJson([
+    { nome: e.inicio, url: `${base}/${lang}` },
+    ...breadcrumbs.map((item) => ({ nome: item.nome, url: `${base}${item.href}` })),
+  ])
   return (
     <article className="editorial">
       <Breadcrumbs lang={lang} itens={breadcrumbs} />
@@ -145,7 +153,7 @@ export default function EditorialPage({ lang, titulo: title, respostaCurta: shor
       <Sources lang={lang} fontes={sources} />
       {updatedAt && <UpdateDate lang={lang} iso={updatedAt} />}
       <SeeAlso lang={lang} ids={view} />
-      {indexable() && jsonld && jsonld.length > 0 && <JsonLd dados={graph(...jsonld)} />}
+      {structured && <JsonLd dados={graph(trail(), ...(jsonld ?? []))} />}
     </article>
   )
 }

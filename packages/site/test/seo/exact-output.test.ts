@@ -38,7 +38,7 @@ Cite assim. https://x.test
 
 ## Rastreio
 
-Public content pages may be crawled and cited by search engines and by AI search and answer crawlers (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, Perplexity-User). Text and data mining and AI training by third parties are reserved (tdm-reservation: 1): training crawlers are blocked (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, Meta-ExternalAgent, cohere-training-data-crawler, Amazonbot). Pages that need a login or belong to one person are closed to everyone. See https://x.test/robots.txt.
+The editorial pages below are available for search and retrieval. The robots.txt groups for discovery and user-directed requests include OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, Perplexity-User. We reserve third-party text and data mining and training rights (tdm-reservation: 1). Bots with a full-site crawl exclusion: GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, Meta-ExternalAgent, cohere-training-data-crawler, Amazonbot. Authentication and content permissions apply independently of robots.txt. See https://x.test/robots.txt.
 
 ## Páginas (Português)
 

@@ -36,7 +36,7 @@ describe('old environment names on the site', () => {
       : [...walk('src'), 'next.config.ts']).filter((f) => /\.(ts|tsx)$/.test(f))
     const read = new Set<string>()
     for (const f of files) for (const m of readFileSync(join(site, f), 'utf8').matchAll(/env\.((?:FOLGALI|RVM)_[A-Z0-9_]+)/g)) read.add(m[1])
-    const unchanged = new Set(['FOLGALI_ROVEMARK_API'])
+    const unchanged = new Set(['FOLGALI_ROVEMARK_API', 'FOLGALI_PRIVATE_PLAN_PREVIEW', 'FOLGALI_PRIVATE_ROVER_GALLERY', 'FOLGALI_ROVER_GALLERY_TOKEN', 'FOLGALI_PUBLIC_ROVER_BADGE'])
     for (const n of read) expect(n in LEGACY_SITE_ENV || unchanged.has(n), n).toBe(true)
     expect(read.size).toBeGreaterThan(5)
   })

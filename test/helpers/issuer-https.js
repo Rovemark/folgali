@@ -1,22 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A FAKE ISSUER over https, for the revoked-list tests: certificate generated on the spot (openssl, valid for 2 days, only for
+// A FAKE ISSUER over https, for the revoked-list tests: certificate generated on the spot (openssl, valid for 2 days, defaulting to
 // 127.0.0.1), a free port chosen by the system, and `fechar()` which shuts down only this server. No key stays in the repository.
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:https'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 export const DISCOVERY_PATH = '/.well-known/rover-network'
 export const LIST_PATH = '/.well-known/rover-network/emissores.json'
 
-/** Self-signed certificate for 127.0.0.1. Without openssl the test FAILS (does not skip): the https proof is part of what is measured. */
-export function localCertificate() {
+/** Self-signed certificate for loopback and optional QA aliases. Openssl is required for the HTTPS proof. */
+export function localCertificate({ dnsNames = [] } = {}) {
+  if (dnsNames.some((name) => !/^[a-z0-9.-]+$/.test(name))) throw new Error('invalid test certificate name')
+  const names = ['IP:127.0.0.1', ...dnsNames.map((name) => `DNS:${name}`)]
   const dir = mkdtempSync(join(tmpdir(), 'rn-cert-'))
+  const subject = dnsNames.length ? `/CN=${basename(dir)}.qa.test` : '/CN=127.0.0.1'
   const r = spawnSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
-    '-keyout', join(dir, 'chave.pem'), '-out', join(dir, 'cert.pem'), '-days', '2', '-subj', '/CN=127.0.0.1',
-    '-addext', 'subjectAltName=IP:127.0.0.1'], { encoding: 'utf8' })
-  if (r.status !== 0) throw new Error(`openssl não gerou o certificado de teste: ${r.error?.message ?? r.stderr}`)
+    '-keyout', join(dir, 'chave.pem'), '-out', join(dir, 'cert.pem'), '-days', '2', '-subj', subject,
+    '-addext', `subjectAltName=${names.join(',')}`], { encoding: 'utf8' })
+  if (r.status !== 0) {
+    rmSync(dir, { recursive: true, force: true })
+    throw new Error(`openssl não gerou o certificado de teste: ${r.error?.message ?? r.stderr}`)
+  }
   return {
     pasta: dir,
     certPath: join(dir, 'cert.pem'),

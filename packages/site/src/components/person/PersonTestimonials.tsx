@@ -13,9 +13,9 @@ import * as S from '@/lib/social/sanitize-social'
 import type { Testimonial } from '@/lib/social/types'
 import type { Page } from '@/lib/types'
 
-type Props = { uid: string; handle: string; nome: string; aceitos: Page<Testimonial>; d: Dictionary; lang: Ready; agora: string; rule: string }
+type Props = { uid: string; handle: string; nome: string; aceitos: Page<Testimonial>; d: Dictionary; lang: Ready; agora: string; rule: string; media?: boolean }
 
-export default function PersonTestimonials({ uid, handle, nome, aceitos: accepted, d, lang, agora: now, rule }: Props) {
+export default function PersonTestimonials({ uid, handle, nome, aceitos: accepted, d, lang, agora: now, rule, media }: Props) {
   const t = d.socPerfil.depoimentos
   const view = usePersonView(uid)
   const [pending, setPending] = useState<Testimonial[]>([])
@@ -49,6 +49,7 @@ export default function PersonTestimonials({ uid, handle, nome, aceitos: accepte
             canWrite
             placeholder={fmt(t.placeholder, { nome })}
             hide={['alvo']}
+            media={media}
           />
         </details>
       ) : (

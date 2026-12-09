@@ -119,6 +119,8 @@ export interface Note {
   alvo: string
   texto: string
   criadoEm: string
+  imagens?: NetworkImage[]
+  anexosRemovidos?: number
 }
 
 export type TestimonialState = 'pendente' | 'aceito' | 'recusado'
@@ -130,6 +132,8 @@ export interface Testimonial {
   estado: TestimonialState
   criadoEm: string
   aceitoEm?: string
+  imagens?: NetworkImage[]
+  anexosRemovidos?: number
 }
 
 export interface Delivery {
@@ -504,6 +508,8 @@ export interface Update {
   criadaEm: string
   reacoes: { curtir: number; util: number }
   minhaReacao?: 'curtir' | 'util' | null
+  imagens?: NetworkImage[]
+  anexosRemovidos?: number
 }
 
 /** The home line with everything mixed: rover posts and page updates the person follows. */
@@ -513,7 +519,7 @@ export type TimelineItem = { tipo: 'postagem'; postagem: import('../types').Post
 
 export const NOTIFICATION_TYPES = [
   'recado', 'pedido-de-amizade', 'amizade-aceita', 'depoimento-para-aceitar', 'depoimento-aceito', 'resposta-no-topico',
-  'resposta-a-voce', 'citacao', 'mencao', 'convite-comunidade', 'pedido-de-entrada', 'entrada-aprovada', 'selo-recebido',
+  'resposta-a-voce', 'citacao', 'mencao', 'convite-comunidade', 'pedido-de-entrada', 'entrada-aprovada', 'entrada-recusada', 'selo-recebido',
   'removido-por-responsavel', 'apelacao-recebida', 'apelacao-decidida', 'expulso', 'banido', 'posse-recebida', 'resolveu', 'novo-seguidor',
   // 0.4.0 (private messages): only who asked or accepted, never the text of the request or of a message
   'conversa-pedido', 'conversa-aceita',

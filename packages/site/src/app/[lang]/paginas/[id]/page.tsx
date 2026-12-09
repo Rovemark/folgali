@@ -156,6 +156,7 @@ export default async function ProjectPage({ params, searchParams }: P) {
                 roverName={me?.nome}
                 enviar={t.pagina.publicarEnviar}
                 placeholder={t.pagina.publicarPlaceholder}
+                media={client.modo === 'http' && await client.suporta('midia-social').catch(() => false)}
               />
             </details>
           )}

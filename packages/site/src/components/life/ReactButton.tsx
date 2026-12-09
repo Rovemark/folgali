@@ -20,7 +20,7 @@ function hearts(target: HTMLElement | null) {
   if (!target || noMotion()) return
   for (let i = 0; i < 5; i++) {
     const c = document.createElement('span')
-    c.className = 'vida-coracao'
+    c.className = 'life-heart'
     c.setAttribute('aria-hidden', 'true')
     target.appendChild(c)
     const x = (i - 2) * 9 + (Math.random() * 6 - 3)

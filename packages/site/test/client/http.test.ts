@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { vi, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { HttpClient } from '@/lib/http-client'
 import { approve, sealTouch, type Draft } from '@/lib/domain/approval'
 import { demoId } from '@/lib/domain/ids'
@@ -243,6 +243,13 @@ describe('leitura', () => {
     seen = []
     expect((await new HttpClient({ base }).buscar('   ')).rovers).toEqual([])
     expect(seen).toHaveLength(0)
+  })
+  it('does not keep a portrait revalidated against inventory', async () => {
+    const buscar = vi.fn(async () => Response.json(relayProfile, { headers: { 'x-folgali-retrato-vigente': '1' } }))
+    const c = new HttpClient({ base, cacheMs: 60_000, buscar })
+    await c.getRover(UID)
+    await c.getRover(UID)
+    expect(buscar).toHaveBeenCalledTimes(2)
   })
   it('cacheMs keeps an identical read, does not keep an error or a read with a credential and has a size limit', async () => {
     next = { corpo: relayProfile }

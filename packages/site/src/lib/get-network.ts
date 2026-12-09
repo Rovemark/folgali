@@ -8,6 +8,7 @@ import '@/lib/legacy-env'
 import type { Network, AppBridge } from './network-client'
 import { FakeClient } from './fake-client'
 import { HttpClient } from './http-client'
+import { credentialForRead, noteUnsignedRead, trackRead } from './person/signed-reads'
 
 const NO_APP: AppBridge = {
   whoAmI: async () => null,
@@ -38,7 +39,11 @@ export function getNetwork(): Network {
     if (process.env.FOLGALI_CLIENT === 'http') {
       const url = process.env.FOLGALI_RELAY_URL
       if (!url) throw new Error('FOLGALI_RELAY_URL é obrigatória quando FOLGALI_CLIENT=http')
-      g.__folgaliNetwork = { cliente: new HttpClient({ base: url, cacheMs: 10_000 }), ponte: NO_APP }
+      // a member reads a closed community through credentials her own browser signed (src/lib/person/signed-reads.ts)
+      g.__folgaliNetwork = {
+        cliente: new HttpClient({ base: url, cacheMs: 10_000, credencial: credentialForRead, semCredencial: noteUnsignedRead, acompanhar: trackRead }),
+        ponte: NO_APP,
+      }
     } else {
       // FOLGALI_DEMO_AUTHORIZATION=sim gives the demonstration a standing authorization (to see the panel block with it)
       const fake = new FakeClient(undefined, { autorizacao: process.env.FOLGALI_DEMO_AUTHORIZATION === 'sim' })

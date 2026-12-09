@@ -32,7 +32,7 @@ export function ExtraHelp({ lang }: A) {
                 <h3>{f.pergunta}</h3>
                 <p className="brief">{f.respostaCurta}</p>
                 <p className="detail">{f.resposta}</p>
-                <Sources lang={lang} fontes={f.fontes} />
+                <Sources lang={lang} fontes={f.fontes} id={`${f.id}-fontes`} />
               </div>
             ))}
           </section>
@@ -62,7 +62,7 @@ export function ExtraGlossary({ lang }: A) {
           ))}
         </ul>
       )}
-      {indexable() && glossaryEntries.length > 0 && <JsonLd dados={graph(termSet(base, lang, instDict(lang).meta.glossario.titulo, instDict(lang).meta.glossario.descricao, glossaryEntries))} />}
+      {indexable() && glossaryEntries.length > 0 && <JsonLd dados={graph(termSet(base, lang, instDict(lang).meta.glossario.titulo, instDict(lang).meta.glossario.descricao, glossaryEntries, META[lang].html))} />}
     </>
   )
 }
@@ -96,7 +96,7 @@ export function ExtraNews({ lang }: A) {
   return (
     <>
       <p>
-        {t.intro} <a href={`/${lang}/rss.xml`}>{t.rss}</a>.
+        {t.intro}{indexable() && <> <a href={`/${lang}/rss.xml`}>{t.rss}</a>.</>}
       </p>
       <ul className="editorial-list">
         {items.map((n) => (

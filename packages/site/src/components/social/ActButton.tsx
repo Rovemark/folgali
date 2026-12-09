@@ -40,10 +40,11 @@ export default function ActionButton({ ato: act, d, children, className = 'btn b
         type="button"
         className={className}
         aria-pressed={ariaPressed}
+        aria-busy={pending}
         disabled={pending || disabled}
         onClick={() => (confirm ? setOpen(true) : send())}
       >
-        {pending ? d.socComum.ato.carregando : children}
+        {children}
       </button>
       {error && (
         <span className="error-field error-block" role="alert">

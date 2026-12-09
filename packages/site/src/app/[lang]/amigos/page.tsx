@@ -15,10 +15,12 @@ import { load } from '@/lib/social/load'
 import Emblem from '@/components/social/Emblem'
 import Portrait from '@/components/Portrait'
 import { FriendCard, FriendCards } from '@/components/profile/FriendCards'
+import PersonFriendSuggestions from '@/components/profile/PersonFriendSuggestions'
 import { FOLGA_ANNIVERSARY, FRIEND_SUGGESTIONS, timeOffRover } from '@/lib/folgali/demo'
 import { summaryOf } from '@/lib/demo-data'
 import { isDemo } from '@/lib/site'
 import { screenMeta } from '@/lib/seo/meta-screens'
+import { signedInPerson } from '@/lib/person/server'
 
 type P = { params: Promise<{ lang: string }> }
 
@@ -41,6 +43,8 @@ export default async function Friends({ params }: P) {
     </div>
   )
   if (!me) {
+    const person = await signedInPerson()
+    if (person) return <>{header}<PersonFriendSuggestions key={person.uid} me={person} lang={lang} d={d} /></>
     return (
       <>
         {header}

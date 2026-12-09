@@ -6,6 +6,8 @@
 import { useEffect, useId, useRef } from 'react'
 import { ACCESSORIES, H, signBytes, image, getBody, getParts, neck, pose, faceSVG, type State, type Spec, type Measure } from '@/lib/rover/engine'
 
+import { encaixarArteVestida, vestirTroncoColecao, type ArteVestida } from '@/lib/rover/colecao'
+import { vestirColeteDeCampo } from '@/lib/rover/colecao-colete'
 import { withoutHelmet } from '@/lib/folgali/plush'
 
 const BASE = '/marca/pecas/'
@@ -24,12 +26,15 @@ type Props = {
   rotulo?: string
   /** maximum width of the rover; wide bodies shrink to fit */
   maxWidth?: number
+  camadas?: readonly ArteVestida[]
 }
 
-export default function Rover({ ficha: original, estado: state = 'parado', altura: height = 220, phase = 0, t, sombra: shadow = true, className, rotulo: label, maxWidth }: Props) {
+export default function Rover({ ficha: original, estado: state = 'parado', altura: height = 220, phase = 0, t, sombra: shadow = true, className, rotulo: label, maxWidth, camadas }: Props) {
   const token = withoutHelmet(original)
   const root = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const roupaFrente = useRef<HTMLDivElement>(null)
+  const roupaCostas = useRef<HTMLDivElement>(null)
   const torso = useRef<HTMLCanvasElement>(null)
   const armL = useRef<HTMLDivElement>(null)
   const armR = useRef<HTMLDivElement>(null)
@@ -99,6 +104,34 @@ export default function Rover({ ficha: original, estado: state = 'parado', altur
         el.src = img.src
         Object.assign(el.style, { display: 'block', width: px(w), left: px(left), top: px(top) })
       }
+      roupaFrente.current?.replaceChildren()
+      roupaCostas.current?.replaceChildren()
+      await Promise.all((camadas ?? []).map(async camada => {
+        const arte = await image(camada.imagem).catch(() => null)
+        if (!live || !arte?.naturalWidth) return
+        if (camada.posicao === 'tronco') {
+          const costura = camada.id === 'colete-de-campo'
+            ? vestirColeteDeCampo(arte, m, ct, token.corpo, token.acessorios ?? [], E)
+            : vestirTroncoColecao(arte, m, ct, E)
+          if (!costura) return
+          const { canvas, y, h } = costura
+          canvas.dataset.pecaColecao = camada.id
+          canvas.dataset.arteColecao = camada.imagem
+          Object.assign(canvas.style, { position: 'absolute', width: px(m.W), height: px(h), left: '0', top: px(y) })
+          roupaFrente.current?.prepend(canvas)
+          return
+        }
+        const parte = document.createElement('img')
+        const { w, x, y } = encaixarArteVestida(camada.posicao, m, arte.naturalHeight / arte.naturalWidth)
+        parte.className = 'rv-acc'
+        parte.alt = ''
+        parte.src = arte.src
+        parte.dataset.pecaColecao = camada.id
+        Object.assign(parte.style, { display: 'block', position: 'absolute', width: px(w), left: px(x), top: px(y) })
+        const destino = camada.posicao === 'costas' ? roupaCostas : roupaFrente
+        destino.current?.append(parte)
+      }))
+      if (!live || !root.current) return
       root.current.dataset.pronto = '1'
       draw(t != null ? t : performance.now() / 1000 + phase)
     })().catch((err) => {
@@ -107,7 +140,7 @@ export default function Rover({ ficha: original, estado: state = 'parado', altur
     })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, height, maxWidth])
+  }, [key, height, maxWidth, camadas])
 
   const nextBlink = useRef(1.5 + ((phase * 7.31) % 2))
   function draw(tt: number) {
@@ -148,6 +181,7 @@ export default function Rover({ ficha: original, estado: state = 'parado', altur
     <div ref={root} className={`rover ${className || ''}`} style={{ height: height }} role="img" aria-label={label || 'rover de pelúcia'}>
       <div ref={body} className="rv-body">
         <img data-slot="costas" className="rv-back" alt="" />
+        {camadas && <div ref={roupaCostas} className="rv-look-costas" />}
         <canvas ref={torso} className="rv-layer" />
         <canvas data-slot="pescoco" className="rv-layer rv-neck" />
         <svg className="rv-face">
@@ -162,6 +196,7 @@ export default function Rover({ ficha: original, estado: state = 'parado', altur
         <img data-slot="cabeca" className="rv-acc" alt="" />
         <div ref={armL} className="rv-arm"><canvas /></div>
         <div ref={armR} className="rv-arm"><canvas /><img data-slot="mao" className="rv-acc" alt="" /></div>
+        {camadas && <div ref={roupaFrente} className="rv-look-frente" />}
       </div>
       {shadow && <div ref={shadowEl} className="rv-shadow" />}
     </div>

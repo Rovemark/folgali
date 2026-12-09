@@ -356,7 +356,7 @@ export class Write extends Index {
       if (this.contar('FROM membros WHERE uid = :uid', { uid }) >= STRUCTURE.communitiesAsMember) continue
       this.a.executar('DELETE FROM pedidos_de_entrada WHERE comunidade = :id AND uid = :uid', { id, uid })
       this.a.executar("INSERT OR IGNORE INTO membros (comunidade, uid, papel, desde) VALUES (:id, :uid, 'membro', :t)", { id, uid, t })
-      this.notify(uid, 'entrada-aprovada', { origem: obj.autor, objeto: obj.id, comunidade: id }, t)
+      this.notifyJoinApproval(uid, obj.autor, obj.id, id, t)
     }
   }
 
@@ -382,7 +382,7 @@ export class Write extends Index {
           throw new ProtocolError('limite_de_estrutura', { detalhe: 'Há pedidos de entrada pendentes demais.' })
         }
         return simpleEffect('pendente', ({ agora: t }) => {
-          this.a.executar('INSERT INTO pedidos_de_entrada (comunidade, uid, em) VALUES (:id, :uid, :t)', { id, uid: obj.autor, t })
+          this.a.executar('INSERT INTO pedidos_de_entrada (comunidade, uid, em, objeto) VALUES (:id, :uid, :t, :objeto)', { id, uid: obj.autor, t, objeto: obj.id })
           for (const resp of this.responsible(id)) this.notify(resp, 'pedido-de-entrada', { origem: obj.autor, objeto: obj.id, comunidade: id }, t)
         })
       }
@@ -414,7 +414,7 @@ export class Write extends Index {
   }
 
   r_comunidade_gestao(obj, now) {
-    const { comunidade: id, alvo: target, acao: action, motivo: reason } = obj.corpo
+    const { comunidade: id, alvo: target, acao: action, motivo: reason, pedido } = obj.corpo
     const { papel: role } = this.requireRole(id, obj.autor, 'moderador')
     const isMe = (p) => role === p
     const targetRole = this.papel(id, target)
@@ -428,6 +428,22 @@ export class Write extends Index {
     const register = (t, publicAction, targetType = null) => this.recordModeration({
       em: t, escopo: 'comunidade', contexto: id, acao: publicAction, alvoTipo: targetType, alvo: target, autorDoAlvo: target, motivo: reason, papel: role, por: obj.autor
     })
+    const hasJoin = () => this.a.um(
+      'SELECT 1 AS n FROM pedidos_de_entrada WHERE comunidade = :id AND uid = :alvo AND (:pedido IS NULL OR objeto = :pedido)',
+      { id, alvo: target, pedido: pedido ?? null }
+    ) !== null
+    const requireJoin = () => {
+      if (!hasJoin()) throw new ProtocolError('nao_encontrado', { campo: pedido ? 'objeto.corpo.pedido' : field })
+    }
+    const decideJoin = (t) => {
+      // Reconfere dentro da transação que grava o efeito e a auditoria.
+      requireJoin()
+      this.a.executar('DELETE FROM pedidos_de_entrada WHERE comunidade = :id AND uid = :alvo', { id, alvo: target })
+      this.a.executar(
+        'INSERT INTO decisoes_de_entrada (comunidade, pedido_de, por, papel, decisao, em) VALUES (:id, :alvo, :por, :papel, :decisao, :em)',
+        { id, alvo: target, por: obj.autor, papel: role, decisao: action, em: t }
+      )
+    }
     switch (action) {
       case 'convidar': {
         this.requireRover(target, now)
@@ -448,17 +464,21 @@ export class Write extends Index {
         if (!this.convidado(id, target)) throw new ProtocolError('nao_encontrado', { campo: field })
         return effect(undefined, () => this.a.executar('DELETE FROM convites WHERE comunidade = :id AND uid = :alvo', { id, alvo: target }))
       case 'aprovar-pedido': {
-        if (!this.a.um('SELECT 1 AS n FROM pedidos_de_entrada WHERE comunidade = :id AND uid = :alvo', { id, alvo: target })) throw new ProtocolError('nao_encontrado', { campo: field })
+        requireJoin()
+        this.requireRover(target, now, field)
         this._requireCommunitySlot(target)
         return effect('membro', ({ agora: t }) => {
-          this.a.executar('DELETE FROM pedidos_de_entrada WHERE comunidade = :id AND uid = :alvo', { id, alvo: target })
+          decideJoin(t)
           this.a.executar("INSERT OR IGNORE INTO membros (comunidade, uid, papel, desde) VALUES (:id, :alvo, 'membro', :t)", { id, alvo: target, t })
-          this.notify(target, 'entrada-aprovada', { origem: obj.autor, objeto: obj.id, comunidade: id }, t)
+          this.notifyJoinApproval(target, obj.autor, obj.id, id, t)
         })
       }
       case 'recusar-pedido':
-        if (!this.a.um('SELECT 1 AS n FROM pedidos_de_entrada WHERE comunidade = :id AND uid = :alvo', { id, alvo: target })) throw new ProtocolError('nao_encontrado', { campo: field })
-        return effect('fora', () => this.a.executar('DELETE FROM pedidos_de_entrada WHERE comunidade = :id AND uid = :alvo', { id, alvo: target }))
+        requireJoin()
+        return effect('fora', ({ agora: t }) => {
+          decideJoin(t)
+          this.notify(target, 'entrada-recusada', { comunidade: id }, t)
+        })
       case 'expulsar': {
         if (!targetRole) throw new ProtocolError('nao_encontrado', { campo: field })
         if (targetRole === 'dono' || (isMe('moderador') && targetRole !== 'membro')) throw new ProtocolError('sem_permissao', { campo: field })
@@ -492,7 +512,10 @@ export class Write extends Index {
         if (this.contar("FROM membros WHERE comunidade = :id AND papel = 'moderador'", { id }) >= STRUCTURE.moderatorsPerCommunity) {
           throw new ProtocolError('limite_de_estrutura', { detalhe: `O limite é de ${STRUCTURE.moderatorsPerCommunity} moderadores.` })
         }
-        return effect(undefined, () => this.a.executar("UPDATE membros SET papel = 'moderador' WHERE comunidade = :id AND uid = :alvo", { id, alvo: target }))
+        return effect(undefined, ({ agora: t }) => {
+          this.a.executar("UPDATE membros SET papel = 'moderador' WHERE comunidade = :id AND uid = :alvo", { id, alvo: target })
+          this.notifyNewModerator(target, id, t)
+        })
       }
       default: {
         if (!isMe('dono')) throw new ProtocolError('sem_permissao', { campo: 'objeto.corpo.acao' })
@@ -516,6 +539,7 @@ export class Write extends Index {
           this.a.executar("UPDATE membros SET papel = 'dono' WHERE comunidade = :id AND uid = :novo", { id, novo: newOwner })
           this.a.executar('UPDATE membros SET papel = :papel WHERE comunidade = :id AND uid = :antigo', { id, antigo: obj.autor, papel: wouldFitAsModerator ? 'moderador' : 'membro' })
           this.a.executar('UPDATE comunidades SET dono = :novo WHERE id = :id', { id, novo: newOwner })
+          this.notifyNewModerator(newOwner, id, t)
           this.notify(newOwner, 'posse-recebida', { origem: obj.autor, objeto: obj.id, comunidade: id }, t)
         }
       }

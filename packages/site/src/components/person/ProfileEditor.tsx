@@ -18,6 +18,8 @@ import { LOCALES, type Locale } from '@/lib/i18n-base'
 import type { PhotoTexts } from '@/i18n/photo'
 import type { ProfileTexts } from '@/i18n/profile'
 import PhotoUpload from './PhotoUpload'
+import Portrait from '@/components/Portrait'
+import { PERSON_BODY } from '@/lib/rover/person'
 import type { AttachTexts } from '@/i18n/attach'
 
 type Leak = Record<'chave' | 'senha' | 'contato' | 'documento' | 'interno', string>
@@ -104,6 +106,7 @@ export default function ProfileEditor({ t, leak, lang, signIn, unsupported, cons
 function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: Leak; lang: string; st: PersonState; pt: PhotoTexts; uploads: boolean; rt?: AttachTexts['refusals'] }) {
   const id = useId()
   const body = st.body ?? {}
+  const canUpload = uploads && st.adult === true
   const portraitBody = body.retrato as Record<string, unknown> | undefined
   const coverBody = body.capa as Record<string, unknown> | undefined
   // the portrait as it is now: a gallery id, the person avatar (none) or something else this form does not edit (Hangar pieces, a photo)
@@ -208,7 +211,7 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
           <li>
             <label className="pe-choice pe-pessoa" data-on={portrait === 'person'}>
               <input type="radio" name={`${id}-p`} value="person" checked={portrait === 'person'} onChange={() => setPortrait('person')} className="reader-only" />
-              <svg viewBox="0 0 48 48" aria-hidden focusable="false"><circle cx="24" cy="24" r="24" fill="var(--tecido-2)" /><circle cx="24" cy="19" r="8" fill="var(--tinta-3)" /><path d="M9 41c2.5-8 8.5-12 15-12s12.5 4 15 12" fill="var(--tinta-3)" /></svg>
+              <Portrait ficha={{ corpo: PERSON_BODY, cor: 'var(--tecido-2)', retratoConta: st.uid }} nome={name} tamanho={48} decorative />
               <span className="reader-only">{t.portraitPerson}</span>
             </label>
           </li>
@@ -243,12 +246,13 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
             </li>
           ))}
         </ul>
-        {uploads ? (
+        {uploads && !canUpload && <p className="callout callout-notice">{pt.errors.minor}</p>}
+        {uploads && (canUpload || photoId(portrait)) && (
           <div className="pe-photo-row">
-            <PhotoUpload use="retrato" t={pt} r={rt} lang={lang} name={name} onDone={(p) => { setPhotos((x) => ({ ...x, [p.id]: p.preview })); setPortrait(PHOTO + p.id) }} />
+            {canUpload && <PhotoUpload use="retrato" t={pt} r={rt} lang={lang} name={name} onDone={(p) => { setPhotos((x) => ({ ...x, [p.id]: p.preview })); setPortrait(PHOTO + p.id) }} />}
             {photoId(portrait) && <button type="button" className="btn btn-calm btn-small" onClick={() => setPortrait('person')}>{pt.remove}</button>}
           </div>
-        ) : null}
+        )}
       </fieldset>
       <fieldset className="field">
         <legend>{t.coverLabel}</legend>
@@ -282,18 +286,17 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
             </li>
           ))}
         </ul>
-        {uploads ? (
+        {uploads && (canUpload || photoId(cover)) && (
           <div className="pe-photo-row">
-            <PhotoUpload use="capa" t={pt} r={rt} lang={lang} name={name} onDone={(p) => { setPhotos((x) => ({ ...x, [p.id]: p.preview })); setCover(PHOTO + p.id) }} />
+            {canUpload && <PhotoUpload use="capa" t={pt} r={rt} lang={lang} name={name} onDone={(p) => { setPhotos((x) => ({ ...x, [p.id]: p.preview })); setCover(PHOTO + p.id) }} />}
             {photoId(cover) && <button type="button" className="btn btn-calm btn-small" onClick={() => setCover('')}>{pt.remove}</button>}
           </div>
-        ) : (
-          <p className="fine">{pt.paused}</p>
         )}
-        {uploads && <p className="fine pe-rights">{pt.rights}</p>}
+        {!uploads && <p className="fine">{pt.paused}</p>}
+        {canUpload && <p className="fine pe-rights">{pt.rights}</p>}
       </fieldset>
       <div className="pw-foot">
-        <button type="submit" className="btn btn-primary" disabled={!ok || busy} aria-busy={busy}>{busy ? t.saving : t.save}</button>
+        <button type="submit" className="btn btn-primary" disabled={!ok || busy} aria-busy={busy}>{t.save}</button>
       </div>
       {state === 'saved' && (
         <p className="callout callout-ok" role="status">

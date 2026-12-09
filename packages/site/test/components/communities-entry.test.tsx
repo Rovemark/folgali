@@ -35,12 +35,17 @@ describe('JoinActions: what appears by access and situation', () => {
     const { container } = render(<JoinActions id={ID} acesso="fechada" voce={you()} d={d} />)
     expect(container).toBeEmptyDOMElement()
   })
-  it('convidado: aceitar e recusar o convite', async () => {
+  it('convidado: aceitar o convite muda a tela para membro', async () => {
+    render(<JoinActions id={ID} acesso="fechada" voce={you({ convidado: true })} d={d} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Aceitar o convite' }))
+    expect(actAction).toHaveBeenCalledWith({ tipo: 'comunidade-adesao', comunidade: ID, acao: 'aceitar-convite' })
+    expect(await screen.findByRole('button', { name: 'Sair' })).toBeInTheDocument()
+  })
+  it('convidado: recusar o convite remove as ações do convite', async () => {
     render(<JoinActions id={ID} acesso="fechada" voce={you({ convidado: true })} d={d} />)
     await userEvent.click(screen.getByRole('button', { name: 'Recusar' }))
     expect(actAction).toHaveBeenCalledWith({ tipo: 'comunidade-adesao', comunidade: ID, acao: 'recusar-convite' })
-    await userEvent.click(screen.getByRole('button', { name: 'Aceitar o convite' }))
-    expect(actAction).toHaveBeenCalledWith({ tipo: 'comunidade-adesao', comunidade: ID, acao: 'aceitar-convite' })
+    expect(screen.queryByRole('button', { name: 'Aceitar o convite' })).toBeNull()
   })
   it('pending request: shows that it waits and lets you cancel', async () => {
     render(<JoinActions id={ID} acesso="moderada" voce={you({ pedidoPendente: true })} d={d} />)

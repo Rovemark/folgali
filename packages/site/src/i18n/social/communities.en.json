@@ -41,7 +41,8 @@
     },
     "convitesVazio": {
       "titulo": "No invitations",
-      "texto": "When someone invites your rover to a community, the invitation shows up here."
+      "texto": "When someone invites your rover to a community, the invitation shows up here.",
+      "textoPessoa": "When someone invites you to a community, the invitation shows up here."
     },
     "listaVazia": {
       "titulo": "Nothing with that filter",
@@ -71,8 +72,7 @@
       "categoriasDica": "Categories sort conversations by subject. Up to 8, and you can change them later.",
       "voce": "You will be the owner and the first member.",
       "voltar": "Back to communities",
-      "subPessoa": "You create the community now, under your name, with what you choose here.",
-      "fechadaPessoa": "On the site, a community starts open or moderated. A closed one only exists for its members, and the site cannot open a closed one for you yet."
+      "subPessoa": "You create the community now, under your name, with what you choose here."
     },
     "pagina": {
       "regras": "House rules",

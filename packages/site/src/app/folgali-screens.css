@@ -656,3 +656,19 @@
 .rail-me[aria-current='page'] { background: var(--tecido-2); }
 .my-rovers-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .my-rovers-private { margin: 12px 0 0; }
+
+.pf-colecao { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pf-colecao li { display: grid; align-content: start; gap: 4px; overflow-wrap: anywhere; }
+.pf-colecao-fundo { grid-column: 1 / -1; }
+.pf-colecao-visual { position: relative; overflow: hidden; border-radius: 10px; aspect-ratio: 4 / 3; background-color: var(--superficie); }
+.pf-colecao-fundo .pf-colecao-visual { aspect-ratio: 16 / 9; }
+.pf-colecao-visual img, .pf-colecao-visual video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.pf-visual-equipado { margin-bottom: 16px; }
+.pf-palco-equipado { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--superficie); min-height: 220px; margin-top: 10px; }
+.pf-palco-fundo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pf-palco-equipado .rover { position: relative; }
+.rv-look-frente, .rv-look-costas { position: absolute; inset: 0; pointer-events: none; }
+.pf-visual-pecas { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .875rem; }
+.pf-visual-pecas a { text-decoration: underline; }
+.pf-colecao li:target { outline: 2px solid var(--acento, currentColor); scroll-margin-top: 85px; }
+.pf-colecao-movimento { justify-self: start; font: inherit; cursor: pointer; }

@@ -52,7 +52,7 @@ export function generateLlmsTxt(d: LlmsData): string {
   out.push(`## ${primary.rotulos.licenca}`, '', `- Code: ${ENTITY.licenca} (${ENTITY.licenseUrl}).`, `- Art and brand: ${ENTITY.empresa}, all rights reserved, not under the AGPL.`, '')
   const allowed = AI_CRAWLERS.filter((r) => !r.bloqueado).map((r) => r.agente).join(', ')
   const blocked = AI_CRAWLERS.filter((r) => r.bloqueado).map((r) => r.agente).join(', ')
-  out.push(`## ${primary.rotulos.tracking}`, '', `Public content pages may be crawled and cited by search engines and by AI search and answer crawlers (${allowed}). Text and data mining and AI training by third parties are reserved (tdm-reservation: 1): training crawlers are blocked (${blocked}). Pages that need a login or belong to one person are closed to everyone. See ${d.base}/robots.txt.`, '')
+  out.push(`## ${primary.rotulos.tracking}`, '', `The editorial pages below are available for search and retrieval. The robots.txt groups for discovery and user-directed requests include ${allowed}. We reserve third-party text and data mining and training rights (tdm-reservation: 1). Bots with a full-site crawl exclusion: ${blocked}. Authentication and content permissions apply independently of robots.txt. See ${d.base}/robots.txt.`, '')
   for (const t of d.idiomas) {
     out.push(`## ${t.rotulos.paginas} (${t.nome})`, '')
     for (const r of sitemapRoutes()) {

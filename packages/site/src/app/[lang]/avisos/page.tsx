@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import EmptyState from '@/components/EmptyState'
 import { FELT } from '@/lib/folgali/scenes'
 import NoticeList from '@/components/profile/NoticeList'
+import PersonNotices from '@/components/profile/PersonNotices'
 import RemovedList from '@/components/profile/RemovedList'
 import ErrorState from '@/components/social/ErrorState'
 import { faceByUid } from '@/lib/domain/expression'
@@ -11,6 +12,9 @@ import { dict, isReady } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
 import { load } from '@/lib/social/load'
 import { screenMeta } from '@/lib/seo/meta-screens'
+import { signedInPerson } from '@/lib/person/server'
+import { currentPerson } from '@/lib/folgali/session'
+import { noticesSeenBy } from '@/lib/folgali/vault'
 
 type P = { params: Promise<{ lang: string }>; searchParams?: Promise<{ filtro?: string }> }
 
@@ -33,7 +37,15 @@ export default async function Notices({ params, searchParams }: P) {
       <p>{t.sub}</p>
     </div>
   )
+  const filter = (
+    <nav className="av-filter" aria-label={t.filtroRotulo}>
+      <Link href={`/${lang}/avisos`} className="chip-filter" aria-current={!onlyUnread ? 'page' : undefined}>{t.todos}</Link>
+      <Link href={`/${lang}/avisos?filtro=nao-lidos`} className="chip-filter" aria-current={onlyUnread ? 'page' : undefined}>{t.naoLidos}</Link>
+    </nav>
+  )
   if (!me) {
+    const [person, account] = await Promise.all([signedInPerson(), currentPerson()])
+    if (person && account) return <>{header}{filter}<PersonNotices key={person.uid} me={person} d={d} lang={lang} onlyUnread={onlyUnread} seen={noticesSeenBy(account.id)} /></>
     return (
       <>
         {header}
@@ -53,14 +65,7 @@ export default async function Notices({ params, searchParams }: P) {
       {header}
       {list.valor.itens.length > 0 ? (
         <>
-          <nav className="av-filter" aria-label={t.filtroRotulo}>
-            <Link href={`/${lang}/avisos`} className="chip-filter" aria-current={!onlyUnread ? 'page' : undefined}>
-              {t.todos}
-            </Link>
-            <Link href={`/${lang}/avisos?filtro=nao-lidos`} className="chip-filter" aria-current={onlyUnread ? 'page' : undefined}>
-              {t.naoLidos}
-            </Link>
-          </nav>
+          {filter}
           <NoticeList initial={list.valor} myUid={me.uid} myHandle={me.handle} visto={seen} d={d} lang={lang} agora={new Date().toISOString()} onlyUnread={onlyUnread} />
         </>
       ) : (

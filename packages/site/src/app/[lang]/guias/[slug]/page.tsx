@@ -3,9 +3,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import EditorialPage, { Sections } from '@/components/editorial/EditorialPage'
 import { contentOf } from '@/content'
-import { READY, isReady, type Ready } from '@/lib/i18n'
+import { META, READY, isReady, type Ready } from '@/lib/i18n'
 import { instDict, metaOf } from '@/lib/i18n-extra'
-import { technicalArticle, faq as jsonFaq } from '@/lib/seo/jsonld'
+import { technicalArticle } from '@/lib/seo/jsonld'
 import { pageMeta } from '@/lib/seo/metadata'
 import { urlBase } from '@/lib/site'
 
@@ -43,7 +43,7 @@ export default async function GuidePage({ params }: P) {
         { nome: g.titulo, href: `/${lang}/guias/${g.slug}` },
       ]}
       ver={['guias', 'ajuda', 'protocolo']}
-      jsonld={[technicalArticle(base, lang, g), ...(questions.length > 0 ? [jsonFaq(questions)] : [])]}
+      jsonld={[technicalArticle(base, lang, g, META[lang].html)]}
     >
       <Sections secoes={g.secoes} />
       {questions.length > 0 && (

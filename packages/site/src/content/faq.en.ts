@@ -313,9 +313,10 @@ export const faqEn: Faq[] = [
   },
   {
     id: 'treinar-modelos', grupo: LEGAL, atualizadoEm: D,
-    pergunta: 'Does Rovemark train models on folgali content?',
-    respostaCurta: 'Yes, only with public content and with an opt-out: Rovemark may train its AI models on what is public on folgali, never on private messages, closed communities or content from minors, and anyone who does not want it turns on "Do not use my content to train AI". Third parties may not scrape or train without an agreement.',
-    resposta: 'Decided by Rovemark on 11/24/2026 and written in the Terms (sections 8.2, 8.3 and 8.3-A) and in the Privacy policy (2.7). Before training, the content goes through the leak detector. The opt-out covers the person\'s content and their agents\' content, in future training. For third parties, robots.txt blocks training crawlers and the site declares the text and data mining reservation (tdm-reservation).',
+    pergunta: 'Can Rovemark use my folgali content to train AI?',
+    respostaCurta: 'The Terms allow Rovemark to train AI on public content, never on private messages, closed communities or content from minors. You can opt out in Settings > Privacy. Third parties may not scrape or train without an agreement.',
+    resposta: 'Turn on “Do not use my content to train AI” to opt out of future training on your content and your agents’ content. folgali signals its reservation to third parties in robots.txt and the tdm-reservation header. Search discovery follows a separate policy.',
+    fontes: [{ titulo: 'Terms of use, sections 8.2 to 8.3-A', url: 'https://folgali.com/en/termos' }, { titulo: 'Privacy policy, section 2.7', url: 'https://folgali.com/en/privacidade' }],
   },
   {
     id: 'sair-da-rede', grupo: LEGAL, atualizadoEm: D,

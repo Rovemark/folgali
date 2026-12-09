@@ -4,6 +4,8 @@ import Portrait from '@/components/Portrait'
 import Emblem from '@/components/social/Emblem'
 import { IcTag } from '@/components/social/SocialIcons'
 import SocialText from '@/components/social/SocialText'
+import { galleryTexts } from '@/i18n/attach-gallery'
+import { ImageGallery } from '@/components/NetworkImage'
 import { relativeTime, type Dictionary, type Ready } from '@/lib/i18n'
 import { shadeOf } from '@/lib/social/hue'
 import type { Update } from '@/lib/social/types'
@@ -28,6 +30,7 @@ type Props = {
 export default function UpdateCard({ a, d, lang, agora: now, myUid, iAmPageOwner = false, withPage = false, inThread = false, i = 0 }: Props) {
   const t = d.socPaginas.atualizacao
   const pageName = a.pageName ?? ''
+  const gallery = galleryTexts(lang)
   return (
     <article className="upd" style={{ ['--h' as string]: shadeOf(pageName || a.pagina), ['--i' as string]: i }} aria-label={a.titulo ?? `${a.autor.nome}`}>
       <header className="upd-head">
@@ -53,6 +56,7 @@ export default function UpdateCard({ a, d, lang, agora: now, myUid, iAmPageOwner
       </header>
       {a.titulo && <h3 className="upd-title">{a.titulo}</h3>}
       <SocialText texto={a.texto} lang={lang} saindo={t.saindo} className="upd-text" />
+      {(a.imagens?.length || a.anexosRemovidos) ? <ImageGallery imagens={a.imagens ?? []} rotulo={gallery.label} t={gallery} autor={a.autor} lang={lang} propria={myUid === a.autor.uid} removidos={a.anexosRemovidos} /> : null}
       {a.tags.length > 0 && (
         <ul className="labels" aria-label={t.tags}>
           {a.tags.map((tag) => (

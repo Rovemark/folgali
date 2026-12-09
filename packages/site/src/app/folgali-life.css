@@ -51,11 +51,13 @@
 @keyframes vida-linha-cresce { from { transform: scaleY(0); } }
 @keyframes vida-item-entra { from { opacity: 0; transform: translateX(-8px); } }
 
-/* ---------- touch: everything that is pressed sinks a little (0.97) ---------- */
+/* Press feedback keeps the control’s bounds stable for touch and pointer. */
 .btn, .fb-action, .icon-btn, .chip, .chip-filter, .action-btn, .tab, .nav-top-item, .step-btn, .moment-reaction, .moment-arrow, .door-toggle button, .ev-filter, .sub-nav a, .sub-nav button {
-  transition: transform var(--vida-rapido) var(--vida-saida), background-color var(--vida-rapido) ease, color var(--vida-rapido) ease, border-color var(--vida-rapido) ease, box-shadow var(--vida-medio) ease;
+  transition: background-color var(--vida-rapido) ease, color var(--vida-rapido) ease, border-color var(--vida-rapido) ease, box-shadow var(--vida-medio) ease;
 }
-:is(.btn, .fb-action, .icon-btn, .chip, .chip-filter, .action-btn, .tab, .nav-top-item, .step-btn, .moment-reaction, .moment-arrow, .door-toggle button, .ev-filter, .sub-nav a, .sub-nav button):active:not(:disabled, [aria-disabled='true']) { transform: scale(0.97); }
+:is(.btn, .fb-action, .icon-btn, .chip, .chip-filter, .action-btn, .tab, .nav-top-item, .step-btn, .moment-reaction, .moment-arrow, .door-toggle button, .ev-filter, .sub-nav a, .sub-nav button):active:not(:disabled, [aria-disabled='true']) { box-shadow: inset 0 0 0 2px color-mix(in oklab, currentColor 35%, transparent); }
+
+.btn[aria-busy='true'] { cursor: progress; box-shadow: inset 0 -2px currentColor; }
 
 /* visible focus: the blue ring arrives tightening (from far to near), on both themes */
 :focus-visible { animation: vida-foco var(--vida-medio) var(--vida-mola); }

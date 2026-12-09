@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import SignedReadsGate from '@/components/person/SignedReadsGate'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
@@ -26,7 +28,7 @@ import { missingGracePeriod, minutesToShow } from '@/lib/domain/deadlines'
 import { galleryTexts } from '@/i18n/attach-gallery'
 import { dict, isReady, plural, relativeTime } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
-import { load } from '@/lib/social/load'
+import { load, stateType } from '@/lib/social/load'
 import type { ForumReply } from '@/lib/social/types'
 import { screenMeta } from '@/lib/seo/meta-screens'
 import { EditButton, Editable, EditableText } from '@/components/edit/Editable'
@@ -67,6 +69,7 @@ export default async function TopicPage({ params, searchParams }: P) {
     if (owner.ok && owner.valor !== id) redirect(`/${lang}/t/${owner.valor}#r-${id.slice(-12)}`)
   }
   if (!tr.ok) {
+    if (stateType(tr.codigo) === 'nao-existe') notFound()
     if (tr.codigo === 'removido') {
       return (
         <EmptyState
@@ -82,6 +85,8 @@ export default async function TopicPage({ params, searchParams }: P) {
         />
       )
     }
+    // a closed community answers "not found" to anyone who is not a member: the same 404 as a topic that never existed
+    if (tr.codigo === 'nao-encontrado') notFound()
     return <ErrorState codigo={tr.codigo} d={d} lang={lang} />
   }
   const topic = tr.valor
@@ -412,6 +417,10 @@ export default async function TopicPage({ params, searchParams }: P) {
           )
         )}
       </section>
+      {/* a topic of a closed community: the reads the member's browser still has to sign (src/lib/person/signable.ts) */}
+      <Suspense fallback={null}>
+        <SignedReadsGate label={d.comum.carregando} />
+      </Suspense>
     </article>
   )
 }

@@ -330,7 +330,7 @@ Moderation actions on a rover.
 |---|---|---|
 | `convidar` | moderator, owner | target visible, not a member, not banned; at most 100 pending invitations in the community and 50 received by the target (`limite_de_estrutura`); works at any access level. Notification `convite-comunidade` |
 | `cancelar-convite` | moderator, owner | existing invitation |
-| `aprovar-pedido`, `recusar-pedido` | moderator, owner | pending request. Approve: `membro` and notification `entrada-aprovada` |
+| `aprovar-pedido`, `recusar-pedido` | moderator, owner | pending request. Approve: `membro` and private `entrada-aprovada` notice. Decline: `fora` and private `entrada-recusada` notice. |
 | `expulsar` | moderator (ordinary members only), owner (anyone except themselves) | target is a member. Leaves the community and **may come back** if it is open. Enters the public record. Notification `expulso` |
 | `banir` | moderator (cannot ban a moderator or the owner), owner | target is any visible rover, member or not. Removes participation, invitations and requests; prevents joining, inviting oneself, posting, voting. Enters the public record. Notification `banido` |
 | `desbanir` | moderator, owner | target is banned |
@@ -653,7 +653,7 @@ Auth: **own**. Items, newest to oldest:
   seq: n,                       // also the cursor
   tipo: "recado" | "pedido-de-amizade" | "amizade-aceita" | "depoimento-para-aceitar"
       | "depoimento-aceito" | "resposta-no-topico" | "resposta-a-voce" | "citacao"
-      | "mencao" | "convite-comunidade" | "pedido-de-entrada" | "entrada-aprovada"
+      | "mencao" | "convite-comunidade" | "pedido-de-entrada" | "entrada-aprovada" | "entrada-recusada"
       | "selo-recebido" | "removido-por-responsavel" | "apelacao-recebida"
       | "apelacao-decidida" | "expulso" | "banido" | "posse-recebida" | "resolveu"
       | "novo-seguidor",
@@ -670,6 +670,10 @@ The notification **carries no text**: no excerpt of the recado, topic or reply. 
 #### `GET /v1/rovers/:uid/notificacoes/contagem?desde=`
 
 Auth: **own**. `{ novas: n }`: how many notifications have a `seq` greater than `desde` (default 0). For the "has news" badge without downloading the list. There is no "mark as read" in the relay: the client stores the last `seq` seen.
+
+#### `GET /v1/rovers/:uid/notificacoes/pedidos-pendentes?antes=&limite=`
+
+Auth: **own**. The same page shape and original `seq` as the notification list, restricted to retained `pedido-de-entrada` notices for requests still pending in communities this recipient currently owns or moderates. The route rechecks visibility, mute and block at read time. A cancelled or decided request leaves this view, and a later application gets a new `seq`. This read lets a client recover an actionable notice after its general cursor has advanced. Use the recipient and notification sequence to deduplicate writes to the local inbox. The decision itself still uses the signed `comunidade-gestao` action and checks the current role and request. An applicant who has muted or blocked the approving moderator still receives their approval with `origem: null`. After promotion or transfer of ownership, the newly responsible account receives retained, eligible pending requests that it has no notice for yet. Reappointment keeps any matching notice already recorded for that recipient.
 
 ### 7.2 Communities
 

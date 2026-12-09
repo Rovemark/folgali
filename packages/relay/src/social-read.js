@@ -243,7 +243,7 @@ export class Read extends Search {
       // 0.10.0: the reader's arrow, only when there is one
       ...this.myArrowExtra(line.id, reader),
       // 0.5.0: `imagens` only with media on and only when the post has a live attachment
-      ...(this.rele.midia ? this.rele.midia.itemExtra(line, now) : {}),
+      ...(this.rele.midia ? this.rele.midia.itemExtra(line, now, reader) : {}),
       // 0.11.0 part 2: `edicao` (what it says now), only when it was edited
       ...this.rele.edicoes.itemExtra(line)
     }
@@ -294,11 +294,11 @@ export class Read extends Search {
     const now = this.agora()
     this.publicRover(uid, now)
     return this.lista(
-      `SELECT o.seq, o.envelope, o.autor FROM objetos o JOIN rovers r ON r.uid = o.autor
+      `SELECT o.seq, o.id, o.envelope, o.autor FROM objetos o JOIN rovers r ON r.uid = o.autor
        WHERE o.tipo = 'recado' AND o.alvo = :dono AND o.removido_em IS NULL AND o.oculto_em IS NULL AND ${ROVER_VISIBLE} AND ${NO_BLOCKED_AUTHOR}
          AND o.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto') AND (:antes IS NULL OR o.seq < :antes)
        ORDER BY o.seq DESC LIMIT :limite`,
-      { dono: uid, antes: before, ...this.visibilityParams(now) }, limit, (l) => ({ envelope: JSON.parse(l.envelope), autor: this.resumo(l.autor) })
+      { dono: uid, antes: before, ...this.visibilityParams(now) }, limit, (l) => ({ envelope: JSON.parse(l.envelope), autor: this.resumo(l.autor), ...this.mediaExtra({ id: l.id, tipo: 'recado' }, now) })
     )
   }
 
@@ -308,7 +308,7 @@ export class Read extends Search {
     if (!['aceitos', 'pendentes', 'enviados'].includes(state)) throw new ProtocolError('esquema', { campo: 'estado', detalhe: 'Parâmetro estado: aceitos, pendentes ou enviados.' })
     if (state === 'pendentes' || state === 'enviados') this.requireOwn(uid, credential, now)
     else this.publicRover(uid, now)
-    this.leitor(credential, now)
+    const reader = this.leitor(credential, now)
     if (state === 'enviados') {
       // 0.3.1: the author reads what they wrote and still awaits a decision (the recipient must stay visible and with no block between the two).
       return this.lista(
@@ -321,12 +321,12 @@ export class Read extends Search {
       )
     }
     return this.lista(
-      `SELECT o.seq, o.envelope, o.autor, o.estado, o.estado_em FROM objetos o JOIN rovers r ON r.uid = o.autor
+      `SELECT o.seq, o.id, o.envelope, o.autor, o.estado, o.estado_em FROM objetos o JOIN rovers r ON r.uid = o.autor
        WHERE o.tipo = 'depoimento' AND o.alvo = :dono AND o.estado = :estado AND o.removido_em IS NULL AND o.oculto_em IS NULL
          AND ${ROVER_VISIBLE} AND ${NO_BLOCKED_AUTHOR} AND (:antes IS NULL OR o.seq < :antes)
        ORDER BY o.seq DESC LIMIT :limite`,
       { dono: uid, antes: before, estado: state === 'aceitos' ? 'aceito' : 'pendente', ...this.visibilityParams(now) }, limit,
-      (l) => ({ envelope: JSON.parse(l.envelope), autor: this.resumo(l.autor), estado: l.estado, ...(l.estado === 'aceito' ? { aceitoEm: l.estado_em } : {}) })
+      (l) => ({ envelope: JSON.parse(l.envelope), autor: this.resumo(l.autor), estado: l.estado, ...(l.estado === 'aceito' ? { aceitoEm: l.estado_em } : {}), ...this.rele.midia?.itemExtra({ id: l.id, tipo: 'depoimento' }, now, reader) })
     )
   }
 
@@ -412,6 +412,32 @@ export class Read extends Search {
     }
   }
 
+  friendSuggestions(uid, credential) {
+    this.rele._sync()
+    const now = this.agora()
+    this.requireOwn(uid, credential, now)
+    const rows = this.a.todos(
+      `WITH mutuals AS (
+        SELECT r.uid ${this._friendsSql(false)}
+        AND NOT EXISTS (SELECT 1 FROM relacoes b WHERE
+          (b.autor = :uid AND b.alvo = r.uid) OR (b.autor = r.uid AND b.alvo = :uid AND b.tipo = 'bloqueio'))
+      ), paths AS (
+        SELECT m.uid AS amigo, am.para AS candidato FROM mutuals m JOIN amizades am ON am.de = m.uid WHERE am.estado = 'ativa'
+        UNION ALL
+        SELECT m.uid AS amigo, am.de AS candidato FROM mutuals m JOIN amizades am ON am.para = m.uid WHERE am.estado = 'ativa'
+      )
+      SELECT r.uid, COUNT(DISTINCT p.amigo) AS n
+      FROM paths p JOIN rovers r ON r.uid = p.candidato
+      WHERE r.uid <> :uid AND ${ROVER_VISIBLE} AND ${PUBLIC_GRAPH}
+        AND NOT EXISTS (SELECT 1 FROM amizades am WHERE am.par = CASE WHEN :uid < r.uid THEN :uid || '|' || r.uid ELSE r.uid || '|' || :uid END)
+        AND NOT EXISTS (SELECT 1 FROM relacoes b WHERE
+          (b.autor = :uid AND b.alvo = r.uid) OR (b.autor = r.uid AND b.alvo = :uid AND b.tipo = 'bloqueio'))
+      GROUP BY r.uid ORDER BY n DESC, r.uid LIMIT 20`,
+      { uid, ...this.visibilityParams(now) }
+    )
+    return { itens: rows.map(({ uid: candidate, n }) => ({ rover: this.resumo(candidate), emComum: n })) }
+  }
+
   roverInvites(uid, credential) {
     this.rele._sync()
     const now = this.agora()
@@ -440,6 +466,13 @@ export class Read extends Search {
     const now = this.agora()
     this.requireOwn(uid, credential, now)
     return this.listar(uid, { antes: before, limite: limit }, now)
+  }
+
+  pendingJoinNoticesOf(uid, { antes: before = null, limite: limit = DEFAULT_PAGE, credencial: credential = null }) {
+    this.rele._sync()
+    const now = this.agora()
+    this.requireOwn(uid, credential, now)
+    return this.pendingJoinNotices(uid, { antes: before, limite: limit }, now)
   }
 
   contagemDeNotificacoes(uid, { desde: since = 0, credencial: credential = null }) {
@@ -535,6 +568,15 @@ export class Read extends Search {
     this.rele._sync()
     const { c } = this.requireModerator(id, credential, this.agora())
     return this.listByOffset('SELECT uid, em FROM pedidos_de_entrada WHERE comunidade = :c ORDER BY em, uid', { c: c.id }, before, limit, (l) => ({ rover: this.resumo(l.uid), em: l.em }))
+  }
+
+  joinDecisions(id, { antes: before = null, limite: limit = DEFAULT_PAGE, credencial: credential = null }) {
+    this.rele._sync()
+    const { c } = this.requireModerator(id, credential, this.agora())
+    return this.lista(
+      'SELECT seq, pedido_de, por, papel, decisao, em FROM decisoes_de_entrada WHERE comunidade = :c AND (:antes IS NULL OR seq < :antes) ORDER BY seq DESC LIMIT :limite',
+      { c: c.id, antes: before }, limit, (row) => row
+    )
   }
 
   convitesDa(id, { antes: before = null, limite: limit = DEFAULT_PAGE, credencial: credential = null }) {
@@ -637,18 +679,18 @@ export class Read extends Search {
       minhaReacao: this.minhaReacao(t.id, reader),
       ...this.arrowExtra(t.id, reader),
       // 0.11.0: `imagens` (and `anexosRemovidos`) of the topic, only with media on and only when there is something
-      ...this.mediaExtra({ tipo: 'topico', id: t.id }, now),
+      ...this.mediaExtra({ tipo: 'topico', id: t.id }, now, reader),
       // 0.11.0 part 2: the edit mark (the current text is already in `titulo` and `texto`)
       ...this.rele.edicoes.itemExtra({ tipo: 'topico', id: t.id })
     }
   }
 
   /** 0.11.0 (proposal 0013): the attachment fields of an item (`imagens`, `anexosRemovidos`); nothing with media off. */
-  mediaExtra(line, now) {
-    return this.rele.midia ? this.rele.midia.itemExtra(line, now) : {}
+  mediaExtra(line, now, reader = null) {
+    return this.rele.midia ? this.rele.midia.itemExtra(line, now, reader) : {}
   }
 
-  _forumReply(l) {
+  _forumReply(l, now, reader) {
     const env = JSON.parse(l.envelope)
     const c = env.objeto.corpo
     let quotes = null
@@ -673,7 +715,7 @@ export class Read extends Search {
       resolveu: resolved,
       reacoes: reactions,
       ...this.arrowExtra(l.id),
-      ...this.mediaExtra(l, this.agora()),
+      ...this.mediaExtra(l, now, reader),
       ...this.rele.edicoes.itemExtra(l)
     }
   }
@@ -700,13 +742,13 @@ export class Read extends Search {
       const points = pointsSql({ alias: 'o', tipoResposta: 'resposta-forum', colunaResposta: 'alvo', janela: duration !== null })
       return this.listByOffset(
         `SELECT o.* ${visible} ORDER BY ${points} DESC, o.seq DESC`,
-        pointsParams({ t: t.id, pai: parentId, ...this.visibilityParams(now) }, now, duration), before, limit, (l) => this._forumReply(l)
+        pointsParams({ t: t.id, pai: parentId, ...this.visibilityParams(now) }, now, duration), before, limit, (l) => this._forumReply(l, now, reader)
       )
     }
     return this.lista(
       `SELECT o.* ${visible} AND (:antes IS NULL OR o.seq ${order === 'recentes' ? '<' : '>'} :antes)
        ORDER BY o.seq ${order === 'recentes' ? 'DESC' : 'ASC'} LIMIT :limite`,
-      { t: t.id, pai: parentId, antes: before, ...this.visibilityParams(now) }, limit, (l) => this._forumReply(l)
+      { t: t.id, pai: parentId, antes: before, ...this.visibilityParams(now) }, limit, (l) => this._forumReply(l, now, reader)
     )
   }
 

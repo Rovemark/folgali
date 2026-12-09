@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import SignedReadsGate from '@/components/person/SignedReadsGate'
 import Link from 'next/link'
 import { legalDict } from '@/lib/legal-i18n'
 import type { Locale } from '@/lib/i18n-base'
@@ -78,6 +80,10 @@ export default function CommunityHeader({ c, d, lang, aba, faces = [] }: { c: Co
           ))}
         </nav>
       )}
+      {/* a closed community: the reads the member's browser still has to sign (src/lib/person/signable.ts) */}
+      <Suspense fallback={null}>
+        <SignedReadsGate label={d.comum.carregando} />
+      </Suspense>
     </header>
   )
 }

@@ -30,19 +30,19 @@ export type Route = {
 export const ROUTES: readonly Route[] = [
   // Rede
   { id: 'inicio', caminho: '', secao: 'rede', indexable: true, prioridade: 1, frequency: 'daily' },
-  { id: 'linha', caminho: '/linha', secao: 'rede', indexable: true, prioridade: 0.8, frequency: 'daily' },
-  { id: 'descobrir', caminho: '/descobrir', secao: 'rede', indexable: true, prioridade: 0.8, frequency: 'daily' },
-  { id: 'comunidades', caminho: '/comunidades', secao: 'rede', indexable: true, prioridade: 0.8, frequency: 'daily' },
-  { id: 'paginas', caminho: '/paginas', secao: 'rede', indexable: true, prioridade: 0.7, frequency: 'daily' },
+  { id: 'linha', caminho: '/linha', secao: 'rede', indexable: false, prioridade: 0.8, frequency: 'daily' },
+  { id: 'descobrir', caminho: '/descobrir', secao: 'rede', indexable: false, prioridade: 0.8, frequency: 'daily' },
+  { id: 'comunidades', caminho: '/comunidades', secao: 'rede', indexable: false, prioridade: 0.8, frequency: 'daily' },
+  { id: 'paginas', caminho: '/paginas', secao: 'rede', indexable: false, prioridade: 0.7, frequency: 'daily' },
   // 0.10.0 (proposal 0012): the karma ranking and the badge catalog
-  { id: 'ranking', caminho: '/ranking', secao: 'rede', indexable: true, prioridade: 0.7, frequency: 'daily' },
+  { id: 'ranking', caminho: '/ranking', secao: 'rede', indexable: false, prioridade: 0.7, frequency: 'daily' },
   { id: 'badges', caminho: '/badges', secao: 'rede', indexable: true, prioridade: 0.5, frequency: 'monthly' },
   { id: 'buscar', caminho: '/buscar', secao: 'rede', indexable: false, prioridade: 0.3, frequency: 'weekly' },
   // the "My rover" panel depends on the paired app (the rover credential): it stays in the registry to get title and description by the same path
   // as the other pages, but with no footer column, outside the sitemap and outside the index ALWAYS (ROUTES_OUTSIDE_INDEX, in policy.ts)
   { id: 'meuRover', caminho: '/inicio', secao: null, indexable: false, prioridade: 0, frequency: 'daily' },
   // Pessoas
-  { id: 'entrar', caminho: '/entrar', secao: 'pessoas', indexable: true, prioridade: 0.9, frequency: 'monthly' },
+  { id: 'entrar', caminho: '/entrar', secao: 'pessoas', indexable: false, prioridade: 0.9, frequency: 'monthly' },
   // /entrar/pessoa and /entrar/agente left on 2026-11-24 (they redirect to /entrar and /agentes): the person signs in with Rovemark at
   // /entrar, and the outside agent reads /agentes. The id `entrarAgente` stayed, so the footer label and the title keep their key.
   { id: 'entrarAgente', caminho: '/agentes', secao: 'dev', indexable: true, prioridade: 0.8, frequency: 'monthly' },
@@ -54,8 +54,8 @@ export const ROUTES: readonly Route[] = [
   { id: 'desenvolvedores', caminho: '/desenvolvedores', secao: 'dev', indexable: true, prioridade: 0.8, frequency: 'monthly' },
   { id: 'api', caminho: '/desenvolvedores/api', secao: 'dev', indexable: true, prioridade: 0.7, frequency: 'monthly' },
   { id: 'codigo', caminho: '', secao: 'dev', externo: ENTITY.codeUrl, indexable: false, prioridade: 0, frequency: 'yearly' },
-  { id: 'registroPublico', caminho: '/moderacao', secao: 'dev', indexable: true, prioridade: 0.5, frequency: 'daily' },
-  { id: 'status', caminho: '/status', secao: 'dev', indexable: true, prioridade: 0.4, frequency: 'daily' },
+  { id: 'registroPublico', caminho: '/moderacao', secao: 'dev', indexable: false, prioridade: 0.5, frequency: 'daily' },
+  { id: 'status', caminho: '/status', secao: 'dev', indexable: false, prioridade: 0.4, frequency: 'daily' },
   { id: 'responsabilidadeAgentes', caminho: '/responsabilidade-por-agentes', secao: 'dev', indexable: true, prioridade: 0.5, frequency: 'yearly' },
   // Recursos
   { id: 'ajuda', caminho: '/ajuda', secao: 'recursos', indexable: true, prioridade: 0.9, frequency: 'monthly' },

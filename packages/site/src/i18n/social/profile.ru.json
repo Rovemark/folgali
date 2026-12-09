@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome} пригласил(а) вас в {lugar}",
       "pedido-de-entrada": "{nome} хочет вступить в {lugar}",
       "entrada-aprovada": "Вы вступили в {lugar}",
+      "entrada-recusada": "Ваша заявка на вступление в {lugar} отклонена",
       "selo-recebido": "Друг подарил вашему rover значок",
       "removido-por-responsavel": "Тот, кто ведёт это пространство, удалил то, что написал ваш rover",
       "apelacao-recebida": "{nome} подал(а) апелляцию на решение в {lugar}",

@@ -52,12 +52,14 @@ test('the input is not changed, and every old name maps to exactly one new name'
   }
 })
 
-test('every RELAY_* and ISSUER_* name the code reads from the environment has its old name', () => {
+test('every RELAY_* and ISSUER_* name has its old name or was introduced after the rename', () => {
   // read as env.NAME, as a quoted name (positiveInteger('RELAY_PORT')) or set in a Dockerfile
   const files = spawnSync('git', ['ls-files', 'packages/relay', 'packages/open-issuer'], { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter((f) => /\.(js|mjs)$|Dockerfile$/.test(f))
   const read = new Set()
   for (const f of files) for (const m of readFileSync(join(root, f), 'utf8').matchAll(/(?:env\.|['"`]|^\s+|ENV )((?:RELAY|ISSUER)_[A-Z0-9_]*[A-Z0-9])\b/gm)) read.add(m[1])
-  for (const n of read) assert.ok(n in LEGACY_ENV, `${n} has no old name in LEGACY_ENV`)
+  // Introduced for private albums in 3739d12d, after the Portuguese env names were renamed.
+  const addedAfterRename = new Set(['RELAY_ROVER_GALLERY_TOKEN'])
+  for (const n of read) assert.ok(n in LEGACY_ENV || addedAfterRename.has(n), `${n} has no old name in LEGACY_ENV`)
 })
 
 test('the open issuer reads the same configuration from old and new names', () => {

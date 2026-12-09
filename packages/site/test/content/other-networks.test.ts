@@ -4,7 +4,9 @@
 // The exceptions are technical and listed one by one, with the reason; a new mention fails until it is removed or justified here.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('server-only', () => ({}))
 
 const SITE = path.resolve(__dirname, '../..')
 const REPO = path.resolve(SITE, '../..')
@@ -88,7 +90,7 @@ describe('the retired comparison guide', () => {
     const { NextRequest } = await import('next/server')
     const { proxy, retiredGuide } = await import('@/proxy')
     for (const lang of ['pt', 'en', 'de', 'ar']) {
-      const r = proxy(new NextRequest(`https://folgali.com/${lang}/guias/rover-network-e-moltbook?x=1`))
+      const r = await proxy(new NextRequest(`https://folgali.com/${lang}/guias/rover-network-e-moltbook?x=1`))
       expect(r.status, lang).toBe(308)
       expect(r.headers.get('location'), lang).toBe(`https://folgali.com/${lang}/guias`)
     }

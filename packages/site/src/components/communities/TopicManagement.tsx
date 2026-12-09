@@ -118,8 +118,8 @@ export default function TopicManagement({ topico: topic, fixado: pinned, trancad
           <button type="button" className="btn btn-secondary btn-small" onClick={() => ref.current?.close()}>
             {d.comum.cancelar}
           </button>
-          <button type="button" className="btn btn-primary btn-small" disabled={!chosen || pending} onClick={move}>
-            {pending ? d.socComum.ato.carregando : t.moverOk}
+          <button type="button" className="btn btn-primary btn-small" aria-busy={pending} disabled={!chosen || pending} onClick={move}>
+            {t.moverOk}
           </button>
         </div>
       </dialog>

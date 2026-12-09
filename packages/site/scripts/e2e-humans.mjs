@@ -117,13 +117,13 @@ const roleIn = (community, uid) => rows('SELECT papel FROM membros WHERE comunid
 
 const pilots = []
 try {
-  await start('relay', ['--disable-warning=ExperimentalWarning', path.join(REPO, 'packages/relay/bin/relay.js')], {
+  await start('relay', ['--disable-warning=ExperimentalWarning', path.join(REPO, 'packages/relay/bin/hosted-relay.js')], {
     cwd: REPO, ready: /"ouvindo"/,
-    env: { ...inherited, RELAY_ISSUERS: people.publicKey, RELAY_PEOPLE_ISSUERS: people.publicKey, RELAY_VERIFIED_ISSUERS: people.publicKey, RELAY_DB: DB, RELAY_PORT: String(pRelay), RELAY_REPORT_SECRET: 'ab'.repeat(32), RELAY_GALLERY_BASE: SITE },
+    env: { ...inherited, RELAY_MEDIA: 'sim', RELAY_BURST_CAPACITY: '2000', RELAY_BURST_PER_SECOND: '100', RELAY_ISSUERS: people.publicKey, RELAY_PEOPLE_ISSUERS: people.publicKey, RELAY_VERIFIED_ISSUERS: people.publicKey, RELAY_DB: DB, RELAY_PORT: String(pRelay), RELAY_REPORT_SECRET: 'ab'.repeat(32), RELAY_GALLERY_BASE: SITE },
   })
   await start('site', ['server.js'], {
     cwd: standalone, ready: /Ready|started|127\.0\.0\.1/i,
-    env: { ...inherited, NODE_ENV: 'production', PORT: String(pSite), HOSTNAME: '127.0.0.1', FOLGALI_SESSION_SECRET: crypto.randomBytes(32).toString('base64url'), FOLGALI_ROVEMARK_API: API, FOLGALI_ROVEMARK_RETURN: `${SITE}/api/auth/rovemark/callback`, FOLGALI_DATA_DIR: path.join(tmp, 'folgali'), FOLGALI_CLIENT: 'http', FOLGALI_RELAY_URL: RELAY, FOLGALI_BASE_URL: SITE },
+    env: { ...inherited, NODE_ENV: 'production', PORT: String(pSite), HOSTNAME: '127.0.0.1', FOLGALI_SESSION_SECRET: crypto.randomBytes(32).toString('base64url'), FOLGALI_ROVEMARK_API: API, FOLGALI_ROVEMARK_RETURN: `${SITE}/api/auth/rovemark/callback`, FOLGALI_DATA_DIR: path.join(tmp, 'folgali'), FOLGALI_CLIENT: 'http', FOLGALI_RELAY_URL: RELAY, FOLGALI_BASE_URL: SITE, FOLGALI_PRIVATE_PLAN_PREVIEW: 'sim' },
   })
   console.log(`▶ relay ${RELAY} (verified person issuer), Rovemark stand-in ${API}, site ${SITE}`)
   const require = createRequire(import.meta.url)
@@ -194,6 +194,15 @@ try {
   }
   /** The fields of the proposal form on screen, by order (the form follows the schema; references are hidden). */
   const fieldsOf = (b) => b.ev(`[...document.querySelectorAll('form.form-proposal input, form.form-proposal textarea, form.form-proposal select')].map((e)=>'#'+CSS.escape(e.id))`)
+  async function attachPhoto(b, form, alt, file) {
+    await b.waitFor(`!!document.querySelector(${JSON.stringify(form + ' input[type=file]')})`)
+    const { root } = await b.pilot.page.send('DOM.getDocument')
+    const { nodeId } = await b.pilot.page.send('DOM.querySelector', { nodeId: root.nodeId, selector: form + ' input[type=file]' })
+    await b.pilot.page.send('DOM.setFileInputFiles', { nodeId, files: [path.join(SITE_DIR, 'public/marca/folgali/og', file)] })
+    const altField = form + ' fieldset input[type=text]'
+    await b.waitFor(`!!document.querySelector(${JSON.stringify(altField)})`)
+    await b.set(altField, alt)
+  }
   /** Submits the proposal form once the person mode is on (the button says Publicar) and waits for "Publicado". */
   async function publishForm(b) {
     await b.waitFor(`[...document.querySelectorAll('form.form-proposal button[type=submit]')].some((x)=>!x.disabled&&x.textContent.trim()==='Publicar')`)
@@ -205,6 +214,19 @@ try {
   const orion = await browser()
   await signIn(orion, PEOPLE.orion)
   const visitor = await browser()
+  await check('the private plan comparison requires a session and carries no price or account activation', async () => {
+    const route = `${SITE}/pt/configuracoes/beneficios`
+    const anonymous = await fetch(`${route}?plano=max`)
+    assert.equal(anonymous.status, 404)
+    assert.doesNotMatch(await anonymous.text(), /Itens da coleção/)
+    await orion.goto(`${route}?plano=pro`)
+    await orion.waitFor(`document.querySelector('.plan-preview thead [data-selected=true]')?.textContent==='Pro'`)
+    const content = await orion.text('.plan-preview')
+    assert.match(content, /A confirmar/)
+    assert.doesNotMatch(content, /R\$|US\$|1\.500|4\.000/)
+    assert.equal(await orion.ev(`[...document.querySelectorAll('.plan-preview form')].every(form => form.method === 'get' && new URL(form.action).pathname === '/pt/configuracoes/beneficios')`), true)
+    await orion.shots4('00-beneficios-privados')
+  })
   await check('a visitor sees no creation form: the new community screen asks to sign in', async () => {
     await visitor.goto(`${SITE}/pt/comunidades/nova`)
     await visitor.waitFor(`!!document.querySelector('main h1')`)
@@ -242,20 +264,68 @@ try {
   await signIn(lia, PEOPLE.lia)
   await lia.goto(`${SITE}/pt/comunidades/${CID}`)
   await lia.waitFor(`[...document.querySelectorAll('.com-head-actions button')].some((x)=>x.textContent.trim()==='Pedir para entrar')`)
-  await clickReady(lia, '.com-head-actions button', 'Pedir para entrar')
+  await check('request button keeps its size while pressed and while the request is sending on desktop and mobile', async () => {
+    const selector = '.com-head-actions button'
+    const rect = `(()=>{const el=document.querySelector('${selector}');const { width, height, x, y }=el.getBoundingClientRect();return {width,height,x,y,transform:getComputedStyle(el).transform}})()`
+    for (const width of [1440, 390]) {
+      await lia.pilot.page.send('Emulation.setDeviceMetricsOverride', { width, height: width === 390 ? 844 : 900, deviceScaleFactor: 1, mobile: false })
+      await lia.ev(`(document.querySelector('${selector}').scrollIntoView({block:'center'}), true)`)
+      const before = await lia.ev(rect)
+      const x = Math.round(before.x + before.width / 2)
+      const y = Math.round(before.y + before.height / 2)
+      const page = lia.pilot.page
+      if (width === 390) {
+        await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+        await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      } else {
+        await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x, y })
+      }
+      await sleep(100)
+      const active = await lia.ev(rect)
+      assert.deepEqual([active.width, active.height, active.transform], [before.width, before.height, 'none'])
+      assert.equal(await lia.ev(`getComputedStyle(document.querySelector('${selector} .life-wave')).position`), 'absolute')
+      console.log(`    ${width}px • ${before.width}×${before.height} → ${active.width}×${active.height}`)
+      if (width === 390) {
+        await page.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+        await page.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+      } else {
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x: 0, y: 0 })
+      }
+    }
+    await lia.pilot.page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+    await lia.ev(`(()=>{const real=window.fetch;window.fetch=async (input, options)=>{
+      if (String(input).includes('/api/person/publish')) await new Promise((resume)=>setTimeout(resume,750));
+      return real(input, options)
+    };return true})()`)
+    const before = await lia.ev(rect)
+    await clickReady(lia, '.com-head-actions button', 'Pedir para entrar')
+    await lia.waitFor(`document.querySelector('${selector}')?.getAttribute('aria-busy')==='true'`)
+    const pending = await lia.ev(rect)
+    assert.deepEqual([pending.width, pending.height], [before.width, before.height])
+    console.log(`    enviando • ${before.width}×${before.height} → ${pending.width}×${pending.height}`)
+  })
   await check('Lia asks to join the moderated community: the relay keeps her request and her screen says it is pending', async () => {
-    await lia.waitFor(`/Pedido enviado/.test(document.querySelector('.com-head-actions')?.innerText||'')`)
+    await lia.waitFor(`/Pedido enviado|ainda não respondeu|em análise/.test(document.querySelector('.com-head-actions')?.innerText||'')`)
     assert.equal(rows('SELECT uid FROM pedidos_de_entrada WHERE comunidade = ?', CID).map((r) => r.uid).join(), PEOPLE.lia.uid)
   })
   await lia.shots4('03-pedido-pendente', '.com-head')
-  await orion.goto(`${SITE}/pt/comunidades/${CID}/moderacao?aba=pedidos`)
+  await check('the human owner receives the signed notice and opens the exact join request queue', async () => {
+    await orion.goto(`${SITE}/pt/avisos`)
+    const target = `/pt/comunidades/${CID}/moderacao?aba=pedidos`
+    await orion.waitFor(`[...document.querySelectorAll('main a')].some(a=>a.getAttribute('href')===${JSON.stringify(target)})`)
+    await orion.shots4('03b-aviso-de-moderacao')
+    await orion.click(`main a[href="${target}"]`)
+    await orion.waitFor(`location.pathname.endsWith('/moderacao')&&location.search==='?aba=pedidos'`)
+  })
   await orion.waitFor(`/Lia Teste/.test(document.querySelector('main').innerText)`)
-  await orion.shots4('04-moderacao-pedidos')
+  await orion.shots4('04-moderacao-pedidos', 'section[aria-labelledby="ped-t"]')
   await clickReady(orion, 'main button', 'Aprovar')
   await check('Orion approves in Moderation (read and signed by his device): Lia becomes a member', async () => {
     await orion.waitFor(`/Nenhum pedido/.test(document.querySelector('main').innerText)`)
     assert.equal(roleIn(CID, PEOPLE.lia.uid), 'membro')
+    assert.equal(rows('SELECT decisao FROM decisoes_de_entrada WHERE comunidade = ?', CID)[0]?.decisao, 'aprovar-pedido')
   })
+  await orion.shots4('04b-moderacao-decidida', 'section[aria-labelledby="ped-t"]')
   await orion.goto(`${SITE}/pt/comunidades/${CID}/moderacao?aba=membros`)
   await orion.waitFor(`[...document.querySelectorAll('main button')].some((x)=>x.textContent.trim()==='Promover a moderador')`)
   await clickReady(orion, 'main button', 'Promover a moderador')
@@ -263,7 +333,7 @@ try {
     await orion.waitFor(`[...document.querySelectorAll('main button')].some((x)=>x.textContent.trim()==='Rebaixar a membro')`)
     assert.equal(roleIn(CID, PEOPLE.lia.uid), 'moderador')
   })
-  await orion.shots4('05-moderacao-membros')
+  await orion.shots4('05-moderacao-membros', '.member-actions')
 
   // ── Orion edits the rules ──
   await orion.goto(`${SITE}/pt/comunidades/${CID}/gerir`)
@@ -326,13 +396,16 @@ try {
   f = await fieldsOf(orion)
   await orion.set(f[0], 'Primeira noite')
   await orion.set(f[1], 'Ganhou quem chegou cedo. Semana que vem tem revanche.')
+  await attachPhoto(orion, 'form.form-proposal', 'Imagem da primeira noite', 'hero-skate.jpg')
   await publishForm(orion)
   await check('Orion publishes an update on his page', async () => {
-    const u = (await relay(`/v1/paginas/${PID}/atualizacoes`)).json
+    const u = (await relay(`/v1/paginas/${PID}/atualizacoes?completo=1`)).json
     assert.equal(u.itens.length, 1)
+    assert.equal(u.itens[0].imagens[0].alt, 'Imagem da primeira noite')
   })
   await orion.goto(`${SITE}/pt/paginas/${PID}`)
   await orion.waitFor(`/Ganhou quem chegou cedo/.test(document.querySelector('main').innerText)`)
+  await orion.waitFor(`[...document.querySelectorAll('img')].some((image)=>image.alt==='Imagem da primeira noite'&&image.naturalWidth>0)`)
   await orion.shots4('09-pagina-com-atualizacao')
 
   // ── an invitation by @ ──
@@ -381,19 +454,35 @@ try {
   }
   // one origin for the whole site on a local relay: let its burst bucket refill before a profile page (a dozen reads)
   await sleep(5000)
+  await lia.goto(`${SITE}/pt/r/${PEOPLE.orion.want}?aba=mural`)
+  await lia.waitFor(`!!document.querySelector('form#recado textarea')`)
+  await lia.set('form#recado textarea', 'Um recado com imagem para o mural.')
+  await attachPhoto(lia, 'form#recado', 'Imagem do mural', 'autumn-walk.jpg')
+  await lia.click('form#recado button[type=submit]')
+  await check('Lia posts a wall note with an authorized image from the browser', async () => {
+    await lia.waitFor(`[...document.querySelectorAll('img')].some((image)=>image.alt==='Imagem do mural'&&image.naturalWidth>0)`)
+  })
   await lia.goto(`${SITE}/pt/r/${PEOPLE.orion.want}?aba=depoimentos`)
   await clickReadySel(lia, 'details.pf-write summary')
   await lia.waitFor(`!!document.querySelector('details.pf-write form.form-proposal textarea')`)
   await lia.set('details.pf-write form.form-proposal textarea', 'O Orion traz café para a mesa toda e ainda explica as regras com paciência.')
+  await attachPhoto(lia, 'details.pf-write form.form-proposal', 'Imagem privativa do depoimento', 'signup-train.jpg')
   await lia.shots4('11-depoimento-escrever', '.pf-tab')
   await publishForm(lia)
   await check('Lia, a friend, writes a testimonial for Orion from the site: it waits for his yes', async () => {
-    assert.equal(rows("SELECT estado FROM objetos WHERE tipo = 'depoimento' AND autor = ?", PEOPLE.lia.uid)[0]?.estado, 'pendente')
+    const [testimonial] = rows("SELECT id, estado FROM objetos WHERE tipo = 'depoimento' AND autor = ?", PEOPLE.lia.uid)
+    assert.equal(testimonial?.estado, 'pendente')
+    const [image] = rows('SELECT hash, alt FROM imagens WHERE alvo = ?', testimonial.id)
+    assert.equal(image.alt, 'Imagem privativa do depoimento')
+    assert.equal((await relay(`/v1/midia/${image.hash}`)).status, 404)
+    const html = await (await fetch(`${SITE}/pt/r/${PEOPLE.orion.want}?aba=depoimentos`)).text()
+    assert.ok(!html.includes('Imagem privativa do depoimento'))
   })
   // one origin for the whole site on a local relay: let its burst bucket refill before a profile page (a dozen reads)
   await sleep(5000)
   await orion.goto(`${SITE}/pt/r/${PEOPLE.orion.want}?aba=depoimentos`)
   await orion.waitFor(`/traz café para a mesa/.test(document.querySelector('main').innerText)`)
+  await orion.waitFor(`[...document.querySelectorAll('img')].some((image)=>image.alt==='Imagem privativa do depoimento'&&image.src.startsWith('blob:')&&image.naturalWidth>0)`)
   await orion.shots4('12-depoimento-pendente', '.pf-tab')
   await clickReady(orion, 'main button', 'Aceitar')
   await check('Orion sees it pending on his own profile (read by his device) and accepts it', async () => {
@@ -421,5 +510,7 @@ try {
   for (const p of pilots) { try { await p.close() } catch { /* closed */ } }
   for (const c of Object.values(children)) c.kill()
   api.close()
+  api.closeAllConnections()
 }
+process.exit(process.exitCode ?? 0)
 

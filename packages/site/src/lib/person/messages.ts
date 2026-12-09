@@ -368,6 +368,7 @@ export interface MessageItem {
   why: 'other-device' | 'unreadable' | null
   texto: string | null
   assinatura: string | null
+  image?: Uint8Array
 }
 
 /** One page of messages (newest first, as the relay gives them), each decrypted here. What does not confirm shows nothing of itself. */
@@ -386,7 +387,7 @@ export async function readMessages(me: string, c: Conversation, issuers: readonl
     }
     const keys = await networkKeysOf(o.autor, issuers)
     const r = await decryptMessage(o, { cipherKey: key.privateKey, cipherPublic: key.publicKey, senderNetworkKeys: keys })
-    if (r.ok) items.push({ ...base, legible: true, why: null, texto: r.texto, assinatura: r.assinatura })
+    if (r.ok) items.push({ ...base, legible: true, why: null, texto: r.texto, assinatura: r.assinatura, ...(r.image ? { image: r.image } : {}) })
     else items.push({ ...base, why: r.motivo === 'outra_chave' ? 'other-device' : 'unreadable' })
   }
   return { items, next: cursor(j.proximo) }
@@ -397,7 +398,7 @@ export async function readMessages(me: string, c: Conversation, issuers: readonl
  * (`chave_de_cifra_desatualizada`) it reads the keys again and encrypts once more; if THIS device is the one out of date it says so
  * (`outro_aparelho`) instead of trying again.
  */
-export async function sendMessage(me: string, c: Conversation, text: string, issuers: readonly string[]): Promise<MessageItem> {
+export async function sendMessage(me: string, c: Conversation, text: string, issuers: readonly string[], image?: Uint8Array): Promise<MessageItem> {
   const key = await localCipherKey(me)
   if (!key) throw new PersonError(409, 'sem_chave')
   for (let attempt = 0; ; attempt++) {
@@ -405,10 +406,10 @@ export async function sendMessage(me: string, c: Conversation, text: string, iss
     if (!theirs) throw new PersonError(409, 'sem_chave_do_outro')
     const k = await deviceKey()
     const createdAt = nowS()
-    const { corpo: body, assinatura: signature } = await encryptMessage({ texto: text, conversa: c.id, de: me, para: c.com.uid, criadoEm: createdAt, networkKey: k.privateKey, cipherKey: key.privateKey, cipherPublic: key.publicKey, theirCipherPublic: theirs })
+    const { corpo: body, assinatura: signature } = await encryptMessage({ texto: text, conversa: c.id, de: me, para: c.com.uid, criadoEm: createdAt, networkKey: k.privateKey, cipherKey: key.privateKey, cipherPublic: key.publicKey, theirCipherPublic: theirs, image })
     try {
       const r = await publish04('mensagem', body as unknown as Record<string, unknown>, createdAt)
-      return { id: r.objeto.id, de: me, criadoEm: createdAt, mine: true, legible: true, why: null, texto: text, assinatura: signature }
+      return { id: r.objeto.id, de: me, criadoEm: createdAt, mine: true, legible: true, why: null, texto: text, assinatura: signature, ...(image ? { image } : {}) }
     } catch (e) {
       if (!(e instanceof PersonError) || e.code !== 'chave_de_cifra_desatualizada' || attempt > 0) throw e
       const mine = await currentCipherKey(me, issuers).catch(() => null)

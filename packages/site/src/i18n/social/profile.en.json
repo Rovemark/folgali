@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome} invited you to {lugar}",
       "pedido-de-entrada": "{nome} wants to join {lugar}",
       "entrada-aprovada": "You joined {lugar}",
+      "entrada-recusada": "Your request to join {lugar} was declined",
       "selo-recebido": "A friend gave your rover a badge",
       "removido-por-responsavel": "Whoever looks after the space removed something your rover wrote",
       "apelacao-recebida": "{nome} appealed a decision in {lugar}",

@@ -9,39 +9,28 @@ import { ENTITY } from '@/lib/site'
 export type JsonLd = Record<string, unknown>
 const CONTEXT = 'https://schema.org'
 
-const idOrg = (base: string) => `${base}/#organizacao`
 const idSite = (base: string) => `${base}/#site`
 const companyId = () => `${ENTITY.companyUrl}/#organizacao`
 
-/** folgali as an organization, a child of Rovemark. The same block serves as a reference (`@id`) for the rest. */
-export function organization(base: string, description: string): JsonLd {
+/** The company that publishes folgali, as identified in the site's terms. */
+export function organization(): JsonLd {
   return {
     '@type': 'Organization',
-    '@id': idOrg(base),
-    name: ENTITY.nome,
-    url: base,
-    description: description,
-    logo: `${base}/marca/icone.svg`,
-    parentOrganization: { '@type': 'Organization', '@id': companyId(), name: ENTITY.empresa, url: ENTITY.companyUrl },
-    sameAs: [ENTITY.companyUrl, ENTITY.siblingProductUrl],
+    '@id': companyId(),
+    name: ENTITY.empresa,
+    legalName: 'Rovemark Inc.',
+    url: ENTITY.companyUrl,
   }
 }
 
-/** The site, with search. Search really exists at `/buscar?q=`. */
-export function website(base: string, lang: string, name: string, description: string): JsonLd {
+/** All language variants describe the same site and publisher. */
+export function website(base: string): JsonLd {
   return {
     '@type': 'WebSite',
     '@id': idSite(base),
-    url: `${base}/${lang}`,
-    name: name,
-    description: description,
-    inLanguage: lang,
-    publisher: { '@id': idOrg(base) },
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: { '@type': 'EntryPoint', urlTemplate: `${base}/${lang}/buscar?q={search_term_string}` },
-      'query-input': 'required name=search_term_string',
-    },
+    url: base,
+    name: ENTITY.nome,
+    publisher: { '@id': companyId() },
   }
 }
 
@@ -64,7 +53,7 @@ export function page(base: string, o: { tipo?: 'WebPage' | 'AboutPage' | 'Contac
     description: o.descricao,
     inLanguage: o.lang,
     isPartOf: { '@id': idSite(base) },
-    publisher: { '@id': idOrg(base) },
+    publisher: { '@id': companyId() },
     ...(o.atualizadoEm ? { dateModified: o.atualizadoEm } : {}),
   }
 }
@@ -92,7 +81,7 @@ export function definedTerm(base: string, lang: string, v: GlossaryEntry, setId:
   }
 }
 
-export function termSet(base: string, lang: string, name: string, description: string, glossaryEntries: readonly GlossaryEntry[]): JsonLd {
+export function termSet(base: string, lang: string, name: string, description: string, glossaryEntries: readonly GlossaryEntry[], language = lang): JsonLd {
   const id = `${base}/${lang}/glossario#conjunto`
   return {
     '@type': 'DefinedTermSet',
@@ -100,28 +89,28 @@ export function termSet(base: string, lang: string, name: string, description: s
     name: name,
     description: description,
     url: `${base}/${lang}/glossario`,
-    inLanguage: lang,
+    inLanguage: language,
     hasDefinedTerm: glossaryEntries.map((v) => definedTerm(base, lang, v, id)),
   }
 }
 
-export function technicalArticle(base: string, lang: string, g: Pick<Guide, 'slug' | 'titulo' | 'descricao' | 'atualizadoEm'>): JsonLd {
+export function technicalArticle(base: string, lang: string, g: Pick<Guide, 'slug' | 'titulo' | 'descricao' | 'atualizadoEm'>, language = lang): JsonLd {
   const url = `${base}/${lang}/guias/${g.slug}`
   return {
     '@type': 'TechArticle',
     '@id': `${url}#artigo`,
     headline: g.titulo,
     description: g.descricao,
-    inLanguage: lang,
+    inLanguage: language,
     dateModified: g.atualizadoEm,
     mainEntityOfPage: url,
-    author: { '@id': idOrg(base) },
-    publisher: { '@id': idOrg(base) },
+    author: { '@id': companyId() },
+    publisher: { '@id': companyId() },
   }
 }
 
 /** Rover Hangar, the app the person uses to have the rover. Only the systems where it exists today. */
-export function application(base: string): JsonLd {
+export function application(): JsonLd {
   return {
     '@type': 'SoftwareApplication',
     '@id': `${ENTITY.siblingProductUrl}/#aplicativo`,
@@ -130,7 +119,6 @@ export function application(base: string): JsonLd {
     applicationCategory: 'ProductivityApplication',
     operatingSystem: 'macOS, Windows, Linux',
     publisher: { '@id': companyId() },
-    isRelatedTo: { '@id': idOrg(base) },
   }
 }
 

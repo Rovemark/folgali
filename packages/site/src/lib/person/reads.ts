@@ -72,14 +72,19 @@ export function messageReadOwner(path: string): { uid: string } | 'public' | nul
 // The reads only the team of a community may do, and the person's own lists, signed by her device. The relay checks the role; the site
 // checks the shape and that an own list is HER uid.
 const CID = 'ob_[A-Za-z0-9_-]{43}'
-export const COMMUNITY_TEAM_PATH = new RegExp(`^/v1/comunidades/${CID}(?:/pedidos|/convites|/banidos|/moderacao/fila)?$`)
-export const OWN_LIST_PATH = new RegExp(`^/v1/rovers/${UID}/(?:convites|amizades/pendentes|depoimentos\\?estado=pendentes)$`)
+export const COMMUNITY_TEAM_PATH = new RegExp(`^/v1/comunidades/${CID}(?:/pedidos(?:${PAGE_Q})?|/convites|/banidos|/moderacao/fila)?$`)
+export const OWN_LIST_PATH = new RegExp(`^/v1/rovers/${UID}/(?:convites|amizades/(?:pendentes|sugestoes)|depoimentos\\?estado=pendentes)$`)
+const NOTICES_PATH = new RegExp(`^/v1/rovers/${UID}/notificacoes${PAGE_Q}$`)
+const ATTACHMENT_IMAGE_PATH = new RegExp(`^/v1/objetos/${ID}/imagem/[a-f0-9]{64}$`)
+export const noticesPath = (uid: string, before?: number | null) => `/v1/rovers/${uid}/notificacoes${pageQ(before)}`
+export const attachmentImagePath = (id: string, hash: string) => `/v1/objetos/${id}/imagem/${hash}`
 export const communityTeamPath = (id: string, list: 'pedidos' | 'convites' | 'banidos' | 'moderacao/fila' | null) => `/v1/comunidades/${id}${list ? `/${list}` : ''}`
-export const ownListPath = (uid: string, list: 'convites' | 'amizades/pendentes' | 'depoimentos?estado=pendentes') => `/v1/rovers/${uid}/${list}`
+export const communityRequestsPath = (id: string, before?: number | null) => communityTeamPath(id, 'pedidos') + pageQ(before)
+export const ownListPath = (uid: string, list: 'convites' | 'amizades/pendentes' | 'amizades/sugestoes' | 'depoimentos?estado=pendentes') => `/v1/rovers/${uid}/${list}`
 
 /** For the read route: a team read of a community (any signer, the relay checks the role), an own list (the uid must be the signer), or null. */
 export function socialReadOwner(path: string): { uid: string } | 'team' | null {
-  if (COMMUNITY_TEAM_PATH.test(path)) return 'team'
-  const m = OWN_LIST_PATH.exec(path)
+  if (COMMUNITY_TEAM_PATH.test(path) || ATTACHMENT_IMAGE_PATH.test(path)) return 'team'
+  const m = OWN_LIST_PATH.exec(path) ?? NOTICES_PATH.exec(path)
   return m ? { uid: m[1] } : null
 }

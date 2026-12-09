@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import SignedReadsGate from '@/components/person/SignedReadsGate'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -23,7 +25,7 @@ export default async function EditTopic({ params }: P) {
   const d = dict(lang)
   const t = d.socForum.topico
   const tr = ID_OK.test(id) ? await load(() => getNetwork().cliente.topico(id)) : ({ ok: false, codigo: 'nao-encontrado' } as const)
-  if (!tr.ok) return <ErrorState codigo={tr.codigo} d={d} lang={lang} />
+  if (!tr.ok) return tr.codigo === 'nao-encontrado' ? notFound() : <ErrorState codigo={tr.codigo} d={d} lang={lang} />
   const topic = tr.valor
   const me = await whoAmI()
   const v = canEditTopic({ meuTopico: !!me && me.uid === topic.autor.uid, createdAtMs: Date.parse(topic.criadoEm), nowMs: Date.parse(new Date().toISOString()), edicoes: topic.versoes - 1, trancado: topic.trancado })
@@ -58,6 +60,9 @@ export default async function EditTopic({ params }: P) {
           />
         </section>
       )}
+      <Suspense fallback={null}>
+        <SignedReadsGate label={d.comum.carregando} />
+      </Suspense>
     </>
   )
 }

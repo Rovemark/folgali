@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   cipherStatus: vi.fn(),
   activate: vi.fn(),
   list: vi.fn(),
+  get: vi.fn(),
   read: vi.fn(),
   requestText: vi.fn(),
   send: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock('@/lib/person/messages', async (original) => ({
   cipherStatus: h.cipherStatus,
   activateMessages: h.activate,
   listConversations: h.list,
+  getConversation: h.get,
   readMessages: h.read,
   requestText: h.requestText,
   sendMessage: h.send,
@@ -70,9 +72,19 @@ beforeEach(() => {
   h.supported.mockResolvedValue(true)
   h.cipherStatus.mockResolvedValue({ local: 'L'.repeat(43), current: 'L'.repeat(43) })
   h.list.mockResolvedValue({ items: [conv(), pendingFromCaio], next: null })
+  h.get.mockResolvedValue(conv())
   h.read.mockResolvedValue({ items: [], next: null })
   h.requestText.mockResolvedValue(null)
   h.friends.mockResolvedValue([])
+})
+
+it('opens a signed conversation URL even when the first inbox page has no matching thread', async () => {
+  h.list.mockResolvedValue({ items: [pendingFromCaio], next: 25 })
+  h.get.mockResolvedValue(conv())
+  h.read.mockResolvedValue({ items: [msg({ texto: 'Mensagem da outra página' })], next: null })
+  render(<PersonMessages {...props} initial={id('X')} />)
+  expect(await screen.findByText('Mensagem da outra página')).toBeInTheDocument()
+  expect(h.get).toHaveBeenCalledWith(ME, id('X'))
 })
 
 describe('before the inbox', () => {
@@ -145,7 +157,8 @@ describe('the inbox', () => {
     await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1))
     expect(h.send.mock.calls[0][0]).toBe(ME)
     expect(h.send.mock.calls[0][2]).toBe('Tudo, e você?')
-    expect(await screen.findByText('Tudo, e você?')).toBeTruthy()
+    expect(await within(document.querySelector('.cv-chat') as HTMLElement).findByText('Tudo, e você?')).toBeTruthy()
+    expect(within(document.querySelector('.cv-list') as HTMLElement).getByText('Tudo, e você?')).toBeInTheDocument()
   })
 
   it('when another device took the key, sending says so and goes back to activation', async () => {

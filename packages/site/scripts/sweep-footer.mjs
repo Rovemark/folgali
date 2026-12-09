@@ -4,7 +4,7 @@
 // to "#" or is empty, and that the footer links the site map (it is how the routes outside the footer stay reachable).
 // Usage: node scripts/sweep-footer.mjs [http://127.0.0.1:3965]   (exits with code 1 if ANY link fails)
 const base = (process.argv[2] ?? 'http://127.0.0.1:3965').replace(/\/$/, '')
-const languageSet = ['pt', 'en']
+const languageSet = ['pt', 'en', 'es', 'fr', 'de', 'it', 'ja', 'ko', 'zh', 'ru', 'ar', 'nl']
 let failures = 0
 const bad = (msg) => {
   failures++
@@ -20,10 +20,12 @@ function collect(where, excerpt, internal) {
       bad(`${where}: link vazio ou "#" (${attrs.slice(0, 80)})`)
       continue
     }
+    if (/^mailto:[^@\s]+@[^@\s]+$/i.test(href)) continue
     if (/^https?:\/\//.test(href)) {
       external++
       if (!/rel="[^"]*noopener/.test(attrs)) bad(`${where}: link externo sem rel=noopener: ${href}`)
-    } else internal.add(href.replace(/&amp;/g, '&'))
+    } else if (href.startsWith('/') && !href.startsWith('//')) internal.add(href.replace(/&amp;/g, '&'))
+    else bad(`${where}: endereço fora do formato esperado: ${href}`)
   }
   return external
 }

@@ -4,10 +4,14 @@
 // write. The text rules and the leak filter run here BEFORE encrypting, because the relay cannot read (so cannot filter) what it carries.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MessagesTexts } from '@/i18n/messages'
-import { fmt } from '@/lib/i18n-base'
+import { fmt, type Locale } from '@/lib/i18n-base'
 import { LeakNotice, type Leak } from '@/components/person/LeakNotice'
 import { decideConversation, deleteCopy, MESSAGE_LIMITS, prepareText, readMessages, requestText, sendMessage, type Conversation, type MessageItem } from '@/lib/person/messages'
 import { Avatar, ConfirmButton, displayName, refusalText, type Report } from './shared'
+import { attachTexts } from '@/i18n/attach'
+import { PRIVATE_IMAGE_MAX_BYTES } from '@/lib/person/cipher'
+import { prepareFile } from '@/lib/person/media'
+import PrivateMessageImage from './PrivateMessageImage'
 
 type Props = {
   me: string
@@ -18,13 +22,15 @@ type Props = {
   issuers: string[]
   version: number
   onChanged: () => void
+  onSnippet: (id: string, text: string | null) => void
+  attachImage?: boolean
   onBack: () => void
   onDetails: () => void
   onReport: (r: Report) => void
   onLostKey: () => void
 }
 
-export default function ConversationView({ me, c, t, leak, lang, issuers, version, onChanged, onBack, onDetails, onReport, onLostKey }: Props) {
+export default function ConversationView({ me, c, t, leak, lang, issuers, version, onChanged, onSnippet, onBack, onDetails, onReport, onLostKey, attachImage }: Props) {
   const [items, setItems] = useState<MessageItem[] | null>(null)
   const [next, setNext] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
@@ -33,9 +39,11 @@ export default function ConversationView({ me, c, t, leak, lang, issuers, versio
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [deciding, setDeciding] = useState(false)
+  const [image, setImage] = useState<File | null>(null)
   const end = useRef<HTMLDivElement>(null)
   const first = useRef(true)
   const name = displayName(c.com)
+  const attachment = attachTexts(lang as Locale)
 
   useEffect(() => {
     let live = true
@@ -72,6 +80,10 @@ export default function ConversationView({ me, c, t, leak, lang, issuers, versio
   }, [me, c.id, c.mensagens, c.estado, c.atualizadaEm, c.ultimaMensagemEm, version, issuers])
 
   const shown = useMemo(() => (items ? [...items].sort((a, b) => a.criadoEm - b.criadoEm || (a.id < b.id ? -1 : 1)) : null), [items])
+  useEffect(() => {
+    const message = c.estado === 'ativa' && !failed ? shown?.at(-1) : null
+    onSnippet(c.id, message?.texto?.slice(0, 120) ?? null)
+  }, [c.id, c.estado, failed, shown, onSnippet])
   // the newest message in view: the scroll box moves, never the page
   useEffect(() => {
     const box = end.current
@@ -99,9 +111,19 @@ export default function ConversationView({ me, c, t, leak, lang, issuers, versio
     setSending(true)
     setError(null)
     try {
-      const sent = await sendMessage(me, c, prepared.text, issuers)
+      let bytes: Uint8Array | undefined
+      if (attachImage && image) {
+        try {
+          bytes = (await prepareFile(image, { side: 512, bytes: PRIVATE_IMAGE_MAX_BYTES })).bytes
+        } catch {
+          setError(fmt(attachment.composer.uploadFailed, { n: 1 }))
+          return
+        }
+      }
+      const sent = await sendMessage(me, c, prepared.text, issuers, bytes)
       setItems((old) => [sent, ...(old ?? [])])
       setText('')
+      setImage(null)
       onChanged()
     } catch (e) {
       const r = refusalText(e, t, lang)
@@ -192,6 +214,10 @@ export default function ConversationView({ me, c, t, leak, lang, issuers, versio
                   <strong>{m.mine ? t.you : name}</strong> <small>{time(m.criadoEm)}</small>
                 </p>
                 {m.legible ? <p className="cv-text" dir="auto">{m.texto}</p> : <p className="cv-unreadable">{m.why === 'other-device' ? t.otherDevice : t.unreadable}</p>}
+                {m.image && <PrivateMessageImage bytes={m.image} label={fmt(attachment.gallery.genericAlt, { nome: m.mine ? t.you : name })} onLoad={() => {
+                  const box = end.current
+                  if (box && m.id === shown.at(-1)?.id && box.scrollHeight - box.scrollTop - box.clientHeight < 350) box.scrollTop = box.scrollHeight
+                }} />}
                 <div className="cv-msg-actions">
                   {!m.mine && m.legible && (
                     <button type="button" className="cv-link" onClick={() => onReport(m)}>{t.report}</button>
@@ -225,6 +251,18 @@ export default function ConversationView({ me, c, t, leak, lang, issuers, versio
           {problem && problem !== 'leak' && <p className="cv-error" role="alert">{fmt(t.problems[problem], { max: MESSAGE_LIMITS.textMax, n: MESSAGE_LIMITS.linksPerMessage })}</p>}
           <div className="cv-write-foot">
             <small className="soft">{t.encryptedNote}</small>
+            {attachImage && (
+              <div className="cv-image-input">
+                <label className="btn btn-secondary btn-small">
+                  <input type="file" className="reader-only" accept="image/jpeg,image/png,image/webp" disabled={sending} onChange={(event) => {
+                    setImage(event.target.files?.[0] ?? null)
+                    event.target.value = ''
+                  }} />
+                  {attachment.composer.attach}
+                </label>
+                {image && <button type="button" className="btn btn-calm btn-small" disabled={sending} onClick={() => setImage(null)}>{fmt(attachment.composer.remove, { n: 1 })}</button>}
+              </div>
+            )}
             <small className="soft cv-counter">{fmt(t.counter, { n: [...text.trim()].length, max: MESSAGE_LIMITS.textMax })}</small>
             <button type="submit" className="btn btn-primary" disabled={!prepared.ok || sending} aria-busy={sending}>{sending ? t.sending : t.send}</button>
           </div>

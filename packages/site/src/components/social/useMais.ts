@@ -5,7 +5,7 @@ import { moreAction, type ListRequest } from '@/app/social-actions'
 import type { Page } from '@/lib/types'
 
 /** "See more" of any paginated list: joins the pages without repeating an item and says if it failed. */
-export function useMore<T>(initial: Page<T>, request: Omit<ListRequest, 'cursor'>, key: (x: T) => string) {
+export function useMore<T>(initial: Page<T>, request: Omit<ListRequest, 'cursor'>, key: (x: T) => string, readPage?: (cursor: string) => Promise<Page<T>>) {
   const [items, setItems] = useState<T[]>(initial.itens)
   const [next, setNext] = useState<string | undefined>(initial.proximo)
   const [failed, setFailed] = useState(false)
@@ -25,7 +25,9 @@ export function useMore<T>(initial: Page<T>, request: Omit<ListRequest, 'cursor'
   const more = useCallback(() => {
     if (!next) return
     start(async () => {
-      const r = (await moreAction({ lista: list, de: from, opcoes: options, cursor: next })) as Page<T> | null
+      const r = readPage
+        ? await readPage(next).catch(() => null)
+        : (await moreAction({ lista: list, de: from, opcoes: options, cursor: next })) as Page<T> | null
       if (!r) return setFailed(true)
       setFailed(false)
       setItems((current) => {
@@ -35,7 +37,7 @@ export function useMore<T>(initial: Page<T>, request: Omit<ListRequest, 'cursor'
       setNext(r.proximo)
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [next, list, from, optionsKey])
+  }, [next, list, from, optionsKey, readPage])
 
   return { itens: items, setItems, proximo: next, failed, pendente: pending, mais: more }
 }

@@ -1,3 +1,5 @@
+import type { ColecaoPublicaVisual } from './colecao-visual'
+import type { ColecaoPublica } from './colecao-folgali'
 // The contract between the site and the folgali relay (formerly Rover Network). The site only knows this interface: today whoever
 // answers is the FakeClient (demonstration data, in memory); when the reference relay exists,
 // the HttpClient points to it through an environment variable, without touching any screen.
@@ -35,6 +37,8 @@ export interface NetworkClient extends SocialClient, KarmaClient {
   /** Only accepts an object with a valid approval badge; without it, throws NetworkError('sem-aprovacao'). */
   publicar(object: NetworkObject): Promise<{ id: string }>
   getRover(ref: string): Promise<RoverProfile>
+  colecao?(uid: string): Promise<ColecaoPublica>
+  colecaoVisual?(uid: string): Promise<ColecaoPublicaVisual>
   roverPosts(uid: string, options?: { cursor?: string; tipo?: TipoPostagem }): Promise<Page<Post>>
   homeTimeline(cursor?: string): Promise<Page<Post>>
   getObject(id: string): Promise<PostDetail>

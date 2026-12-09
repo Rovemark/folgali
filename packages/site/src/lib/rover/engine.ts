@@ -21,6 +21,8 @@ export type Spec = {
    * it from the site's /midia route; if it fails to load, the gallery portrait or the plush comes back.
    */
   imagem?: PortraitPhoto
+  /** A human profile with the default avatar can show the photo from its linked Rovemark account. */
+  retratoConta?: string
 }
 
 export type State = 'parado' | 'acenar' | 'pulinho' | 'falar' | 'pensar' | 'feliz' | 'dormir' | 'trabalhar' | 'correr' | 'voar'
@@ -77,6 +79,12 @@ export function measure(img: HTMLImageElement) {
   }
   const withTorso = lines.map((l, y) => (l.torso ? y : -1)).filter((y) => y >= 0)
   const top = withTorso[0], base = withTorso[withTorso.length - 1]
+  // Os pés podem continuar abaixo da última linha com pelo no centro do tronco.
+  const apoioPes = lines.findLastIndex(({ runs }) => {
+    const esquerda = runs.some(([ini, fim]) => Math.min(fim, cx) - ini >= W * 0.03)
+    const direita = runs.some(([ini, fim]) => fim - Math.max(ini, cx) >= W * 0.03)
+    return esquerda && direita
+  })
   const sep: number[] = []
   for (let y = top; y < base - H * 0.08; y++) {
     const l = lines[y]; if (!l.torso) continue
@@ -134,7 +142,7 @@ export function measure(img: HTMLImageElement) {
   }
   fill(cutL, edgeL, -1); fill(cutR, edgeR, 1)
   return {
-    W, cx, topo: top, base, axila, armEnd, shoulderAlt, edgeL, edgeR, largura: width, mao: hand, cutL, cutR,
+    W, cx, topo: top, base, apoioPes, axila, armEnd, shoulderAlt, edgeL, edgeR, largura: width, mao: hand, cutL, cutR,
     faceY: top + (axila - top) * 0.6,
     headY: top + (axila - top) * 0.22,
     shoulderL: { x: edgeL(axila) + 14, y: axila - shoulderAlt * 0.45 },

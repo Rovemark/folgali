@@ -155,6 +155,7 @@ const SOCIAL_BODIES = {
     comunidade: id,
     alvo: uid,
     acao: one_of(MANAGEMENT_ACTIONS),
+    pedido: optional(id),
     motivo: or_null(one_of(MODERATION_REASONS))
   }),
   // The target is the id of the reported CONTENT (not a uid), so it does not fit in `comunidade-gestao`. Proposal 0006.
@@ -265,6 +266,9 @@ export function crossFieldRules(object) {
       return null
     }
     case 'comunidade-gestao': {
+      if (body.pedido !== undefined && body.acao !== 'aprovar-pedido' && body.acao !== 'recusar-pedido') {
+        return failure('objeto.corpo.pedido', 'só decisões de entrada levam o id do pedido')
+      }
       const withReason = ACTIONS_WITH_REASON.includes(body.acao)
       if (withReason && body.motivo === null) return failure('objeto.corpo.motivo', 'expulsar e banir exigem um motivo')
       if (!withReason && body.motivo !== null) return failure('objeto.corpo.motivo', 'só expulsar e banir levam motivo')

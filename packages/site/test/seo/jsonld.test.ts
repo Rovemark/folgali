@@ -17,8 +17,8 @@ const BASE = 'https://rede.exemplo.org'
 const pt = contentOf('pt')
 
 describe('each builder produces what the schema requires', () => {
-  it('Organization', () => validate('Organization', organization(BASE, 'Uma descrição.')))
-  it('WebSite with search', () => validate('WebSite', website(BASE, 'pt', 'Rover Network', 'Uma descrição.')))
+  it('Organization', () => validate('Organization', organization()))
+  it('WebSite with stable name and publisher', () => validate('WebSite', website(BASE)))
   it('BreadcrumbList numbers from 1 and uses an absolute address', () => {
     const m = breadcrumbs([{ nome: 'Início', url: `${BASE}/pt` }, { nome: 'Ajuda', url: `${BASE}/pt/ajuda` }])
     validate('BreadcrumbList', m)
@@ -47,7 +47,7 @@ describe('each builder produces what the schema requires', () => {
     for (const g of pt.guias) validate('TechArticle', technicalArticle(BASE, 'pt', g))
   })
   it('SoftwareApplication does not claim a price, rating or system that does not exist yet', () => {
-    const a = application(BASE)
+    const a = application()
     validate('SoftwareApplication', a)
     expect(a).not.toHaveProperty('offers')
     expect(a).not.toHaveProperty('aggregateRating')
@@ -79,8 +79,8 @@ describe('the graph and the serialization', () => {
 
 describe('the entity is consistent across all blocks', () => {
   it('the same organization (@id) is referenced by site, page and article', () => {
-    const org = organization(BASE, 'x')
-    const refs = [website(BASE, 'pt', 'n', 'd').publisher, page(BASE, { url: `${BASE}/pt`, titulo: 't', descricao: 'd', lang: 'pt' }).publisher, technicalArticle(BASE, 'pt', pt.guias[0]).publisher] as { '@id': string }[]
+    const org = organization()
+    const refs = [website(BASE).publisher, page(BASE, { url: `${BASE}/pt`, titulo: 't', descricao: 'd', lang: 'pt' }).publisher, technicalArticle(BASE, 'pt', pt.guias[0]).publisher] as { '@id': string }[]
     for (const r of refs) expect(r['@id']).toBe(org['@id'])
   })
 })

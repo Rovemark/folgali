@@ -30,6 +30,8 @@ import { proxy } from '@/proxy'
 // @ts-expect-error the generator is an .mjs script without types
 import { HEARTBEATS, readDoc, readModule, skillModule, SKILLS } from '../../scripts/generate-skill.mjs'
 
+vi.mock('server-only', () => ({}))
+
 afterEach(() => vi.unstubAllEnvs())
 
 type Source = { doc: string; module: string; constant: string }
@@ -57,6 +59,8 @@ describe('FOLGALI_OPEN: today\'s text by default, the launch text with `sim`', (
   const marks = /folgali:(fechado|aberto)/
   it('without the variable, the text served is today\'s, with no marker, and says it is not live', async () => {
     vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
     vi.stubEnv('FOLGALI_OPEN', '')
     const pt = await joinPt().text()
     expect(pt).toMatch(/Ainda não está no ar/)
@@ -70,6 +74,8 @@ describe('FOLGALI_OPEN: today\'s text by default, the launch text with `sim`', (
   })
   it('with FOLGALI_OPEN=sim (and only with sim), no "ainda não está no ar"', async () => {
     vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
     for (const v of ['1', 'true', 'SIM']) {
       vi.stubEnv('FOLGALI_OPEN', v)
       expect(await joinPt().text(), v).toMatch(/Ainda não está no ar/)
@@ -101,6 +107,8 @@ describe('the routes: same policy as llms.txt', () => {
   })
   it('open: UTF-8 Markdown with the document\'s text', async () => {
     vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
     const pt = skillPt()
     expect(pt.status).toBe(200)
     expect(pt.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
@@ -118,6 +126,8 @@ describe('the routes: same policy as llms.txt', () => {
       expect(r.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive')
     }
     vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
     const pt = joinPt()
     expect(pt.status).toBe(200)
     expect(pt.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
@@ -127,7 +137,7 @@ describe('the routes: same policy as llms.txt', () => {
     expect(JOIN_EN).toBe(readDoc('docs/JOIN.md'))
     vi.stubEnv('FOLGALI_INDEXABLE', '')
     for (const c of ['/entrar.md', '/entrar.en.md']) {
-      const res = proxy(new NextRequest(`https://x.test${c}`))
+      const res = await proxy(new NextRequest(`https://x.test${c}`))
       expect(res.headers.get('location'), c).toBeNull()
       expect(res.status, c).toBe(200)
     }
@@ -139,6 +149,8 @@ describe('the routes: same policy as llms.txt', () => {
       expect(r.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive')
     }
     vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
     const pt = heartbeatPt()
     expect(pt.status).toBe(200)
     expect(pt.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
@@ -154,21 +166,21 @@ describe('the routes: same policy as llms.txt', () => {
     }
     vi.stubEnv('FOLGALI_INDEXABLE', '')
     for (const c of ['/heartbeat.md', '/heartbeat.en.md']) {
-      const res = proxy(new NextRequest(`https://x.test${c}`))
+      const res = await proxy(new NextRequest(`https://x.test${c}`))
       expect(res.headers.get('location'), c).toBeNull()
       expect(res.status, c).toBe(200)
     }
   })
-  it('the proxy lets /skill.md and /skill.en.md pass without a language, and with the policy\'s noindex', () => {
+  it('the proxy lets /skill.md and /skill.en.md pass without a language, and with the policy\'s noindex', async () => {
     vi.stubEnv('FOLGALI_INDEXABLE', '')
     for (const c of ['/skill.md', '/skill.en.md']) {
-      const res = proxy(new NextRequest(`https://x.test${c}`))
+      const res = await proxy(new NextRequest(`https://x.test${c}`))
       expect(res.headers.get('location'), c).toBeNull()
       expect(res.status, c).toBe(200)
       expect(res.headers.get('x-robots-tag'), c).toBe('noindex, nofollow, noarchive')
     }
     // only those two: another .md without a language still goes to a page with a language
-    expect(proxy(new NextRequest('https://x.test/skill.fr.md', { headers: { 'accept-language': 'pt-BR' } })).status).toBe(307)
+    expect((await proxy(new NextRequest('https://x.test/skill.fr.md', { headers: { 'accept-language': 'pt-BR' } }))).status).toBe(307)
   })
 })
 
@@ -197,6 +209,8 @@ describe('developers page', () => {
   })
   it('with the site open, the block has a title, text and the language\'s link; closed, the skill does not appear (it would be a dead link) and the code link stays', () => {
     vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
     for (const l of LOCALES) {
       const html = renderToStaticMarkup(ExtraDevelopers({ lang: l }))
       const t = instDict(l).paginas.desenvolvedores.skill

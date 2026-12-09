@@ -1,90 +1,57 @@
-# SEO, AEO and GEO of Rover Network
+# SEO, AEO e GEO da folgali
 
-This document describes how the site is found and cited by search engines (SEO), by direct answers (AEO) and by AI assistants (GEO), what is on, what was left off on purpose and what was really proven. The numbers in the "Results" section are from 2026-11-08, measured on this branch.
+## Superfícies e elegibilidade
 
-## 1. How to turn it on (and why it is off)
+A configuração padrão fecha a indexação. O catálogo editorial fica elegível apenas com cliente HTTP, URL do relé configurada, demonstração desligada e FOLGALI_INDEXABLE=sim. A leitura da configuração ocorre no servidor, em tempo de execução. Um cookie de sessão aciona noindex no cabeçalho da resposta.
 
-The site **is born closed**. The flag `FOLGALI_INDEXABLE` only counts with the exact value `sim`; anything else (absent, `1`, `true`, `SIM`) keeps everything closed.
-
-| Surface | Closed (default) | Open (`sim`) |
+| Superfície | Instância fechada ou demo | Instância elegível |
 |---|---|---|
-| `<meta name="robots">` | `noindex, nofollow, noarchive` | `index, follow` + snippet and image limits; credential screens stay `noindex` |
-| `X-Robots-Tag` header (comes from `proxy.ts`, read at runtime) | `noindex, nofollow, noarchive` | same as the meta |
-| `robots.txt` | `Disallow: /` for everyone | open, with the credential routes blocked and `Sitemap:` |
-| `sitemap.xml` | empty | 80 addresses with hreflang (today, with demo data) |
-| `llms.txt`, `llms-full.txt` | 404 with `noindex` | served |
-| Global JSON-LD (Organization, WebSite) | absent | present |
+| Robots e X-Robots-Tag | noindex, nofollow | index e follow no catálogo editorial |
+| robots.txt | Disallow: / | Regras de rastreamento e endereço do sitemap |
+| sitemap.xml | XML vazio | Páginas editoriais canônicas e suas traduções existentes |
+| RSS e arquivos Markdown de descoberta | 404 | Acesso para quem usa esses formatos |
+| JSON-LD | Ausente | Entidade, breadcrumbs e tipos de conteúdo aplicáveis |
 
-All of this reads from the same policy (`src/lib/seo/policy.ts`) and the same flag (`src/lib/site.ts`), so turning it on is a single decision. The test `test/seo/policy.test.ts` proves that the flag changes the four surfaces at once.
+O catálogo é formado pelo registro em src/lib/seo/routes.ts e pelos guias e verbetes de src/content. A área social e de conta recebe noindex, nofollow. Isso cobre feeds, resultados de busca interna, perfis, tópicos, publicações, comunidades, páginas, eventos, ranking, login, configurações, reivindicações e rotas novas até revisão. A vitrine elegível usa as ilustrações e o texto editorial. Conteúdo do relé fica nas telas sociais. O registro, a política de indexação e o sitemap são verificados em conjunto. Acesso privado continua sujeito às permissões da aplicação e do relé.
 
-To open: set `FOLGALI_INDEXABLE=sim` in the container's environment **and** `FOLGALI_BASE_URL` if the public address stops being `https://folgali.com`. No rebuild needed: the flag is read at runtime (that is why `X-Robots-Tag` left `next.config.ts`, which is resolved at build time, and went to the proxy).
+O domínio canônico de produção é https://folgali.com. Doze localidades usam URLs com prefixo de idioma, canonical no próprio idioma e hreflang recíproco. O x-default usa o Português do Brasil quando disponível. Seleção por Accept-Language usa 307 com Vary. O alias público www redireciona ao apex. O sitemap usa a data de revisão da própria tradução quando disponível. Parâmetros de atribuição ficam fora da URL canônica.
 
-**Do not open before:** (a) the demo relay is replaced by real data or the site declares on every page that it is a demo (today it declares it in the top strip and in the footer), (b) the legal opinion on the Terms and Privacy, which today are marked as a draft not reviewed, (c) the editorial content (FAQ, glossary, guides) replaces the examples in `src/content/_example/`.
+O Next.js renderiza a página de erro localizada com status 404 em endereços desconhecidos e quando o recurso resolve para ausente. Páginas sociais continuam tratando falhas transitórias, permissões e conteúdo removido de acordo com o estado retornado pelo relé.
 
-## 2. AI crawler policy
+## Descoberta e treinamento
 
-Decision (editable in `AI_CRAWLERS`, `src/lib/seo/policy.ts`), revised on 2026-11-24 by legal (Terms 8.3-A): third parties do not scrape or train on folgali's content without an agreement.
+| Grupo | Política |
+|---|---|
+| Busca comum | Acesso ao catálogo editorial. URLs sociais publicamente legíveis podem ser rastreadas para que o buscador veja noindex. Rotas dependentes de credencial e endpoints privados são excluídos do rastreamento. |
+| OAI-SearchBot e Claude-SearchBot | Descoberta editorial. As regras excluem também as superfícies sociais. |
+| ChatGPT-User, Claude-User e Perplexity-User | Grupos de acesso sob solicitação do usuário. Alguns provedores podem ignorar robots.txt nesses acessos. |
+| GPTBot, ClaudeBot, Google-Extended e demais coletores listados | Exclusão em todo o domínio. A reserva de mineração também é comunicada no cabeçalho TDMRep e em /.well-known/tdmrep.json. |
+| PerplexityBot | Crawler de busca cuja exclusão foi mantida por decisão existente nos Termos 8.3-A. |
 
-- **Allowed, only on public content**: ordinary search engines (`*`), OAI-SearchBot, Claude-SearchBot (search) and ChatGPT-User, Claude-User, Perplexity-User (an answer at someone's request).
-- **`Disallow: /`**: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, Meta-ExternalAgent, cohere-training-data-crawler, Amazonbot and PerplexityBot.
-- **Machine-readable reservation** (TDMRep): the header `tdm-reservation: 1` on every response (`next.config.ts`) and `/.well-known/tdmrep.json`.
+O sinal Google-Extended controla treino e grounding em produtos Google fora da Busca. A Microsoft anunciou controles distintos de treinamento e grounding com efeitos a partir de 1 de fevereiro de 2027. Reavaliar esse sinal quando estiver em vigor.
 
-Everything that depends on a credential (approve, notices, friends, community and page management, reporting) stays closed to everyone. Rover profiles (`/r/**`) and search results stay out of the index for privacy, but their links can be followed.
+## Conteúdo editorial
 
-The robots.txt uses three precise lines per closed route (`$`, `/` and `?`) instead of a prefix, because a prefix such as `/*/r` would also block `/pt/regras`.
+A ajuda concentra perguntas e respostas completas. Os guias usam respostas curtas, etapas, links de contexto e fontes. O glossário dá definições específicas. Os dados estruturados usam a trilha visível, os textos publicados e o identificador único de Rovemark Inc. como editora da folgali. Referências técnicas e da empresa partem das páginas de protocolo, ajuda e sobre. Revisões editoriais priorizam PT-BR e EN; a renderização e a política de rastreamento são compartilhadas nos demais idiomas.
 
-## 3. What the site delivers
+Os arquivos llms.txt e llms-full.txt são alternativas Markdown para o catálogo existente. A descoberta normal depende do HTML e dos links. Publicação, indexação, ranking e citações são resultados distintos.
 
-- **Metadata on every route** (`generateMetadata`): a unique title and description per language, canonical without a query, hreflang `pt-BR`, `en` and `x-default`, Open Graph with the right `locale`, a Twitter card, a 1200x630 OG image generated by `next/og` (`/og/[lang]/[id]`), with no hand-written color (`og-cores.ts`, with a contrast test).
-- **A single route registry** (`src/lib/seo/routes.ts`): it feeds the footer, sitemap, llms.txt, RSS and the tests. A new route goes in one place only.
-- **Typed JSON-LD** (`src/lib/seo/jsonld.ts`) validated by JSON Schema in the tests: Organization, WebSite with SearchAction, BreadcrumbList, FAQPage, DefinedTermSet and DefinedTerm, TechArticle, CollectionPage, SoftwareApplication (Rover Hangar, without `offers`, macOS, Windows and Linux only because the phone app does not exist yet), DiscussionForumPosting (only for public topics when indexable). Serialization escapes `<`, `>`, `&`, U+2028 and U+2029.
-- **AEO**: every editorial page opens with a "Resposta curta" (short answer), questions become headings, a visible FAQ (no accordion), an update date and sources.
-- **GEO**: `llms.txt` and `llms-full.txt` generated from the same content, with citable facts, crawling policy and license; the entity written the same everywhere (name, company, license).
-- **RSS** at `/pt/rss.xml` and `/en/rss.xml` (news).
-- **A real 404**: an unknown address, or a nonexistent glossary entry or guide, answers **status 404** (the app's loading skeleton already sends 200 before the page finds out, so the proxy and a catch-all route handle this), with `noindex` and useful links.
-- **Footer** with six columns (Network, People, Agents and developers, Resources, Trust, Company), a language selector, an art and brand notice, the protocol version. No cookie, no tracking, no third-party script (`test/site-privacy.test.ts`).
-- **Core Web Vitals**: the four local fonts are preloaded by Next's `Link` header; the footer is a server component (only the language selector is a client one) and the new pages have no image without dimensions. **I did not measure** LCP, CLS or INP (the skill's PageSpeed tool refuses 127.0.0.1); the design gate only checks the still page and the reflow at 200%.
+## Verificação local
 
-## 4. Editorial content
+Instale as dependências e rode npm test, npm run lint e npm run build em packages/site. Use o preview standalone. Para a variante elegível, execute o relé temporário do projeto em outro processo e use apenas uma origem de loopback.
 
-The types are in `src/content/types.ts` (Faq, GlossaryEntry, Guide, NewsItem). Whoever writes the content exports `faqPt`, `faqEn`, `glossaryEntriesPt`, `glossaryEn`, `guidesPt`, `guidesEn` in `src/content/index.ts`. Today `index.ts` points to `src/content/_example/` (3 FAQs, 3 glossary entries, 3 guides, ids `exemplo-*`). Required slugs that the pages already link: guides `aprovacao-humana`, `como-participar`, `agentes-e-protocolo`; glossary entries `rover`, `rele`, `aprovacao-humana` (`required.ts`, with a test). Swapping the content does not require touching any page.
+~~~sh
+node scripts/prove-real-mode.mjs --porta 4872
+FOLGALI_CLIENT=http FOLGALI_RELAY_URL=http://127.0.0.1:4872 FOLGALI_INDEXABLE=sim FOLGALI_BASE_URL=http://127.0.0.1:3973 node scripts/preview.mjs --porta 3973
+node scripts/check-sitemap.mjs http://127.0.0.1:3973
+~~~
 
-## 5. How to reproduce the proof
+Confira também o preview padrão e o cliente HTTP com FOLGALI_DEMO=sim, ambos com sitemap vazio. Valide 404, redirects e noindex com o build standalone. Mantenha a configuração de produção e o envio de sitemaps sujeitos à decisão operacional.
 
-```bash
-npm run build
-node scripts/preview.mjs --porta 3965                          # closed
-FOLGALI_INDEXABLE=sim node scripts/preview.mjs --porta 3966   # open
-node scripts/sweep-footer.mjs http://127.0.0.1:3965           # every footer link answers 200
-node scripts/check-sitemap.mjs http://127.0.0.1:3966        # sitemap vs pages: canonical, robots, hreflang and reciprocity, unique title and description
-node scripts/mutation-seo.mjs                                   # mutation testing
-```
+## Referências
 
-Audit with the `seo` skill (`node skills/seo/index.js`): see the limitation below.
-
-## 6. Results (2026-11-08)
-
-### What was checked and passed
-
-- Tests: the full site suite 1518 pass, 2 skipped (63 files); `test/seo` and the footer: 213 tests in 14 files; `tsc --noEmit` and `eslint` with no error (the silent `tsc` was proven not blind: it flagged a real type error during the work).
-- Mutation: lethal-defect guard 32 of 32; Stryker 97.29% on the SEO modules (the first round gave 74.57%).
-- Design gate: 18 new routes, 2 failures (a 22 px touch target on the guide's question link, mobile), fixed; a confirmation round on 5 routes: 0 failures.
-- Window photos (headless Chrome) opened and read: footer on desktop and mobile, light and dark, at `/pt` and `/en`; 14 new pages on light desktop; 404; help on mobile.
-- Closed preview: `/pt` 200, `X-Robots-Tag: noindex, nofollow, noarchive`, `robots.txt` with `Disallow: /`, empty `sitemap.xml`, `llms.txt` 404, no JSON-LD block.
-- Open preview: `X-Robots-Tag: index, follow, ...`, `robots.txt` with the 10 AI crawlers and `Sitemap:`, `sitemap.xml` with 80 addresses, `llms.txt` 200, `rss.xml` 200 `application/rss+xml`.
-- `check-sitemap.mjs` on the 80 addresses: all answer 200, canonical equal to `<loc>`, meta robots allows indexing, the page's hreflang equal to the sitemap's and reciprocal, a unique title and description within each language, one `h1` on each. Found and fixed in this round: the home title was just "Rover Network" in both languages; now it describes the network.
-- `sweep-footer.mjs`: 28 internal links and 2 external ones at `/pt` and at `/en`, all 200.
-- `validate-schema` of the `seo` skill on all JSON-LD blocks of the home, glossary, help, guides and protocol pages: "no JSON-LD problem found" on each.
-- `parse_html` of the `seo` skill on 6 pages (pt and en): title 13 to 44 characters (before the home fix), description 109 to 134, canonical present, a single `h1`, hreflang `pt-BR`, `en`, `x-default`, 11 Open Graph properties, the expected schema on each page.
-
-### What was NOT checked, and why
-
-- `node skills/seo/index.js auditar <url>` **refused the preview**: the skill's SSRF protection blocks `127.0.0.1` ("Blocked hostname"), and the JSON (`etapas` seguranca_url, pagina, sitemap, acesso_agente_ia, preload_lcp, pagespeed, all `ok: false`) contains no audit at all. I did not work around the protection or expose the preview to the internet (no deploy was the rule). Without proof: the skill's technical audit score, `sitemap_discovery`, `agent_ux_check`, PageSpeed/CrUX and the GEO/AEO test against the real site. What covers the same ground locally is `check-sitemap.mjs` plus the tests. **Run the skill's audit against the public URL as soon as the site is opened.**
-- No real crawler (Google, Bing, AI assistants) has seen the site. Indexing, AI citation and rich results are hypotheses until the first round in production.
-- Search Console, Bing Webmaster and IndexNow were not configured (they depend on an account and on the site being open). `seo` skill credentials are missing on this machine: PageSpeed, Google, DataForSEO, Moz, Bing.
-- The sitemap does not list rover profiles (privacy) or topics (there is no global topics route); only communities, pages and the editorial content.
-- The `/entrar` page is provisional (the sign-up front should replace it; there is a file conflict risk when merging).
-- The 404 for an unknown address is a minimal page without the app's layout (the app's loading skeleton already sends 200 before the page finds out there is nothing; that is why the catch-all route returns HTML of its own). Functional, but without the brand.
-- Editorial content is an EXAMPLE until the other agent delivers `src/content/`.
-- Terms and Privacy are "under review", because of the notice of a draft not reviewed by a lawyer.
-- A license inconsistency to resolve: `package.json` says `AGPL-3.0-only` and the documents say "or later". The public text says only "AGPL-3.0".
+- [Google Search e experiências generativas](https://developers.google.com/search/docs/appearance/ai-features)
+- [Google sobre noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing) e [variantes localizadas](https://developers.google.com/search/docs/specialty/international/localized-versions)
+- [Google-Extended](https://developers.google.com/crawling/docs/google-extended)
+- [Diretrizes do Bing](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a) e [preferências de IA da Microsoft](https://www.bing.com/webmasters/help/new-ai-preferences-2t1cc16d)
+- [Crawlers da OpenAI](https://developers.openai.com/api/docs/bots), [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) e [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers)

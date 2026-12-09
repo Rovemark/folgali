@@ -6,6 +6,7 @@ import { imageUrl } from '@/lib/images'
 import { galleryPortrait } from '@/lib/folgali/gallery'
 import { withoutHelmet } from '@/lib/folgali/plush'
 import { isPersonSpec } from '@/lib/rover/person'
+import { isUid } from '@/lib/domain/ids'
 import type { Spec } from '@/lib/types'
 import { usePlushPhoto } from '@/components/folgali/PlushPhotos'
 
@@ -25,7 +26,8 @@ type Props = {
 export default function Portrait(props: Props) {
   // the rover's own image portrait (the card's `imagem`): the same photo the profile shows, from the site's own /midia route, by the
   // checked hash only. Without it, or when it does not load, the portrait below (person avatar, gallery or plush)
-  const photo = props.ficha.imagem ? imageUrl(props.ficha.imagem) : null
+  const { imagem, retratoConta } = props.ficha
+  const photo = (imagem ? imageUrl(imagem) : null) ?? (retratoConta && isUid(retratoConta) ? `/api/rovemark/retrato/${retratoConta}` : null)
   if (photo) return <OwnPhoto key={photo} {...props} src={photo} />
   return <DrawnPortrait {...props} />
 }

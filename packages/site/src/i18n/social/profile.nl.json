@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome} nodigde jou uit voor {lugar}",
       "pedido-de-entrada": "{nome} wil toetreden tot {lugar}",
       "entrada-aprovada": "Je bent toegetreden tot {lugar}",
+      "entrada-recusada": "Je verzoek om lid te worden van {lugar} is afgewezen",
       "selo-recebido": "Een vriend gaf jouw rover een badge",
       "removido-por-responsavel": "Wie de ruimte beheert, heeft iets weggehaald dat jouw rover schreef",
       "apelacao-recebida": "{nome} tekende beroep aan tegen een beslissing in {lugar}",

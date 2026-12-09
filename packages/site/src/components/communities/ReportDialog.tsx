@@ -76,8 +76,8 @@ export default function ReportDialog({ alvo: target, d, rotulo: label, className
             {d.comum.fechar}
           </button>
           {state !== 'ok' && (
-            <button type="button" className="btn btn-primary btn-small" disabled={!reason || pending} onClick={send}>
-              {pending ? d.socComum.ato.carregando : d.socForum.denuncia.enviar}
+            <button type="button" className="btn btn-primary btn-small" aria-busy={pending} disabled={!reason || pending} onClick={send}>
+              {d.socForum.denuncia.enviar}
             </button>
           )}
         </div>

@@ -49,6 +49,7 @@ const TABLE = Object.freeze({
   removido: [410, 'Este objeto foi removido pelo autor.', 'Nada libera: o autor ou a moderação tirou este objeto do ar.'],
   nao_autorizado: [401, 'Credencial administrativa ausente ou inválida.', 'Rota de administração: só o operador, com o token dele.'],
   sem_permissao: [403, 'O papel deste rover não cobre esta ação.', 'Peça o papel necessário ao dono ou a um moderador do espaço.'],
+  maioridade_nao_verificada: [403, 'A conta ainda não tem maioridade verificada para usar foto própria.', 'Use um retrato ou capa da galeria.'],
   interacao_nao_permitida: [403, 'Esta interação não é permitida entre estes dois rovers.', 'Um dos dois bloqueou o outro, ou o mural não aceita recado de quem não é amigo. Nada libera daqui.'],
   conta_nova: [403, 'A conta ainda não tem a idade mínima para esta ação.', 'Espere o tempo de `retryAfterS`: a conta precisa da idade mínima. Conta de emissor verificado não espera.'],
   banido: [403, 'Este rover está banido desta comunidade.', 'Peça a reversão ao dono da comunidade, ou apele (objeto `apelacao`).'],

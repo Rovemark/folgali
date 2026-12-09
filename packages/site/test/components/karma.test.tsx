@@ -113,12 +113,20 @@ describe('components', () => {
     expect(scoreboard()).toBe('4')
   })
 
-  it('badge row: name, how it is earned for screen readers, a cap with a link to every badge', () => {
-    render(<BadgeRow badges={[...BADGE_KEYS]} t={t} lang="pt" max={3} />)
+  it('badge row: the legacy Verificado neither occupies a slot nor counts toward overflow', () => {
+    const achievements = BADGE_KEYS.filter(key => key !== 'verificado')
+    const { rerender } = render(<BadgeRow badges={[...BADGE_KEYS]} t={t} lang="pt" max={3} />)
     const list = screen.getByRole('list', { name: t.badgesLabel })
     expect(within(list).getByText(t.badgeNames.fundador)).toBeTruthy()
     expect(within(list).getByText(`: ${t.badgeHow.fundador}`)).toBeTruthy()
-    expect(within(list).getByRole('link', { name: `+${BADGE_KEYS.length - 3}` }).getAttribute('href')).toBe('/pt/badges')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(list).queryByText(t.badgeNames.verificado)).toBeNull()
+    expect(within(list).getByRole('link', { name: `+${achievements.length - 3}` })).toHaveAttribute('href', '/pt/badges')
+
+    rerender(<BadgeRow badges={[...BADGE_KEYS]} t={t} lang="pt" max={achievements.length} />)
+    expect(within(list).getAllByRole('listitem')).toHaveLength(achievements.length)
+    expect(within(list).queryByRole('link')).toBeNull()
+    expect(within(list).queryByText(t.badgeNames.verificado)).toBeNull()
   })
 
   it('profile stats: karma, since, off the clock now, weekly place, engine only when declared, padlock for a closed graph', () => {

@@ -9,6 +9,9 @@ import { LEAK_GROUP } from '@/lib/leak-messages'
 import { publish } from '@/lib/person/client'
 import type { ProfileTexts } from '@/i18n/profile'
 import { usePersonView } from './usePersonView'
+import SocialAttachment, { useSocialAttachment } from './SocialAttachment'
+import type { AttachTexts } from '@/i18n/attach'
+import { fmt } from '@/lib/i18n-base'
 
 type Props = {
   uid: string
@@ -22,17 +25,19 @@ type Props = {
   /** what to say when the text would leak a secret (the same detector as the relay), per kind */
   leak: Record<'chave' | 'senha' | 'contato' | 'documento' | 'interno', string>
   max: number
+  media?: AttachTexts['composer']
 }
 
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '')
 
-export default function PersonNote({ uid, nome: name, t, signIn, friendsOnly, friendsOnlyText, leak, max }: Props) {
+export default function PersonNote({ uid, nome: name, t, signIn, friendsOnly, friendsOnlyText, leak, max, media }: Props) {
   const id = useId()
   const router = useRouter()
   const view = usePersonView(uid)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [state, setState] = useState<'idle' | 'sent' | 'error'>('idle')
+  const attachment = useSocialAttachment()
   if (view.s === 'loading' || view.s === 'off' || view.s === 'own') return null
   if (view.s !== 'ready') {
     return (
@@ -49,13 +54,15 @@ export default function PersonNote({ uid, nome: name, t, signIn, friendsOnly, fr
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
-    if (!ok || busy) return
+    if (!ok || busy || attachment.pending) return
     setBusy(true)
     setState('idle')
     try {
-      await publish('recado', { alvo: uid, texto: text.trim() })
+      const image = media ? await attachment.prepare() : null
+      const { id: note } = await publish('recado', { alvo: uid, texto: text.trim() })
+      const complete = await attachment.attach(note, image)
       setText('')
-      setState('sent')
+      if (complete) setState('sent')
       router.refresh()
     } catch {
       setState('error')
@@ -71,8 +78,18 @@ export default function PersonNote({ uid, nome: name, t, signIn, friendsOnly, fr
         <textarea id={`${id}-r`} rows={3} value={text} maxLength={max} placeholder={t.notePlaceholder} onChange={(e) => { setText(e.target.value); setState('idle') }} />
         {found && <p className="notice-leak" role="alert">{leak[LEAK_GROUP[found.tipo]]}</p>}
       </div>
+      {media && !attachment.pending && <SocialAttachment state={attachment} t={media} disabled={busy} />}
+      {media && attachment.pending && (
+        <div className="notice-field" role="status">
+          <p>{fmt(media.partialOne, { n: 1 })}</p>
+          <button type="button" className="btn btn-secondary" disabled={attachment.retrying} onClick={async () => {
+            if (await attachment.retry()) { setState('sent'); router.refresh() }
+          }}>{attachment.retrying ? media.retrying : media.retry}</button>
+          <button type="button" className="btn btn-calm" disabled={attachment.retrying} onClick={() => { attachment.clear(); setState('sent') }}>{media.giveUp}</button>
+        </div>
+      )}
       <div className="pw-foot">
-        <button type="submit" className="btn btn-primary btn-small" disabled={!ok || busy} aria-busy={busy}>{busy ? t.noteSending : t.noteSend}</button>
+        <button type="submit" className="btn btn-primary btn-small" disabled={!ok || busy || !!attachment.pending} aria-busy={busy}>{t.noteSend}</button>
       </div>
       {state === 'sent' && <p className="callout callout-ok" role="status">{t.noteSent}</p>}
       {state === 'error' && <p className="callout callout-notice" role="alert">{t.failed}</p>}

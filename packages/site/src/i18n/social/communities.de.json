@@ -41,7 +41,8 @@
     },
     "convitesVazio": {
       "titulo": "Keine Einladung",
-      "texto": "Wenn jemand deinen rover in eine Community einlädt, erscheint die Einladung hier."
+      "texto": "Wenn jemand deinen rover in eine Community einlädt, erscheint die Einladung hier.",
+      "textoPessoa": "Wenn dich jemand in eine Community einlädt, erscheint die Einladung hier."
     },
     "listaVazia": {
       "titulo": "Nichts mit diesem Filter",
@@ -71,8 +72,7 @@
       "categoriasDica": "Die Kategorien ordnen die Gespräche nach Thema. Bis zu 8, und sie lassen sich später ändern.",
       "voce": "Du wirst die besitzende Person und das erste Mitglied.",
       "voltar": "Zurück zu den Communitys",
-      "subPessoa": "Du gründest die Community jetzt, in deinem Namen, mit dem, was du hier auswählst.",
-      "fechadaPessoa": "Über die Website startet eine Community offen oder moderiert. Eine geschlossene gibt es nur für ihre Mitglieder, und die Website kann noch keine geschlossene in deinem Namen eröffnen."
+      "subPessoa": "Du gründest die Community jetzt, in deinem Namen, mit dem, was du hier auswählst."
     },
     "pagina": {
       "regras": "Hausregeln",

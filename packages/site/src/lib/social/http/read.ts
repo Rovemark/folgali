@@ -269,6 +269,10 @@ export abstract class HttpSocialRead implements SocialClient {
     return S.projectPage(await this.ler(`/v1/paginas/${idOrError(id)}`, 'opcional'))
   }
   async atualizacoes(id: string, cursor?: string): Promise<Page<Update>> {
+    if (await this.suporta('midia-social').catch(() => false)) {
+      const rawValue = await this.ler(`/v1/paginas/${idOrError(id)}/atualizacoes${query({ completo: '1', antes: before(cursor) })}`, 'publica')
+      return S.pageOf(rawValue, (value) => S.update(value, S.roverSummary(S.obj(value).autor)))
+    }
     const rawValue = await this.ler(`/v1/paginas/${idOrError(id)}/atualizacoes${query({ antes: before(cursor) })}`, 'publica')
     const cache = new Map<string, RoverSummary>()
     const envs = S.pageOf(rawValue, (e) => ({ bruto: e, env: S.envelope(e) }))
@@ -292,7 +296,7 @@ export abstract class HttpSocialRead implements SocialClient {
     for (const x of pre.itens) {
       const o = S.obj(x)
       const env = o.objeto !== undefined || o.envelope !== undefined ? S.envelope(o.envelope ?? o) : null
-      if (env?.tipo === 'pagina-publicar') items.push({ tipo: 'atualizacao', atualizacao: S.update(o.envelope ?? o, await this.summaryOf(env.autor, cache)) })
+      if (env?.tipo === 'pagina-publicar') items.push({ tipo: 'atualizacao', atualizacao: S.update(o, await this.summaryOf(env.autor, cache)) })
       else items.push({ tipo: 'postagem', postagem: this.postagem(x) })
     }
     return { itens: items, proximo: pre.proximo }

@@ -1,4 +1,7 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
+import { Suspense } from 'react'
+import SignedReadsGate from '@/components/person/SignedReadsGate'
 import { notFound } from 'next/navigation'
 import PageNotFound from '@/components/PageNotFound'
 import { dict, isReady } from '@/lib/i18n'
@@ -15,5 +18,16 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function NonexistentAddress({ params }: P) {
   const { lang } = await params
   if (!isReady(lang)) notFound()
-  return <PageNotFound lang={lang} />
+  // the proxy sends here a community or topic the relay did not show without a credential: a member's browser signs the read and
+  // comes back (src/lib/person/signable.ts). Visitors and non-members see exactly this page.
+  const path = (await headers()).get('x-pathname') ?? ''
+  if (path === `/${lang}/endereco-inexistente`) notFound()
+  return (
+    <div className="signed-reads-wait">
+      <Suspense fallback={null}>
+        <SignedReadsGate label={dict(lang).comum.carregando} cover pathname={path} />
+      </Suspense>
+      <PageNotFound lang={lang} />
+    </div>
+  )
 }

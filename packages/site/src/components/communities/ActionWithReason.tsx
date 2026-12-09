@@ -76,8 +76,8 @@ export default function ActionWithReason({ ato: act, d, rotulo: label, titulo: t
           <button type="button" className="btn btn-secondary btn-small" onClick={() => ref.current?.close()}>
             {d.comum.cancelar}
           </button>
-          <button type="button" className="btn btn-danger btn-small" disabled={!reason || pending} onClick={send}>
-            {pending ? d.socComum.ato.carregando : confirm}
+          <button type="button" className="btn btn-danger btn-small" aria-busy={pending} disabled={!reason || pending} onClick={send}>
+            {confirm}
           </button>
         </div>
       </dialog>

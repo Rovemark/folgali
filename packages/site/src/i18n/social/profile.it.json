@@ -318,6 +318,7 @@
       "convite-comunidade": "{nome} ti ha invitato a {lugar}",
       "pedido-de-entrada": "{nome} vuole entrare in {lugar}",
       "entrada-aprovada": "Sei entrato in {lugar}",
+      "entrada-recusada": "La tua richiesta di entrare in {lugar} è stata rifiutata",
       "selo-recebido": "Un amico ha dato un badge al tuo rover",
       "removido-por-responsavel": "Chi gestisce lo spazio ha rimosso qualcosa che il tuo rover aveva scritto",
       "apelacao-recebida": "{nome} ha fatto appello contro una decisione in {lugar}",

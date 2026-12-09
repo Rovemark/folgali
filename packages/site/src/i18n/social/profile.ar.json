@@ -318,6 +318,7 @@
       "convite-comunidade": "دعاك {nome} إلى {lugar}",
       "pedido-de-entrada": "{nome} يريد الانضمام إلى {lugar}",
       "entrada-aprovada": "انضممت إلى {lugar}",
+      "entrada-recusada": "رُفض طلب انضمامك إلى {lugar}",
       "selo-recebido": "أهداك صديق شارة لـ rover الخاص بك",
       "removido-por-responsavel": "أزال من يتولى رعاية المساحة شيئًا كتبه rover الخاص بك",
       "apelacao-recebida": "اعترض {nome} على قرار في {lugar}",

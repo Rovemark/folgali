@@ -1,57 +1,84 @@
 #!/usr/bin/env node
-// Checks the sitemap of an OPEN preview against the real pages: each <loc> answers 200, the page canonical is the <loc> itself,
-// the robots meta allows indexing (titles and descriptions unique WITHIN each language: user text is not translated), the sitemap hreflang entries match the page ones and are reciprocal, and titles/descriptions are unique.
-// It exists because the audit tool of the SEO skill refuses 127.0.0.1 (SSRF protection, correctly): this covers what it would cover
-// on a local preview. Usage: node scripts/check-sitemap.mjs http://127.0.0.1:3966
-const base = (process.argv[2] ?? 'http://127.0.0.1:3966').replace(/\/$/, '')
-const PUBLIC = 'https://folgali.com'
-const local = (u) => u.replace(PUBLIC, base)
-const xml = await (await fetch(`${base}/sitemap.xml`)).text()
-const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => {
-  const loc = /<loc>(.*?)<\/loc>/.exec(m[1])[1]
-  const alt = [...m[1].matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map((a) => [a[1], a[2]])
-  return { loc, alt }
-})
+// Cross-check a nonempty sitemap with actual HTML, including response headers and reciprocal alternates.
+// Usage: node scripts/check-sitemap.mjs http://127.0.0.1:3966
+const base = new URL(process.argv[2] ?? 'http://127.0.0.1:3966')
+const response = await fetch(new URL('/sitemap.xml', base), { redirect: 'manual' })
+if (response.status !== 200) throw new Error('sitemap.xml: HTTP ' + response.status)
+const xml = await response.text()
+const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) => ({
+  loc: /<loc>(.*?)<\/loc>/.exec(entry)?.[1],
+  alt: [...entry.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(([, lang, href]) => [lang, href]),
+}))
+if (urls.length === 0 || urls.some(({ loc }) => !loc)) throw new Error('Sitemap vazio ou sem <loc>. Use o preview editorial habilitado.')
+const sitemapOrigin = new URL(urls[0].loc).origin
 const failures = []
 const titles = new Map()
 const descriptions = new Map()
 const byLoc = new Map(urls.map((u) => [u.loc, u]))
-for (const u of urls) {
-  const r = await fetch(local(u.loc))
-  const html = await r.text()
-  if (r.status !== 200) failures.push(`${u.loc}: status ${r.status}`)
-  const canon = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1]
-  if (canon !== u.loc) failures.push(`${u.loc}: canonical é ${canon}`)
-  const robots = /<meta name="robots" content="([^"]+)"/.exec(html)?.[1] ?? ''
-  if (!/\bindex\b/.test(robots) || /noindex/.test(robots)) failures.push(`${u.loc}: robots "${robots}"`)
-  const hl = [...html.matchAll(/<link rel="alternate"([^>]*)>/g)]
-    .map((a) => [/hreflang="([^"]+)"/i.exec(a[1])?.[1], /href="([^"]+)"/.exec(a[1])?.[1]])
-    .filter(([l]) => l)
-    .map(([l, h]) => `${l}=${h}`)
-    .sort()
-    .join('|')
-  const sm = u.alt.map(([l, h]) => `${l}=${h}`).sort().join('|')
-  if (hl !== sm) failures.push(`${u.loc}: hreflang da página (${hl}) difere do sitemap (${sm})`)
-  for (const [, h] of u.alt) {
-    const o = byLoc.get(h)
-    if (!o) failures.push(`${u.loc}: hreflang aponta para ${h}, que não está no sitemap`)
-    else if (!o.alt.some(([, x]) => x === u.loc)) failures.push(`${u.loc}: ${h} não aponta de volta (reciprocidade)`)
+if (byLoc.size !== urls.length) failures.push('O sitemap contém <loc> duplicado.')
+
+const order = (entries) => entries.map(([lang, href]) => lang + '=' + href).sort().join('|')
+const record = (map, key, loc) => {
+  const language = new URL(loc).pathname.split('/')[1]
+  const id = language + '|' + key
+  map.set(id, [...(map.get(id) ?? []), loc])
+}
+const index = (robots) => /(?:^|,\s*)index(?:,|$)/i.test(robots) && !/\bnoindex\b/i.test(robots)
+async function check({ loc, alt }) {
+  const absolute = new URL(loc)
+  const fail = (message) => failures.push(loc + ' ' + message)
+  if (absolute.origin !== sitemapOrigin || absolute.search || absolute.hash) fail('a URL deve compartilhar a origem, sem parâmetros ou fragmento.')
+  const target = new URL(base)
+  target.pathname = absolute.pathname
+  const r = await fetch(target, {
+    redirect: 'manual',
+    headers: { 'User-Agent': 'bingbot' },
+    signal: AbortSignal.timeout(15000),
+  })
+  if (r.status !== 200) {
+    fail('HTTP ' + r.status)
+    return
   }
-  const t = /<title>(.*?)<\/title>/.exec(html)?.[1] ?? ''
-  const d = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? ''
-  if (!t) failures.push(`${u.loc}: sem título`)
-  if (!d) failures.push(`${u.loc}: sem descrição`)
-  const k = (x) => `${u.loc.replace(PUBLIC, '').split('/')[1]}|${x}`
-  titles.set(k(t), [...(titles.get(k(t)) ?? []), u.loc])
-  descriptions.set(k(d), [...(descriptions.get(k(d)) ?? []), u.loc])
-  if (!/<h1[ >]/.test(html)) failures.push(`${u.loc}: sem h1`)
+  const html = await r.text()
+  const head = html.split('</head>', 1)[0]
+  const canon = /<link rel="canonical" href="([^"]+)"/.exec(head)?.[1]
+  if (canon !== loc) fail('canonical ' + canon)
+  const robots = /<meta name="robots" content="([^"]+)"/.exec(head)?.[1] ?? ''
+  if (!index(robots) || !index(r.headers.get('x-robots-tag') ?? '')) fail('diretivas de indexação em desacordo')
+  const htmlAlternates = [...head.matchAll(/<link rel="alternate"([^>]*)>/g)]
+    .map(([, attrs]) => [/hreflang="([^"]+)"/i.exec(attrs)?.[1], /href="([^"]+)"/.exec(attrs)?.[1]])
+    .filter(([lang]) => lang)
+  const map = new Map(alt)
+  const htmlLang = /<html[^>]*\blang="([^"]+)"/.exec(html)?.[1]
+  if (new Map(htmlAlternates).size !== htmlAlternates.length || order(htmlAlternates) !== order(alt)) fail('hreflang no HTML difere do sitemap')
+  if (map.size !== alt.length || !map.get('x-default') || map.get(htmlLang) !== loc) fail('faltam auto-referência ou x-default, ou existe hreflang duplicado')
+  for (const href of map.values()) {
+    if (!byLoc.has(href) || order(byLoc.get(href).alt) !== order(alt)) fail('alternativa sem reciprocidade ' + href)
+  }
+  const title = /<title>(.*?)<\/title>/.exec(head)?.[1]
+  const description = /<meta name="description" content="([^"]*)"/.exec(head)?.[1]
+  if (title) record(titles, title, loc)
+  else fail('sem título no head')
+  if (description) record(descriptions, description, loc)
+  else fail('sem descrição no head')
+  if ([...html.matchAll(/<h1[ >]/g)].length !== 1) fail('esperava um h1')
+  const ogUrl = /<meta property="og:url" content="([^"]+)"/.exec(head)?.[1]
+  if (ogUrl !== loc || !/<meta property="og:image" content="https?:\/\/[^"]+"/.test(head)) fail('Open Graph incompleto ou com URL divergente')
 }
-for (const [t, l] of titles) if (l.length > 1) failures.push(`título repetido "${t}": ${l.join(', ')}`)
-for (const [d, l] of descriptions) if (l.length > 1) failures.push(`descrição repetida "${d.slice(0, 60)}": ${l.join(', ')}`)
-console.log(`${urls.length} endereços no sitemap conferidos contra as páginas.`)
+const workers = 4
+await Promise.all(Array.from({ length: workers }, (_, offset) => (async () => {
+  for (let i = offset; i < urls.length; i += workers) {
+    try { await check(urls[i]) } catch (error) { failures.push(urls[i].loc + ' ' + error.message) }
+  }
+})()))
+for (const [type, map] of [['título', titles], ['descrição', descriptions]]) {
+  for (const [key, locations] of map) if (locations.length > 1) failures.push(type + ' repetido ' + key + ' em ' + locations.join(', '))
+}
+console.log(urls.length + ' URLs conferidas no sitemap e no HTML.')
 if (failures.length) {
-  console.log(`${failures.length} failure(s):`)
-  for (const f of failures.slice(0, 60)) console.log(' -', f)
-  process.exit(1)
+  for (const failure of failures.slice(0, 60)) console.error(failure)
+  console.error(failures.length + ' falha(s).')
+  process.exitCode = 1
+} else {
+  console.log('HTTP 200, canonical, indexação, hreflang recíproco, título, descrição, h1 e Open Graph conferidos.')
 }
-console.log('canonical, robots, hreflang (e reciprocidade), título e descrição únicos, h1: tudo certo.')

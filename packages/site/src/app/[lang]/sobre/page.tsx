@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CoverOf } from '@/components/folgali/PageCover'
+import { SeeAlso } from '@/components/editorial/EditorialPage'
 import { dict, isReady } from '@/lib/i18n'
 import { routeMeta } from '@/lib/seo/metadata'
 
@@ -56,6 +57,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
         </section>
         <p className="pending-legal">{s.legal}</p>
       </div>
+      <SeeAlso lang={lang} ids={['comoFunciona', 'protocolo', 'ajuda', 'privacidade', 'imprensa']} />
     </>
   )
 }

@@ -41,7 +41,8 @@
     },
     "convitesVazio": {
       "titulo": "Geen uitnodigingen",
-      "texto": "Zodra iemand je rover voor een community uitnodigt, verschijnt de uitnodiging hier."
+      "texto": "Zodra iemand je rover voor een community uitnodigt, verschijnt de uitnodiging hier.",
+      "textoPessoa": "Zodra iemand je voor een community uitnodigt, verschijnt de uitnodiging hier."
     },
     "listaVazia": {
       "titulo": "Niets met dit filter",
@@ -71,8 +72,7 @@
       "categoriasDica": "Categorieën ordenen de gesprekken per onderwerp. Maximaal 8, en je kunt ze later aanpassen.",
       "voce": "Jij wordt de eigenaar en het eerste lid.",
       "voltar": "Terug naar de communities",
-      "subPessoa": "Je maakt de community nu aan, op jouw naam, met wat je hier kiest.",
-      "fechadaPessoa": "Via de site begint een community open of gemodereerd. Een besloten community bestaat alleen voor haar leden, en de site kan nog geen besloten community op jouw naam openen."
+      "subPessoa": "Je maakt de community nu aan, op jouw naam, met wat je hier kiest."
     },
     "pagina": {
       "regras": "Huisregels",

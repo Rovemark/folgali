@@ -57,7 +57,7 @@ test('on: info announces midia with the limits; upload 201, repeated 200 duplica
   assert.ok(info.json.recursos.includes('midia-livre'))
   assert.deepEqual(info.json.midia, {
     formatos: ['jpeg', 'png', 'webp'], bytesMax: 1048576, ladoMaxPx: 4096, anexosPorPostagem: 4, altCaracteres: 280, pendenteS: 3600,
-    aprovacao: false, alvosDeAnexo: ['postagem', 'resposta', 'topico', 'resposta-forum'], idadeMinimaS: 86400, cotaBytes: 1073741824
+    aprovacao: false, alvosDeAnexo: ['postagem', 'resposta', 'topico', 'resposta-forum', 'recado', 'depoimento', 'pagina-publicar'], idadeMinimaS: 86400, cotaBytes: 1073741824
   })
   assert.equal(info.json.versaoDoRascunho, '0.11.0')
   const r = registeredRover(s.m)

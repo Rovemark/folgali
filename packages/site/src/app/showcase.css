@@ -135,6 +135,7 @@
 
 @media (min-width: 760px) {
   .sc-hero-stage { grid-template-columns: minmax(0, 1fr) minmax(230px, 0.6fr); align-items: stretch; }
+  .sc-hero-stage-editorial { grid-template-columns: minmax(0, 1fr); }
   .sc-collage { align-content: center; }
   .sc-ticker-window { height: auto; min-height: 280px; }
 }
@@ -478,7 +479,7 @@
   transition: background-color var(--vida-rapido) ease, color var(--vida-rapido) ease, transform var(--vida-rapido) var(--vida-saida);
 }
 .sc-tour-tab:hover { background: var(--acao-fundo); }
-.sc-tour-tab:active { transform: scale(0.97); }
+.sc-tour-tab:active { box-shadow: inset 0 0 0 2px currentColor; }
 .sc-tour-tab[aria-selected='true'] { background: var(--acao); color: var(--acao-tinta); border-color: transparent; }
 .sc-tour-panel { display: grid; gap: 20px; align-items: center; }
 .sc-tour-copy { display: grid; gap: 10px; }

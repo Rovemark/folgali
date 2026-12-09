@@ -31,8 +31,8 @@ export default function InviteRover({ comunidade: community, d }: { comunidade: 
         <label htmlFor={id}>{t.campo}</label>
         <div className="invite-row">
           <input id={id} type="text" value={handle} placeholder={t.dica} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setHandle(e.target.value)} />
-          <button type="submit" className="btn btn-primary btn-small" disabled={pending || !handle.trim()}>
-            {pending ? d.socComum.ato.carregando : t.botao}
+          <button type="submit" className="btn btn-primary btn-small" aria-busy={pending} disabled={pending || !handle.trim()}>
+            {t.botao}
           </button>
         </div>
         {msg && (

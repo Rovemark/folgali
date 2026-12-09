@@ -7,6 +7,7 @@ import ErrorState from '@/components/social/ErrorState'
 import { isComplete, ID_OK, readCommunity } from '@/lib/communities/data'
 import { shortDate, dict, isReady, plural } from '@/lib/i18n'
 import { screenMeta } from '@/lib/seo/meta-screens'
+import { stateType } from '@/lib/social/load'
 
 type P = { params: Promise<{ lang: string; id: string }> }
 
@@ -21,7 +22,10 @@ export default async function About({ params }: P) {
   const d = dict(lang)
   const t = d.socComunidades.pagina
   const c = ID_OK.test(id) ? await readCommunity(id) : ({ ok: false, codigo: 'nao-encontrado' } as const)
-  if (!c.ok) return <ErrorState codigo={c.codigo} d={d} lang={lang} />
+  if (!c.ok) {
+    if (stateType(c.codigo) === 'nao-existe') notFound()
+    return <ErrorState codigo={c.codigo} d={d} lang={lang} />
+  }
   const using = c.valor
   if (!isComplete(using)) return <CommunityHeader c={using} d={d} lang={lang} />
   return (

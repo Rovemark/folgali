@@ -4,7 +4,7 @@
 import { fromB64u } from './canonical.js'
 import { SIGNATURE_RE } from './keys.js'
 import { ID_RE, UID_RE } from './social-bodies.js'
-import { failure, closedObject, or_null, defaultValue, text, one_of } from './schema.js'
+import { failure, closedObject, optional, or_null, defaultValue, text, one_of } from './schema.js'
 import { CONVERSATION_DECISIONS, MESSAGE_LIMITS as LM, REPORT_REASONS_V3 } from './limits.js'
 
 const id = defaultValue(ID_RE, 'um id de objeto (ob_ e 43 caracteres)')
@@ -35,6 +35,7 @@ export function ciphertextSizeMatches(value) {
 }
 
 const ciphertext = (v, path) => (ciphertextSizeMatches(v) ? null : failure(path, `precisa ser o texto cifrado em base64url, com 16 bytes de etiqueta e um múltiplo de ${LM.blockBytes} bytes, de ${LM.blockBytes} a ${LM.plaintextMaxBytes}`))
+export const MESSAGE_IMAGE_BYTES = 8192
 
 /**
  * The text that the recipient reveals in a report. It does NOT go through the text filter: it must be exactly what the sender signed,
@@ -58,7 +59,8 @@ export const BODIES_V4 = Object.freeze({
     chavePara: cipherKey,
     sal: fixedBytes(LM.saltBytes, `um sal de ${LM.saltBytes} bytes em base64url`),
     iv: fixedBytes(LM.ivBytes, `um iv de ${LM.ivBytes} bytes em base64url`),
-    cifrado: ciphertext
+    cifrado: ciphertext,
+    imagemCifrada: optional(fixedBytes(MESSAGE_IMAGE_BYTES + LM.tagBytes, 'uma imagem cifrada de tamanho fixo')),
   }),
   'conversa-apagar': closedObject({ conversa: id, mensagem: or_null(id) }),
   'mensagem-denuncia': closedObject({

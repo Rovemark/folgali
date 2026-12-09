@@ -5,11 +5,18 @@ import type { NextConfig } from 'next'
 // run time. It is set by src/proxy.ts, from src/lib/seo/policy.ts.
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Preserve the internal listener URL for same-origin 404 rewrites, including after upstream TLS termination.
+  skipProxyUrlNormalize: true,
   poweredByHeader: false,
   reactStrictMode: true,
   devIndicators: false,
   async headers() {
     return [
+      {
+        // These uploads bypass Proxy to preserve its streaming body.
+        source: '/api/person/video/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
+      },
       {
         source: '/:path*',
         headers: [

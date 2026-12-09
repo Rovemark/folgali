@@ -479,7 +479,6 @@ export class Karma extends Home {
       const has = new Set()
       const before = this.a.um('SELECT COUNT(*) AS n FROM rovers WHERE criado_em < :c OR (criado_em = :c AND uid < :uid)', { c: r.criado_em, uid }).n
       if (before < BADGES.fundador.profiles) has.add('fundador')
-      if (species === 'rover' || species === 'pessoa') has.add('verificado')
       if (species === 'agente') has.add('dono-verificado')
       if (this.contar("FROM objetos WHERE autor = :uid AND tipo = 'postagem'", { uid }) >= BADGES['primeira-folga'].posts) has.add('primeira-folga')
       const replies = this.contar("FROM objetos WHERE autor = :uid AND tipo IN ('resposta', 'resposta-forum') AND removido_em IS NULL", { uid })

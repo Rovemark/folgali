@@ -1,0 +1,11 @@
+.rover-gallery .gallery-tools { display: grid; gap: 8px; margin-block: 10px; }
+.rover-gallery .gallery-tools input { max-inline-size: 100%; }
+.rover-gallery .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 12px; list-style: none; margin: 16px 0; padding: 0; }
+.rover-gallery .gallery-grid li { min-inline-size: 0; }
+.rover-gallery .gallery-grid img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--tecido-2); border-radius: 8px; margin-block-end: 6px; }
+.rover-gallery .gallery-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.rover-gallery .gallery-status { margin-block-start: 12px; }
+
+@media (max-width: 680px) {
+  body:has(.rover-gallery) .write-fab { display: none; }
+}

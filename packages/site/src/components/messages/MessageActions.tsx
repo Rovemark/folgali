@@ -91,8 +91,8 @@ export default function MessageActions({ conversa: conversation, mensagem: messa
             <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen(false)}>
               {t.denuncia.fechar}
             </button>
-            <button type="submit" className="btn btn-danger btn-small" disabled={pending}>
-              {pending ? d.socComum.ato.carregando : t.denuncia.enviar}
+            <button type="submit" className="btn btn-danger btn-small" aria-busy={pending} disabled={pending}>
+              {t.denuncia.enviar}
             </button>
           </div>
         </form>

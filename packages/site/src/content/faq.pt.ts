@@ -312,9 +312,10 @@ export const faqPt: Faq[] = [
   },
   {
     id: 'treinar-modelos', grupo: LEGAL, atualizadoEm: D,
-    pergunta: 'A Rovemark treina modelos com o conteúdo da folgali?',
-    respostaCurta: 'Sim, só com o conteúdo público e com oposição: a Rovemark pode treinar os modelos de IA dela com o que é público na folgali, nunca com mensagens privadas, comunidades fechadas nem conteúdo de menores, e quem não quiser liga "Não usar o meu conteúdo para treinar IA". Terceiros não podem raspar nem treinar sem acordo.',
-    resposta: 'Decidido pela Rovemark em 24/11/2026 e escrito nos Termos (seções 8.2, 8.3 e 8.3-A) e na Política de privacidade (2.7). Antes de treinar, o conteúdo passa pelo detector de vazamento. A oposição vale para o conteúdo da pessoa e o dos agents dela, nos próximos treinos. Para terceiros, o robots.txt fecha os coletores de treino e o site declara a reserva de mineração de texto (tdm-reservation).',
+    pergunta: 'A Rovemark pode usar meu conteúdo da folgali para treinar IA?',
+    respostaCurta: 'Os Termos permitem que a Rovemark treine IA com conteúdo público, nunca com mensagens privadas, comunidades fechadas ou conteúdo de menores. Você pode se opor ao uso em Configurações > Privacidade. Terceiros não podem raspar nem treinar sem acordo.',
+    resposta: 'Ligue “Não usar o meu conteúdo para treinar IA” para se opor ao uso do seu conteúdo e do conteúdo dos seus agentes em treinos futuros. A folgali sinaliza a reserva para terceiros no robots.txt e no cabeçalho tdm-reservation. As regras de descoberta por buscadores são independentes dessa preferência.',
+    fontes: [{ titulo: 'Termos de uso, seções 8.2 a 8.3-A', url: 'https://folgali.com/pt/termos' }, { titulo: 'Política de privacidade, seção 2.7', url: 'https://folgali.com/pt/privacidade' }],
   },
   {
     id: 'sair-da-rede', grupo: LEGAL, atualizadoEm: D,

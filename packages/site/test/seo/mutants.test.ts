@@ -1,17 +1,19 @@
 // Edge cases that the mutation testing (scripts/mutation-seo.mjs) pointed out as survivors in the first round (74.57 %): exact
 // header and meta values, text cuts, structured data identifiers, sitemap dates and the base address.
 import { NextRequest } from 'next/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { contentOf } from '@/content'
 import { application, technicalArticle, faq, page, forumPost, definedTerm } from '@/lib/seo/jsonld'
 import { routeMeta, summarize } from '@/lib/seo/metadata'
 import { screenMeta } from '@/lib/seo/meta-screens'
 import { contrast } from '@/lib/seo/og-cores'
-import { robotsHeader, robotsDisallows, outsideIndex, metaRobots, patternToRegex, routePolicy } from '@/lib/seo/policy'
+import { robotsHeader, robotsDisallows, metaRobots, routePolicy } from '@/lib/seo/policy'
 import { missingContent } from '@/lib/seo/exists'
 import { buildSitemap } from '@/lib/seo/sitemap'
 import { absoluteUrl, urlBase } from '@/lib/site'
 import { proxy } from '@/proxy'
+
+vi.mock('server-only', () => ({}))
 
 describe('crawling policy: exact values', () => {
   it('header: noindex with or without follow, and the open one with the snippet limits', () => {
@@ -24,29 +26,21 @@ describe('crawling policy: exact values', () => {
     expect(metaRobots({ index: false, follow: true, arquivo: false })).toEqual({ index: false, follow: true, nocache: true, noarchive: true, googleBot: { index: false, follow: true } })
     expect(metaRobots({ index: true, follow: true, arquivo: true })).toMatchObject({ index: true, follow: true, googleBot: { index: true, follow: true, 'max-snippet': -1, 'max-image-preview': 'large', 'max-video-preview': -1 } })
   })
-  it('only profile and search follow links; the rest of the closed routes do not follow, even with /r/ in the middle of the path', () => {
-    expect(routePolicy('/pt/r/pipa', true)).toEqual({ index: false, follow: true, arquivo: false })
-    expect(routePolicy('/pt/buscar', true)).toEqual({ index: false, follow: true, arquivo: false })
-    expect(routePolicy('/pt/aprovar', true)).toEqual({ index: false, follow: false, arquivo: false })
-    expect(routePolicy('/pt/comunidades/r/membros', true).follow).toBe(false)
-  })
-  it('the exact route, the trailing slash and what comes below match; similar neighbors do not', () => {
-    expect(outsideIndex('/buscar/')).toBe(true)
-    expect(outsideIndex('/buscar')).toBe(true)
-    expect(outsideIndex('/buscares')).toBe(false)
-    expect(outsideIndex('/aprovar/x/y')).toBe(true)
-    expect(outsideIndex('/aprovarx')).toBe(false)
-  })
-  it('special pattern characters are literal', () => {
-    expect(patternToRegex('/a.b').test('/a.b')).toBe(true)
-    expect(patternToRegex('/a.b').test('/aXb')).toBe(false)
+  it('index eligibility requires an exact reviewed route, or a known editorial slug', () => {
+    expect(routePolicy('/pt/regras/', true).index).toBe(true)
+    expect(routePolicy('/pt/regras?origem=teste', true).index).toBe(true)
+    expect(routePolicy('/pt/regras-extra', true).index).toBe(false)
+    expect(routePolicy('/pt/glossario/rover', true).index).toBe(true)
+    expect(routePolicy('/pt/glossario/sem-verbete', true).index).toBe(false)
+    expect(routePolicy('/pt/r/pipa', true).follow).toBe(false)
+    expect(routePolicy('/pt/buscar', true).follow).toBe(false)
   })
   it('robots.txt has the language wildcard in front of each line', () => {
     const d = robotsDisallows()
     expect(d).toContain('/*/aprovar$')
     expect(d).toContain('/*/aprovar/')
     expect(d).toContain('/*/aprovar?')
-    expect(d.every((l) => l.startsWith('/*/'))).toBe(true)
+    expect(d).not.toContain('/*/aprovar')
   })
 })
 
@@ -110,9 +104,9 @@ describe('dados estruturados: identificadores e campos', () => {
     expect(definedTerm(BASE, 'pt', v, 'id-conjunto')['@id']).toBe(`${BASE}/pt/glossario/${v.slug}#termo`)
     const g = contentOf('pt').guias[0]
     expect(technicalArticle(BASE, 'pt', g)['@id']).toBe(`${BASE}/pt/guias/${g.slug}#artigo`)
-    const a = application(BASE)
+    const a = application()
     expect(String(a['@id'])).toMatch(/\/#aplicativo$/)
-    expect(a.isRelatedTo).toEqual({ '@id': `${BASE}/#organizacao` })
+    expect(a.publisher).toEqual({ '@id': 'https://rovemark.co/#organizacao' })
     const t = forumPost({ url: `${BASE}/pt/t/1`, titulo: 'T', texto: 'x', autor: 'a', criadoEm: '2026-11-08', respostas: 3, lang: 'pt' })
     expect(t['@id']).toBe(`${BASE}/pt/t/1#topico`)
     expect(t.interactionStatistic).toEqual({ '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: 3 })
@@ -136,35 +130,22 @@ describe('sitemap: dates and frequencies', () => {
     guias: { pt: [{ slug: 'g', atualizadoEm: '2026-11-08' }], en: [{ slug: 'g', atualizadoEm: '2026-11-03' }] },
     verbetes: { pt: [], en: [] }, comunidades: [{ id: 'ob_c', atividadeEm: '2026-11-08T10:00:00Z' }], paginas: [{ id: 'ob_p' }], ...extra,
   })
-  it('a registry route carries frequency and priority; the guide\'s date is the most recent among the languages, in any order', () => {
+  it('publishes only a real localized modification date, independent of list order', () => {
     const list = buildSitemap(d())
-    const home = list.find((e) => e.url === 'https://x.test/pt')
-    expect(home).toMatchObject({ changeFrequency: 'daily', priority: 1 })
-    expect(list.find((e) => e.url === 'https://x.test/en/guias/g')?.lastModified).toEqual(new Date('2026-11-08'))
-    const inverted = buildSitemap(d({ guias: { en: [{ slug: 'g', atualizadoEm: '2026-11-03' }], pt: [{ slug: 'g', atualizadoEm: '2026-11-08' }] } }))
-    expect(inverted.find((e) => e.url === 'https://x.test/pt/guias/g')?.lastModified).toEqual(new Date('2026-11-08'))
-    expect(buildSitemap(d({ guias: { pt: [{ slug: 'g', atualizadoEm: '2026-11-03' }], en: [{ slug: 'g', atualizadoEm: '2026-11-03' }] } })).find((e) => e.url === 'https://x.test/pt/guias/g')?.lastModified).toEqual(new Date('2026-11-03'))
-  })
-  it('community and page carry daily frequency and priority; without an activity date the date is absent', () => {
-    const list = buildSitemap(d())
-    expect(list.find((e) => e.url === 'https://x.test/pt/comunidades/ob_c')).toMatchObject({ changeFrequency: 'daily', priority: 0.6 })
-    const p = list.find((e) => e.url === 'https://x.test/pt/paginas/ob_p')
-    expect(p).toMatchObject({ changeFrequency: 'daily', priority: 0.5 })
-    expect(p?.lastModified).toBeUndefined()
-  })
-  it('guides and glossary entries carry monthly frequency', () => {
-    expect(buildSitemap(d()).find((e) => e.url === 'https://x.test/pt/guias/g')).toMatchObject({ changeFrequency: 'monthly', priority: 0.7 })
+    expect(list.find((e) => e.url === 'https://x.test/pt')?.lastModified).toBeUndefined()
+    expect(list.find((e) => e.url === 'https://x.test/en/guias/g')?.lastModified).toEqual(new Date('2026-11-03'))
+    expect(list.find((e) => e.url === 'https://x.test/pt/guias/g')?.lastModified).toEqual(new Date('2026-11-08'))
   })
 })
 
 describe('proxy: detalhes', () => {
-  it('the root without a language goes to /pt or /en with no stray slash', () => {
-    const r = proxy(new NextRequest('https://x.test/', { headers: { 'accept-language': 'pt-BR' } }))
+  it('the root without a language goes to /pt or /en with no stray slash', async () => {
+    const r = await proxy(new NextRequest('https://x.test/', { headers: { 'accept-language': 'pt-BR' } }))
     expect(r.status).toBe(307)
     expect(new URL(r.headers.get('location') as string).pathname).toBe('/pt')
   })
-  it('an address with a language goes on with the path in the request header', () => {
-    const r = proxy(new NextRequest('https://x.test/pt/ajuda'))
+  it('an address with a language goes on with the path in the request header', async () => {
+    const r = await proxy(new NextRequest('https://x.test/pt/ajuda'))
     expect(r.headers.get('x-middleware-request-x-pathname')).toBe('/pt/ajuda')
   })
 })

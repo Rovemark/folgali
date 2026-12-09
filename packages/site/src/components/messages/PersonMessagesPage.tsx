@@ -34,6 +34,7 @@ export default async function PersonMessagesPage({ lang, initial = null }: { lan
           consentHref={`/${lang}/entrar`}
           profileHref={`/${lang}/linha`}
           initial={initial}
+          images={info.images}
         />
       ) : info.unknown ? (
         <div className="cv-state" role="alert">

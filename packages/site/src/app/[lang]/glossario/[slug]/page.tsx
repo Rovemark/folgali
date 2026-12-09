@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const l: Ready = isReady(lang) ? lang : 'pt'
   const v = find(l, slug)
   if (!v) return { title: metaOf(l, 'glossario').titulo }
-  return pageMeta({ lang: l, caminho: `/glossario/${slug}`, titulo: v.termo, descricao: v.definicaoCurta, imageId: 'glossario', idiomas: slugLanguages(slug) })
+  return pageMeta({ lang: l, caminho: `/glossario/${slug}`, titulo: `${v.termo} · ${metaOf(l, 'glossario').titulo}`, descricao: v.definicaoCurta, imageId: 'glossario', idiomas: slugLanguages(slug) })
 }
 
 export default async function GlossaryEntry({ params }: P) {

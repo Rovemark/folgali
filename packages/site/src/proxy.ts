@@ -2,18 +2,19 @@ import '@/lib/legacy-env'
 import { NextResponse, type NextRequest } from 'next/server'
 import { isLocale, isReady, pickLanguage } from '@/lib/i18n'
 import { HANDLE_RE } from '@/lib/domain/handle'
-import { missingContent } from '@/lib/seo/exists'
+import { hasSessionCookie } from '@/lib/folgali/session'
+import { missingOnRelay } from '@/lib/seo/closed-404'
+import { primarySocialRead } from '@/lib/person/signable'
 import { robotsHeader, routePolicy } from '@/lib/seo/policy'
-import { indexable } from '@/lib/site'
-import { isInternalMark } from '@/lib/security/internal-mark'
-import { NONCE_HEADER, NONCE_RE, contentSecurityPolicy, newNonce } from '@/lib/security/csp'
+import { DEFAULT_BASE_URL, indexable, urlBase } from '@/lib/site'
+import { NONCE_HEADER, contentSecurityPolicy, newNonce } from '@/lib/security/csp'
 
 // Every page address carries the language in front. Without a language, it chooses by the browser. A language with no text yet (pending) falls back to English.
 // The X-Robots-Tag header goes out HERE, from the same policy as the meta robots and robots.txt (src/lib/seo/policy.ts): closed by default,
 // open only with FOLGALI_INDEXABLE=sim and even then closed on screens that depend on a credential.
 
 /** Addresses that carry no language: the API (login with Rovemark and the Account Center calls), files for machines, images and the health check. */
-const NO_LANGUAGE = /^\/(?:api\/|video\/|\.well-known\/|entrar(?:\.en)?\.md$|heartbeat(?:\.en)?\.md$|og\/|marca\/|saude$|sitemap\.xml$|robots\.txt$|llms(?:-full)?\.txt$|skill(?:\.en)?\.md$|manifest\.webmanifest$|favicon|icone|.*\.(?:svg|png|jpg|webp|ico|woff2)$)/
+const NO_LANGUAGE = /^\/(?:api\/|midia\/|video\/|colecao\/|\.well-known\/|entrar(?:\.en)?\.md$|heartbeat(?:\.en)?\.md$|og\/|marca\/|saude$|sitemap\.xml$|robots\.txt$|llms(?:-full)?\.txt$|skill(?:\.en)?\.md$|manifest\.webmanifest$|favicon|icone|.*\.(?:svg|png|jpg|webp|ico|woff2)$)/
 
 /** The short profile address, `/@handle` or `/{lang}/@handle` (the @ may arrive as %40). The Rover Hangar app links to it. */
 const AT_ADDRESS = /^\/(?:([a-z]{2})\/)?(?:@|%40)([^/]+)\/?$/i
@@ -34,29 +35,13 @@ export function profileFromAt(pathname: string, acceptLanguage: string | null): 
   return lang ? `/${lang}/r/${handle}` : null
 }
 
-/**
- * The header of the request the 404 route makes to this same server (src/app/[lang]/[...resto]/route.ts): serve the full 404 page. It only
- * counts with the process mark (src/lib/security/internal-mark.ts); from outside, it is dropped and the page renders as usual.
- */
-export const REQUEST_404 = 'x-folgali-404'
-
-/**
- * The header where the 404 route hands its own nonce to the request it makes to this server, so the 404 page it returns carries the nonce
- * of the policy the browser received. Only read on a request with the internal mark.
- */
-export const NONCE_404 = 'x-folgali-nonce'
-
-/**
- * The request headers the pages see: what came in, without the internal 404 headers (only the proxy reads them), plus the nonce of this
- * response and its policy, which Next reads to tag its own scripts. Returns the headers and the policy to send to the browser.
- */
-function forwarded(req: NextRequest, internal: boolean): { header: Headers; csp: string } {
-  const handed = internal ? req.headers.get(NONCE_404) : null
-  const nonce = handed !== null && NONCE_RE.test(handed) ? handed : newNonce()
+/** The same per-response nonce reaches the HTML render and the browser policy. */
+function forwarded(req: NextRequest): { header: Headers; csp: string } {
+  const nonce = newNonce()
   const csp = contentSecurityPolicy(nonce, { dev: process.env.NODE_ENV === 'development' })
   const header = new Headers(req.headers)
-  header.delete(REQUEST_404)
-  header.delete(NONCE_404)
+  header.delete('x-folgali-404')
+  header.delete('x-folgali-nonce')
   header.set(NONCE_HEADER, nonce)
   header.set('content-security-policy', csp)
   return { header, csp }
@@ -69,15 +54,44 @@ export function retiredGuide(pathname: string): string | null {
   return m && isReady(m[1]) ? `/${m[1]}/guias` : null
 }
 
+function localizedPage(req: NextRequest, pathname: string, lang: string, missing = false): NextResponse {
+  const { header, csp } = forwarded(req)
+  header.set('x-pathname', pathname)
+  const res = missing
+    // Keep the listener origin that Next gave the request. The edge's Host is a different origin.
+    ? NextResponse.rewrite(new URL(`/${lang}/endereco-inexistente${new URL(req.url).search}`, req.url), { status: 404, request: { headers: header } })
+    : NextResponse.next({ request: { headers: header } })
+  res.headers.set('Content-Security-Policy', csp)
+  res.headers.set('X-Robots-Tag', missing ? 'noindex, nofollow' : robotsHeader(routePolicy(pathname, indexable() && !hasSessionCookie(req))))
+  if (missing || hasSessionCookie(req)) res.headers.set('Cache-Control', 'private, no-store')
+  return res
+}
+
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
-  const profile = profileFromAt(pathname, req.headers.get('accept-language'))
+  const acceptLanguage = req.headers.get('accept-language')
+  // The known public host alias points to the apex. The destination never comes from request headers.
+  if (urlBase() === DEFAULT_BASE_URL && req.headers.get('host') === 'www.folgali.com' && /^(GET|HEAD)$/.test(req.method)) {
+    const url = new URL(DEFAULT_BASE_URL)
+    const localized = isReady(pathname.split('/')[1] ?? '') || NO_LANGUAGE.test(pathname)
+    url.pathname = localized ? pathname : `/${pickLanguage(acceptLanguage)}${pathname === '/' ? '' : pathname}`
+    url.search = req.nextUrl.search
+    const redirect = NextResponse.redirect(url, localized ? 308 : 307)
+    if (!localized) redirect.headers.set('Vary', 'Accept-Language')
+    return redirect
+  }
+  const profile = profileFromAt(pathname, acceptLanguage)
   if (profile) {
     // a plain URL, not a NextURL clone: the clone would keep the trailing slash of `/@handle/`
     const url = new URL(req.nextUrl.href)
     url.pathname = profile
     const r = NextResponse.redirect(url, 308)
     r.headers.set('X-Robots-Tag', robotsHeader(routePolicy(profile, indexable())))
+    if (/^\/(?:@|%40)/i.test(pathname)) {
+      r.headers.set('Vary', 'Accept-Language')
+      // An unlocalized profile alias is negotiated. Do not cache one language as permanently preferred.
+      return NextResponse.redirect(url, { status: 307, headers: r.headers })
+    }
     return r
   }
   const first = pathname.split('/')[1] ?? ''
@@ -89,35 +103,25 @@ export function proxy(req: NextRequest) {
     url.search = ''
     return NextResponse.redirect(url, 308)
   }
-  const internal = isInternalMark(req.headers.get(REQUEST_404))
   let res: NextResponse
   if (NO_LANGUAGE.test(pathname)) {
     // the API, media and files for machines keep their own headers (the media routes send `default-src 'none'`), with no page policy
     res = NextResponse.next()
-  } else if (isReady(first) && (missingContent(pathname) || pathname === `/${first}/endereco-inexistente` || internal)) {
-    // A glossary entry or guide that does not exist, or the request the 404 route makes to this server (`REQUEST_404`): falls to the 404 page
-    // with the whole site (status 404, noindex), with the request address intact in the browser and for the screens (`x-pathname`), so the
-    // footer's language selector points to the same address on the server and in the browser. The 404 page's own address also answers 404.
-    const url = req.nextUrl.clone()
-    url.pathname = `/${first}/endereco-inexistente`
-    const { header, csp } = forwarded(req, internal)
-    header.set('x-pathname', pathname)
-    const notFound = NextResponse.rewrite(url, { status: 404, request: { headers: header } })
-    notFound.headers.set('X-Robots-Tag', 'noindex, nofollow')
-    notFound.headers.set('Content-Security-Policy', csp)
-    return notFound
   } else if (isReady(first)) {
-    const { header, csp } = forwarded(req, internal)
-    header.set('x-pathname', pathname)
-    res = NextResponse.next({ request: { headers: header } })
-    res.headers.set('Content-Security-Policy', csp)
+    const read = primarySocialRead(pathname)
+    if (read) {
+      return missingOnRelay(req, read).then((missing) => localizedPage(req, pathname, first, missing))
+    }
+    return localizedPage(req, pathname, first)
   } else {
     const url = req.nextUrl.clone()
     if (isLocale(first)) url.pathname = `/en${pathname.slice(first.length + 1)}`
-    else url.pathname = `/${pickLanguage(req.headers.get('accept-language'))}${pathname === '/' ? '' : pathname}`
+    else url.pathname = `/${pickLanguage(acceptLanguage)}${pathname === '/' ? '' : pathname}`
     res = NextResponse.redirect(url, 307)
+    if (!isLocale(first)) res.headers.set('Vary', 'Accept-Language')
   }
-  res.headers.set('X-Robots-Tag', robotsHeader(routePolicy(pathname, indexable())))
+  res.headers.set('X-Robots-Tag', robotsHeader(routePolicy(pathname, indexable() && !hasSessionCookie(req))))
+  if (/^\/[a-z]{2}\/configuracoes\/(beneficios|galeria|selos)\/?$/.test(pathname)) res.headers.set('Cache-Control', 'private, no-store')
   return res
 }
 

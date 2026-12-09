@@ -26,7 +26,7 @@ export default async function Members({ params }: P) {
   const d = dict(lang)
   const t = d.socComunidades
   const c = ID_OK.test(id) ? await readCommunity(id) : ({ ok: false, codigo: 'nao-encontrado' } as const)
-  if (!c.ok) return <ErrorState codigo={c.codigo} d={d} lang={lang} />
+  if (!c.ok) return c.codigo === 'nao-encontrado' ? notFound() : <ErrorState codigo={c.codigo} d={d} lang={lang} />
   const using = c.valor
   if (!isComplete(using)) return <CommunityHeader c={using} d={d} lang={lang} />
   const list = await load(() => getNetwork().cliente.membros(id))

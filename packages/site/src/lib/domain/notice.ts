@@ -13,7 +13,7 @@ export interface Destination {
 }
 
 const FROM_TOPIC: NotificationType[] = ['resposta-no-topico', 'resposta-a-voce', 'citacao', 'mencao', 'resolveu']
-const FROM_COMMUNITY: NotificationType[] = ['convite-comunidade', 'pedido-de-entrada', 'entrada-aprovada', 'expulso', 'banido', 'posse-recebida', 'apelacao-recebida', 'apelacao-decidida']
+const FROM_COMMUNITY: NotificationType[] = ['convite-comunidade', 'entrada-aprovada', 'entrada-recusada', 'expulso', 'banido', 'posse-recebida', 'apelacao-recebida', 'apelacao-decidida']
 
 /** The notice destination, given the handle of the person's rover and of the author (origin). */
 export function noticeTarget(n: Pick<Notification, 'tipo' | 'objeto' | 'comunidade' | 'pagina' | 'origem'>, myHandle: string): Destination {
@@ -25,6 +25,7 @@ export function noticeTarget(n: Pick<Notification, 'tipo' | 'objeto' | 'comunida
   if (t === 'depoimento-para-aceitar') return { href: `/r/${myHandle}?aba=depoimentos`, indisponivel: false }
   if (t === 'depoimento-aceito') return n.origem ? { href: `/r/${n.origem.handle}?aba=depoimentos`, indisponivel: false } : { href: null, indisponivel: true }
   if (FROM_TOPIC.includes(t)) return n.objeto ? { href: `/t/${n.objeto}`, indisponivel: false } : { href: null, indisponivel: true }
+  if (t === 'pedido-de-entrada') return n.comunidade ? { href: `/comunidades/${n.comunidade}/moderacao?aba=pedidos`, indisponivel: false } : { href: null, indisponivel: true }
   if (FROM_COMMUNITY.includes(t)) return n.comunidade ? { href: `/comunidades/${n.comunidade}`, indisponivel: false } : { href: null, indisponivel: true }
   if (t === 'novo-seguidor') return n.pagina ? { href: `/paginas/${n.pagina}`, indisponivel: false } : { href: null, indisponivel: true }
   // 0.4.0: the conversation notice leads to the messages; the request and the messages are only read there, with the app key

@@ -3,12 +3,15 @@
 // address or credential goes to the screen. Every response goes through `sanitize` before being used.
 
 import type { NetworkClient } from './network-client'
+import { isSignable } from './person/signable'
 import { HttpSocialRead, type Level } from './social/http/read'
 import { relayCode } from './social/http/errors'
 import { verifyBadge, type NetworkObject } from './domain/approval'
 import { reportBody, validateReport } from './domain/report'
 import { searchTerm } from './domain/handle'
 import { isObjectId, isUid } from './domain/ids'
+import { lerColecaoPublicaVisual, type ColecaoPublicaVisual } from './colecao-visual'
+import { lerColecaoPublica, type ColecaoPublica } from './colecao-folgali'
 import { HASH_RE, IMAGE_LIMITS, MIME_TYPE, type ImageFormat } from './images'
 import { RANGE_RE, VIDEO_LIMITS, VIDEO_MIME_TYPE, type VideoFormat, type VideoResponse } from './videos'
 import { sanitizePost } from './sanitize'
@@ -51,7 +54,18 @@ export interface HttpOptions {
    * people, the same profile in several cards). 0 turns it off (default). Only reads without credentials go in; an error never does.
    */
   cacheMs?: number
+  /**
+   * Called when a non-public read went out WITHOUT a credential: `ok` says whether it came back. The site uses it to learn which reads
+   * of a closed community the browser should sign as the person (src/lib/person/signed-reads.ts). It never changes the answer.
+   */
+  semCredencial?: (pathWithQuery: string, ok: boolean) => void
+  /** Sees every non-public read while it runs (the same module waits for them before asking the browser to sign). */
+  acompanhar?: <T>(read: Promise<T>) => Promise<T>
 }
+
+// A community can close between visits. Public responses that can contain its data follow the relay
+// on every read, including formerly public cards, lists, search and discovery.
+const COMMUNITY_VISIBILITY = /^\/v1\/(?:(?:comunidades|topicos|objetos|eventos|busca|linha)(?:[/?]|$)|descobrir\/(?:em-alta|sugestoes|tendencias)(?:[/?]|$)|rovers\/rvr_[A-Za-z0-9_-]{22}\/comunidades(?:\?|$))/
 
 export class HttpClient extends HttpSocialRead implements NetworkClient {
   readonly modo = 'http' as const
@@ -60,12 +74,16 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
   private readonly fetchUrl: typeof fetch
 
   private readonly credencial?: HttpOptions['credencial']
+  private readonly semCredencial?: HttpOptions['semCredencial']
+  private readonly acompanhar?: HttpOptions['acompanhar']
   private readonly cacheMs: number
   private readonly cache = new Map<string, { ate: number; valor: unknown }>()
 
   constructor(options: HttpOptions) {
     super()
     this.credencial = options.credencial
+    this.semCredencial = options.semCredencial
+    this.acompanhar = options.acompanhar
     this.cacheMs = Math.max(0, options.cacheMs ?? 0)
     if (options.leitor !== undefined) {
       if (!isUid(options.leitor)) throw new NetworkError('invalido', 'uid do leitor inválido')
@@ -93,7 +111,31 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
         c = null
       }
       if (level === 'propria' && !c) throw new NetworkError('proibido', 'leitura própria exige o rover da pessoa')
-      if (c) headers.authorization = c
+      if (c) {
+        headers.authorization = c
+        if (level === 'opcional' && this.semCredencial && isSignable(path)) {
+          try {
+            return await this.call('GET', path, undefined, headers)
+          } catch (e) {
+            // An expired or revoked device does not remove access to a public card.
+            if (!(e instanceof NetworkError) || e.codigo !== 'proibido') throw e
+            return this.call('GET', path)
+          }
+        }
+      } else if (this.semCredencial) {
+        const note = this.semCredencial
+        const read = this.call('GET', path, undefined, headers).then(
+          (v) => {
+            note(path, true)
+            return v
+          },
+          (e: unknown) => {
+            if (e instanceof NetworkError && (e.codigo === 'nao-encontrado' || e.codigo === 'proibido')) note(path, false)
+            throw e
+          },
+        )
+        return this.acompanhar ? this.acompanhar(read) : read
+      }
     }
     return this.call('GET', path, undefined, headers)
   }
@@ -221,21 +263,33 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     this.cache.clear()
   }
 
+  async colecao(uid: string): Promise<ColecaoPublica> {
+    if (!isUid(uid)) return { pecas: [] }
+    const { value } = await this.callWithoutCache('GET', `/v1/rovers/${uid}/colecao`)
+    return lerColecaoPublica(value) ?? { pecas: [] }
+  }
+
+  async colecaoVisual(uid: string): Promise<ColecaoPublicaVisual> {
+    if (!isUid(uid)) return { pecas: [], visual: [] }
+    const { value } = await this.callWithoutCache('GET', `/v1/rovers/${uid}/colecao?v=2`)
+    return lerColecaoPublicaVisual(value) ?? { pecas: [], visual: [] }
+  }
+
   private async call(method: string, path: string, body?: unknown, extras: Record<string, string> = {}): Promise<unknown> {
-    const cacheable = this.cacheMs > 0 && method === 'GET' && !('authorization' in extras)
+    const cacheable = this.cacheMs > 0 && method === 'GET' && !('authorization' in extras) && !COMMUNITY_VISIBILITY.test(path)
     if (cacheable) {
       const stored = this.cache.get(path)
       if (stored && stored.ate > Date.now()) return stored.valor
     }
-    const value = await this.callWithoutCache(method, path, body, extras)
-    if (cacheable) {
+    const { value, livePortrait } = await this.callWithoutCache(method, path, body, extras)
+    if (cacheable && !livePortrait) {
       if (this.cache.size >= 500) this.cache.delete(this.cache.keys().next().value as string)
       this.cache.set(path, { ate: Date.now() + this.cacheMs, valor: value })
     }
     return value
   }
 
-  private async callWithoutCache(method: string, path: string, body?: unknown, extras: Record<string, string> = {}): Promise<unknown> {
+  private async callWithoutCache(method: string, path: string, body?: unknown, extras: Record<string, string> = {}): Promise<{ value: unknown; livePortrait: boolean }> {
     let res: Response
     try {
       res = await this.fetchUrl(`${this.base}${path}`, {
@@ -260,9 +314,10 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
       }
       throw new NetworkError(relayCode(res.status, errorBody), 'o relé recusou o pedido')
     }
-    if (res.status === 204) return undefined
+    const livePortrait = res.headers.get('x-folgali-retrato-vigente') === '1'
+    if (res.status === 204) return { value: undefined, livePortrait }
     try {
-      return await res.json()
+      return { value: await res.json(), livePortrait }
     } catch {
       throw new NetworkError('indisponivel', 'resposta do relé fora do contrato')
     }

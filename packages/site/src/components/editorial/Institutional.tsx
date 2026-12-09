@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { isReady, type Ready } from '@/lib/i18n'
+import { isReady, META, type Ready } from '@/lib/i18n'
 import { metaOf, pageOf } from '@/lib/i18n-extra'
 import { routeMeta } from '@/lib/seo/metadata'
-import { breadcrumbs as breadcrumbsJson, page as pageJson, type JsonLd } from '@/lib/seo/jsonld'
+import { page as pageJson, type JsonLd } from '@/lib/seo/jsonld'
 import { ROUTES } from '@/lib/seo/routes'
 import { absoluteUrl, urlBase } from '@/lib/site'
 import EditorialPage, { Sections, type BreadcrumbItem } from './EditorialPage'
@@ -49,7 +49,6 @@ export function institutionalPage(id: string, o: Options = {}) {
       if (parent) trail.push({ nome: metaOf(lang, o.pai).titulo, href: `/${lang}${parent.caminho}` })
     }
     trail.push({ nome: m.titulo, href: `/${lang}${route.caminho}` })
-    const breadcrumbsJsonLd = breadcrumbsJson([{ nome: 'folgali', url: absoluteUrl(base, lang) }, ...trail.map((x) => ({ nome: x.nome, url: `${base}${x.href}` }))])
     const extra = o.extra ? await o.extra({ lang }) : null
     return (
       <EditorialPage
@@ -61,7 +60,7 @@ export function institutionalPage(id: string, o: Options = {}) {
         migalhas={trail}
         ver={t.ver}
         cover={id}
-        jsonld={[pageJson(base, { tipo: o.tipo, url, titulo: m.titulo, descricao: m.descricao, lang, atualizadoEm: t.atualizadoEm }), breadcrumbsJsonLd, ...(o.jsonld?.({ lang, url, base }) ?? [])]}
+        jsonld={[pageJson(base, { tipo: o.tipo, url, titulo: m.titulo, descricao: m.descricao, lang: META[lang].html, atualizadoEm: t.atualizadoEm }), ...(o.jsonld?.({ lang, url, base }) ?? [])]}
       >
         {o.extraBefore && extra}
         <Sections secoes={t.secoes} />

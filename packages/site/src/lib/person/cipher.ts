@@ -16,6 +16,9 @@ import { canonical, toB64u, type SignedObject } from './device'
 
 export const LETTER_DOMAIN = 'rover-network/0.4/carta\n'
 export const MESSAGE_KEY_DOMAIN = 'rover-network/0.4/mensagem\n'
+const MESSAGE_IMAGE_DOMAIN = 'rover-network/0.4/mensagem-imagem\n'
+const IMAGE_PLAINTEXT_BYTES = 8192
+export const PRIVATE_IMAGE_MAX_BYTES = IMAGE_PLAINTEXT_BYTES - 2
 /** The object domain of a 0.4 object (one prefix per type, as in 0.3). */
 export const objectDomain04 = (type: string) => `rover-network/0.4/objeto/${type}\n`
 
@@ -81,9 +84,9 @@ export async function sharedSecret(privateKey: CryptoKey, publicB64u: string, su
   return z
 }
 
-async function messageKey(z: Uint8Array, salt: Uint8Array, context: Uint8Array, subtle: SubtleCrypto): Promise<CryptoKey> {
+async function messageKey(z: Uint8Array, salt: Uint8Array, context: Uint8Array, subtle: SubtleCrypto, domain = MESSAGE_KEY_DOMAIN): Promise<CryptoKey> {
   const ikm = await subtle.importKey('raw', buf(z), 'HKDF', false, ['deriveBits'])
-  const bits = await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: buf(salt), info: buf(concatBytes(utf8(MESSAGE_KEY_DOMAIN), context)) }, ikm, 256)
+  const bits = await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: buf(salt), info: buf(concatBytes(utf8(domain), context)) }, ikm, 256)
   return subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])
 }
 
@@ -132,6 +135,7 @@ export interface MessageBody {
   sal: string
   iv: string
   cifrado: string
+  imagemCifrada?: string
 }
 
 export interface EncryptInput {
@@ -150,6 +154,7 @@ export interface EncryptInput {
   theirCipherPublic: string
   salt?: Uint8Array
   iv?: Uint8Array
+  image?: Uint8Array
 }
 
 /**
@@ -164,12 +169,24 @@ export async function encryptMessage(i: EncryptInput, subtle: SubtleCrypto = cry
   const letter = letterBytes({ conversa: i.conversa, criadoEm: i.criadoEm, de: i.de, iv: ivB64u, para: i.para, texto: i.texto })
   const signature = toB64u(await subtle.sign('Ed25519', i.networkKey, buf(concatBytes(utf8(LETTER_DOMAIN), letter))))
   const context = contextBytes({ chaveDe: i.cipherPublic, chavePara: i.theirCipherPublic, conversa: i.conversa, criadoEm: i.criadoEm, de: i.de, para: i.para })
-  const k = await messageKey(await sharedSecret(i.cipherKey, i.theirCipherPublic, subtle), salt, context, subtle)
+  const shared = await sharedSecret(i.cipherKey, i.theirCipherPublic, subtle)
+  const k = await messageKey(shared, salt, context, subtle)
   const plain = pad(canonicalBytes({ assinatura: signature, texto: i.texto }))
   if (plain.length > MESSAGE_LIMITS.plainMaxBytes) throw new Error('longa')
   const sealed = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: buf(iv), additionalData: buf(context), tagLength: 128 }, k, buf(plain)))
+  const image = i.image
+  let sealedImage: string | undefined
+  if (image) {
+    if (!isPrivateJpeg(image)) throw new TypeError('invalid private JPEG')
+    const payload = new Uint8Array(IMAGE_PLAINTEXT_BYTES)
+    new DataView(payload.buffer).setUint16(0, image.length)
+    payload.set(image, 2)
+    const imageKey = await messageKey(shared, salt, context, subtle, MESSAGE_IMAGE_DOMAIN)
+    // The key is independently derived from the image domain. The IV and context are bound to the signed message.
+    sealedImage = toB64u(await subtle.encrypt({ name: 'AES-GCM', iv: buf(iv), additionalData: buf(context), tagLength: 128 }, imageKey, buf(payload)))
+  }
   return {
-    corpo: { conversa: i.conversa, para: i.para, chaveDe: i.cipherPublic, chavePara: i.theirCipherPublic, sal: toB64u(salt), iv: ivB64u, cifrado: toB64u(sealed) },
+    corpo: { conversa: i.conversa, para: i.para, chaveDe: i.cipherPublic, chavePara: i.theirCipherPublic, sal: toB64u(salt), iv: ivB64u, cifrado: toB64u(sealed), ...(sealedImage ? { imagemCifrada: sealedImage } : {}) },
     assinatura: signature,
   }
 }
@@ -199,7 +216,10 @@ export function readPlain(plain: Uint8Array): { assinatura: string; texto: strin
   return { assinatura: o.assinatura, texto: o.texto }
 }
 
-export type Decrypted = { ok: true; texto: string; assinatura: string } | { ok: false; motivo: 'nao_e_mensagem' | 'outra_chave' | 'forma' | 'cifra' | 'forma_do_claro' | 'carta' }
+const isPrivateJpeg = (image: Uint8Array) => image.length >= 4 && image.length <= PRIVATE_IMAGE_MAX_BYTES &&
+  image[0] === 0xff && image[1] === 0xd8 && image.at(-2) === 0xff && image.at(-1) === 0xd9
+
+export type Decrypted = { ok: true; texto: string; assinatura: string; image?: Uint8Array } | { ok: false; motivo: 'nao_e_mensagem' | 'outra_chave' | 'forma' | 'cifra' | 'forma_do_claro' | 'carta' }
 
 /**
  * Decrypts a `mensagem` with one side's cipher key (the receiver's or the sender's: Z is the same) and checks the letter against the
@@ -213,7 +233,7 @@ export async function decryptMessage(
 ): Promise<Decrypted> {
   const fail = (reason: Extract<Decrypted, { ok: false }>['motivo']): Decrypted => ({ ok: false, motivo: reason })
   if (object?.tipo !== 'mensagem' || typeof object.corpo !== 'object' || object.corpo === null) return fail('nao_e_mensagem')
-  const { conversa: conversation, para: to, chaveDe: keyOf, chavePara: keyFor, sal: saltValue, iv, cifrado: ciphertext } = object.corpo as Record<string, unknown>
+  const { conversa: conversation, para: to, chaveDe: keyOf, chavePara: keyFor, sal: saltValue, iv, cifrado: ciphertext, imagemCifrada: encryptedImage } = object.corpo as Record<string, unknown>
   if (typeof conversation !== 'string' || typeof to !== 'string' || typeof keyOf !== 'string' || typeof keyFor !== 'string' || typeof iv !== 'string') return fail('forma')
   const from = object.autor
   const other = cipherPublic === keyFor ? keyOf : cipherPublic === keyOf ? keyFor : null
@@ -223,10 +243,22 @@ export async function decryptMessage(
   const sealed = fromB64u(ciphertext)
   if (!salt || !ivB || !sealed || sealed.length <= MESSAGE_LIMITS.tagBytes || !Number.isSafeInteger(object.criadoEm)) return fail('forma')
   let plain: Uint8Array
+  let image: Uint8Array | undefined
   try {
     const context = contextBytes({ chaveDe: keyOf, chavePara: keyFor, conversa: conversation, criadoEm: object.criadoEm, de: from, para: to })
-    const k = await messageKey(await sharedSecret(cipherKey, other, subtle), salt, context, subtle)
+    const shared = await sharedSecret(cipherKey, other, subtle)
+    const k = await messageKey(shared, salt, context, subtle)
     plain = new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: buf(ivB), additionalData: buf(context), tagLength: 128 }, k, buf(sealed)))
+    if (encryptedImage !== undefined) {
+      const sealedImage = fromB64u(encryptedImage, IMAGE_PLAINTEXT_BYTES + MESSAGE_LIMITS.tagBytes)
+      if (!sealedImage) return fail('forma')
+      const imageKey = await messageKey(shared, salt, context, subtle, MESSAGE_IMAGE_DOMAIN)
+      const payload = await subtle.decrypt({ name: 'AES-GCM', iv: buf(ivB), additionalData: buf(context), tagLength: 128 }, imageKey, buf(sealedImage))
+      const length = new DataView(payload).getUint16(0)
+      if (length > PRIVATE_IMAGE_MAX_BYTES) return fail('forma_do_claro')
+      image = new Uint8Array(payload).slice(2, 2 + length)
+      if (!isPrivateJpeg(image)) return fail('forma_do_claro')
+    }
   } catch {
     return fail('cifra')
   }
@@ -239,7 +271,7 @@ export async function decryptMessage(
     return fail('forma_do_claro')
   }
   for (const key of senderNetworkKeys) {
-    if (await verifySigned(LETTER_DOMAIN, letter, read.assinatura, key, subtle)) return { ok: true, texto: read.texto, assinatura: read.assinatura }
+    if (await verifySigned(LETTER_DOMAIN, letter, read.assinatura, key, subtle)) return { ok: true, texto: read.texto, assinatura: read.assinatura, ...(image ? { image } : {}) }
   }
   return fail('carta')
 }

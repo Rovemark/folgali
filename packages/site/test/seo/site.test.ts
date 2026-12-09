@@ -7,7 +7,12 @@ describe('indexavel', () => {
     for (const v of ['', 'nao', 'true', '1', 'SIM', 'sim ']) expect(indexable({ FOLGALI_INDEXABLE: v }), v).toBe(false)
   })
   it('is true only with "sim"', () => {
-    expect(indexable({ FOLGALI_INDEXABLE: 'sim' })).toBe(true)
+    const live = { FOLGALI_INDEXABLE: 'sim', FOLGALI_CLIENT: 'http', FOLGALI_RELAY_URL: 'http://127.0.0.1:4100' }
+    expect(indexable(live)).toBe(true)
+    expect(indexable({ ...live, FOLGALI_DEMO: 'sim' })).toBe(false)
+    expect(indexable({ ...live, FOLGALI_RELAY_URL: '' })).toBe(false)
+    expect(indexable({ ...live, FOLGALI_CLIENT: 'falso' })).toBe(false)
+    expect(indexable({ ...live, FOLGALI_INDEXABLE: 'true' })).toBe(false)
   })
 })
 

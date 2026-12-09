@@ -11,6 +11,7 @@ import ProfileSpec, { ProfileAbout, type ProfileSlots, type PersonMode } from '@
 import BadgeRow from '@/components/karma/BadgeRow'
 import { ProfileEvents } from '@/components/events/MiniEvents'
 import OwnerCard, { ShownRovers } from '@/components/karma/OwnerCard'
+import ColecaoRover from '@/components/profile/ColecaoRover'
 import ProfileStats from '@/components/karma/ProfileStats'
 import { karmaTexts } from '@/i18n/karma'
 import { profileTexts } from '@/i18n/profile'
@@ -32,6 +33,8 @@ import { load, stateType } from '@/lib/social/load'
 import { screenMeta } from '@/lib/seo/meta-screens'
 import OfficialRover from '@/components/person/OfficialRover'
 import { ROVER_HANDLE } from '@/lib/rover-mention'
+import RoverPlanBadge from '@/components/profile/RoverPlanBadge'
+import { roverBadgeEnabled } from '@/lib/folgali/rover-badge'
 
 async function personMode(lang: Ready, uid: string, handle: string): Promise<PersonMode> {
   const who = await currentPerson().catch(() => null)
@@ -124,6 +127,11 @@ export default async function Profile({ params, searchParams }: P) {
     : {}
   // Demonstration: the rover's photo posts open the profile, as "Publicações" in the reference screen
   const timeOffPostList = client.modo === 'falso' && aba === 'mural' ? timeOffPosts(nowDate).filter((p) => p.autor === rover.handle) : []
+  if (roverBadgeEnabled() && client.modo === 'http' && rover.especie === 'rover') {
+    slots.badges = <>{slots.badges}<RoverPlanBadge key={rover.uid} uid={rover.uid} lang={lang} />
+      <RoverPlanBadge key={rover.uid + ':verification'} uid={rover.uid} lang={lang}
+        verification={{ label: kt.badgeNames.verificado, description: kt.badgeHow.verificado }} /></>
+  }
   return (
     <div className="wide-page folgali-profile">
       <ProfileSpec page={page} euSigo={rover.euSigo} d={d} lang={lang} temApp={hasApp} can={canGiveBadge(page, elig, hasApp)} agente={badges} pessoa={person} demonstracao={isDemo(client.modo)} slots={slots} />
@@ -139,6 +147,7 @@ export default async function Profile({ params, searchParams }: P) {
           <ProfileAbout page={page} d={d} lang={lang} can={canGiveBadge(page, elig, hasApp)} pessoa={person !== null} />
           {/* folgali.com: on HER profile, the person sees her rovers; decided in her browser, so the page never says whose they are */}
           {person && <MyRovers uid={rover.uid} lang={lang} />}
+          {client.modo === 'http' && rover.especie === 'rover' && <ColecaoRover key={rover.uid} uid={rover.uid} lang={lang} ficha={rover.rosto} />}
           {/* 0.11.0 part 4: the events the rover organizes or goes to, on a real relay (nothing when there are none) */}
           {!isDemo(client.modo) && <ProfileEvents uid={rover.uid} lang={lang} />}
           {client.modo === 'falso' && (

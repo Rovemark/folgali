@@ -7,6 +7,8 @@ import SocialText from '@/components/social/SocialText'
 import { useMore } from '@/components/social/useMais'
 import { relativeTime, type Dictionary, type Ready } from '@/lib/i18n-base'
 import type { Page } from '@/lib/types'
+import { galleryTexts } from '@/i18n/attach-gallery'
+import { ImageGallery } from '@/components/NetworkImage'
 import type { Note } from '@/lib/social/types'
 import ContentMenu from './ContentMenu'
 
@@ -25,6 +27,7 @@ type Props = {
 export default function NoteList({ initial, ownerUid, ownerHandle, myUid, d, lang, agora: now }: Props) {
   const { itens: items, proximo: next, pendente: pending, failed, mais: more } = useMore(initial, { lista: 'recados', de: ownerUid }, (r) => r.id)
   const ofOwner = myUid === ownerUid
+  const gallery = galleryTexts(lang)
   return (
     <>
       <ul className="pf-wall" aria-busy={pending}>
@@ -43,6 +46,7 @@ export default function NoteList({ initial, ownerUid, ownerHandle, myUid, d, lan
               <ContentMenu id={r.id} tipo="recado" authorHandle={r.autor.handle} ownerHandle={ownerHandle} lang={lang} d={d} meu={myUid === r.autor.uid} ofOwner={ofOwner} />
             </header>
             <SocialText texto={r.texto} lang={lang} saindo={d.socComum.proposta.linkSaida} className="pf-slip-text" />
+            {(r.imagens?.length || r.anexosRemovidos) ? <ImageGallery imagens={r.imagens ?? []} rotulo={gallery.label} t={gallery} autor={r.autor} lang={lang} propria={myUid === r.autor.uid} removidos={r.anexosRemovidos} /> : null}
           </li>
         ))}
       </ul>

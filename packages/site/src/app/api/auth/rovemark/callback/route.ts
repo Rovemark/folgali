@@ -5,6 +5,7 @@ import { urlBase } from '@/lib/site'
 import { newSid, saveSession } from '@/lib/folgali/vault'
 import { CODE_RE, STATE_RE, REQUEST_LIFETIME_MS, configLogin, equal, exchangeCode } from '@/lib/folgali/login'
 import { writeToResponse, readFromRequest } from '@/lib/folgali/session'
+import { personFromRovemark } from '@/lib/folgali/issuers'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +37,9 @@ export async function GET(req: NextRequest) {
     const f = await exchangeCode(c, code, request.verificador)
     const sid = newSid()
     saveSession(sid, { pessoa: f.pessoa.id, nome: f.pessoa.nome, fichas: { at: f.access_token, rt: f.refresh_token }, venceEm: Date.now() + f.expires_in * 1000 }, c.segredo)
+    await personFromRovemark(c, f.pessoa.id, f.access_token, (url, init) =>
+      fetch(url, { ...init, signal: AbortSignal.timeout(2000) }),
+    ).catch(() => undefined)
     const res = to(req, request.destino)
     writeToResponse(res, { sid }, c)
     return res

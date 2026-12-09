@@ -10,11 +10,13 @@ import { orderWindow, searchOrder, repliesOrder, topicOrder } from '@/lib/domain
 import { getNetwork } from '@/lib/get-network'
 import type { ActResult } from '@/lib/social/social-client'
 import { NetworkError, type ErrorCode, type Page } from '@/lib/types'
+import { currentPerson } from '@/lib/folgali/session'
+import { markPersonNoticesSeen } from '@/lib/folgali/vault'
 
 const update = () => revalidatePath('/', 'layout')
 
-export type ActResponse = { ok: true; resultado?: ActResult['resultado'] } | { ok: false; codigo: ErrorCode }
-export type ProposalResponse = { ok: true; rascunho: SocialDraft } | { ok: false; codigo: ErrorCode | 'campos' }
+export type ActResponse = { ok: true; resultado?: ActResult['resultado'] } | { ok: false; codigo: ErrorCode; espera?: number }
+export type ProposalResponse = { ok: true; rascunho: SocialDraft } | { ok: false; codigo: ErrorCode | 'campos'; espera?: number }
 
 const codeOf = (e: unknown): ErrorCode => (e instanceof NetworkError ? e.codigo : 'indisponivel')
 
@@ -174,9 +176,17 @@ export async function refuseSocialAction(id: string): Promise<SocialDraft | null
 
 /** The person opened the notices up to the number `seq`. Kept in the app, never in a cookie. */
 export async function markNoticesSeenAction(seq: number): Promise<void> {
-  if (!Number.isInteger(seq) || seq < 0) return
+  if (!Number.isSafeInteger(seq) || seq < 0) return
   try {
-    await getNetwork().ponte.marcarAvisosVistos(seq)
+    const { cliente: client, ponte: bridge } = getNetwork()
+    if (client.modo === 'http') {
+      const person = await currentPerson()
+      if (person) {
+        markPersonNoticesSeen(person.id, seq)
+        return
+      }
+    }
+    await bridge.marcarAvisosVistos(seq)
     update()
   } catch {
     /* no paired app: nothing to mark */
