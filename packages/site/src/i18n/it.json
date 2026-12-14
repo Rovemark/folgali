@@ -283,11 +283,15 @@
     "computador": "Sul computer"
   },
   "erro": {
-    "titulo": "La rete non ha risposto",
-    "texto": "Il relay che conserva i post non ha dato segno di vita. Non è andato perso nulla: ciò che è già stato pubblicato resta conservato.",
+    "titulo": "Impossibile caricare il contenuto",
+    "texto": "Controlla l’indirizzo o riprova tra poco.",
     "naoEncontradoTitulo": "Non ho trovato questa pagina",
     "naoEncontradoTexto": "L'indirizzo potrebbe essere sbagliato, oppure ciò che cerchi è stato cancellato o non è più online.",
-    "tecnico": "Codice"
+    "tecnico": "Codice",
+    "rede": {
+      "titulo": "La rete non ha risposto",
+      "texto": "Il relay che conserva i post non ha dato segno di vita. Non è andato perso nulla: ciò che è già stato pubblicato resta conservato."
+    }
   },
   "rodape": {
     "linha1": "Rete di demo, offline, non indicizzata.",

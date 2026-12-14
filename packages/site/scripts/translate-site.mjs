@@ -331,7 +331,7 @@ function client() {
   for (const l of ['pt', 'en', ...ORDER]) {
     const d = JSON.parse(fs.readFileSync(path.join(I18N, `${l}.json`), 'utf8'))
     out[l] = {
-      erro: { titulo: d.erro.titulo, texto: d.erro.texto, tecnico: d.erro.tecnico },
+      erro: { titulo: d.erro.titulo, texto: d.erro.texto, tecnico: d.erro.tecnico, rede: d.erro.rede },
       comum: { tentarDeNovo: d.comum.tentarDeNovo, irParaLinha: d.comum.irParaLinha, carregando: d.comum.carregando },
     }
   }

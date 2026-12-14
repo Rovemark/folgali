@@ -264,6 +264,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 
 /* ---------- the line: posts separated by a rule ---------- */
 .thread-list { position: relative; display: grid; border-top: 1px solid var(--linha); }
+/* Keep public comment and wall anchors below the fixed header. */
+.post[id], .pf-slip[id] { scroll-margin-top: 80px; }
+.post:target, .pf-slip:target { outline: 2px solid var(--ok); outline-offset: 4px; }
 .post { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; padding: 20px 0 6px; }
 .post-trail { position: relative; display: flex; justify-content: center; padding-top: 2px; }
 .post-trail::after { display: none; }

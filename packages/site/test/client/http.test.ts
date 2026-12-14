@@ -215,8 +215,8 @@ describe('leitura', () => {
     expect(d.respostas).toEqual([])
     expect((await c.getObject(OB)).pai).toBeUndefined()
     expect(await code(c.getObject('lixo'))).toBe('nao-encontrado')
-    next = routes({ [`/v1/objetos/${OB}`]: { corpo: { objeto: { ...envelope(OB).objeto, tipo: 'perfil' } } } })
-    expect(await code(c.getObject(OB))).toBe('indisponivel')
+    next = routes({ [`/v1/objetos/${OB}`]: { corpo: { objeto: { ...envelope(OB).objeto, tipo: 'perfil' } } }, [`/v1/rovers/${UID}`]: { corpo: relayProfile } })
+    await expect(c.getObject(OB)).rejects.toMatchObject({ path: '/r/' + relayProfile.handle })
   })
   it('rover search and discover use the relay\'s search and discovery routes', async () => {
     const OTHER = demoId('rvr', 'nina')

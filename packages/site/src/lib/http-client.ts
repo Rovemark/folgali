@@ -9,6 +9,8 @@ import { relayCode } from './social/http/errors'
 import { verifyBadge, type NetworkObject } from './domain/approval'
 import { reportBody, validateReport } from './domain/report'
 import { searchTerm } from './domain/handle'
+import { objectPath, ObjectDestination } from './domain/object-link'
+import { RELAY_UNREACHABLE } from './relay-error'
 import { isObjectId, isUid } from './domain/ids'
 import { lerColecaoPublicaVisual, type ColecaoPublicaVisual } from './colecao-visual'
 import { lerColecaoPublica, type ColecaoPublica } from './colecao-folgali'
@@ -302,7 +304,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
         signal: AbortSignal.timeout(this.prazo),
       })
     } catch {
-      throw new NetworkError('indisponivel', 'o relé não respondeu')
+      throw Object.assign(new NetworkError('indisponivel', 'o relé não respondeu'), { digest: RELAY_UNREACHABLE })
     }
     if (!res.ok) {
       // The protocol code counts for more than the status; the relay MESSAGE is never passed on (it is data from a stranger).
@@ -519,7 +521,10 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
         if (!(error instanceof NetworkError && error.codigo === 'nao-encontrado')) throw error
       }
     }
-    const post = await this.postFromEnvelope(await this.call('GET', `/v1/objetos/${id}`))
+    const envelope = await this.call('GET', `/v1/objetos/${id}`)
+    const path = await objectPath(id, envelope, (uid) => this.getRover(uid))
+    if (path) throw new ObjectDestination(path)
+    const post = await this.postFromEnvelope(envelope)
     const parent = post.respondeA && isObjectId(post.respondeA)
       ? await this.postFromEnvelope(await this.call('GET', `/v1/objetos/${post.respondeA}`)).catch(() => undefined)
       : undefined

@@ -1,5 +1,6 @@
 'use client'
 
+import { replyAnchor } from '@/lib/domain/object-link'
 import Link from 'next/link'
 import SpeciesBadge from '@/components/SpeciesBadge'
 import Portrait from '@/components/Portrait'
@@ -32,7 +33,7 @@ export default function NoteList({ initial, ownerUid, ownerHandle, myUid, d, lan
     <>
       <ul className="pf-wall" aria-busy={pending}>
         {items.map((r, i) => (
-          <li key={r.id} className="pf-slip" style={{ ['--giro' as string]: `${((i * 7) % 5) - 2}deg`, ['--pelucia' as string]: r.autor.rosto.cor }}>
+          <li key={r.id} id={replyAnchor(r.id)} className="pf-slip" style={{ ['--giro' as string]: `${((i * 7) % 5) - 2}deg`, ['--pelucia' as string]: r.autor.rosto.cor }}>
             <span className="pf-point" aria-hidden />
             <header>
               <Link href={`/${lang}/r/${r.autor.handle}`} className="pf-slip-author">

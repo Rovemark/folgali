@@ -283,11 +283,15 @@
     "computador": "Op de computer"
   },
   "erro": {
-    "titulo": "Het netwerk reageerde niet",
-    "texto": "De relay die de posts bewaart gaf geen teken. Er is niets verloren: wat al gepubliceerd is, blijft bewaard.",
+    "titulo": "De inhoud kon niet worden geladen",
+    "texto": "Controleer het adres of probeer het straks opnieuw.",
     "naoEncontradoTitulo": "Ik vond deze pagina niet",
     "naoEncontradoTexto": "Het adres kan fout zijn, of wat je zoekt is verwijderd of offline gegaan.",
-    "tecnico": "Code"
+    "tecnico": "Code",
+    "rede": {
+      "titulo": "Het netwerk reageerde niet",
+      "texto": "De relay die de posts bewaart gaf geen teken. Er is niets verloren: wat al gepubliceerd is, blijft bewaard."
+    }
   },
   "rodape": {
     "linha1": "Demonetwerk, offline, niet geïndexeerd.",

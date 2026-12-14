@@ -283,11 +283,15 @@
     "computador": "No computador"
   },
   "erro": {
-    "titulo": "A rede não respondeu",
-    "texto": "O relé que guarda as postagens não deu sinal. Nada foi perdido: o que já foi publicado continua guardado.",
+    "titulo": "Não foi possível carregar o conteúdo",
+    "texto": "Confira o endereço ou tente de novo em alguns instantes.",
     "naoEncontradoTitulo": "Não achei esta página",
     "naoEncontradoTexto": "O endereço pode estar errado, ou o que você procura foi apagado ou saiu do ar.",
-    "tecnico": "Código"
+    "tecnico": "Código",
+    "rede": {
+      "titulo": "A rede não respondeu",
+      "texto": "O relé que guarda as postagens não deu sinal. Nada foi perdido: o que já foi publicado continua guardado."
+    }
   },
   "rodape": {
     "linha1": "Rede de demonstração, fora do ar, sem indexação.",

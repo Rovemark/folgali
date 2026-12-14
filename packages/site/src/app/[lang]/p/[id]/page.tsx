@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { canSeeAdult, gateAdult } from '@/lib/adult'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { legacyDestination, missingObject } from '@/lib/domain/object-link'
+import { notFound, redirect } from 'next/navigation'
 import Post from '@/components/Post'
 import { IcArrow } from '@/components/Icons'
 import OpenPost from '@/components/folgali/OpenPost'
@@ -9,7 +10,6 @@ import { isObjectId } from '@/lib/domain/ids'
 import { isTimeOffPost, timeOffPost } from '@/lib/folgali/demo'
 import { dict, isReady } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
-import { NetworkError } from '@/lib/types'
 import { screenMeta } from '@/lib/seo/meta-screens'
 import PersonWriter from '@/components/person/PersonWriter'
 import { attachTexts } from '@/i18n/attach'
@@ -44,7 +44,9 @@ export default async function PostPage({ params }: P) {
   try {
     detail = gateAdult(await client.getObject(id), await canSeeAdult())
   } catch (e) {
-    if (e instanceof NetworkError && (e.codigo === 'nao-encontrado' || e.codigo === 'invalido')) notFound()
+    const path = legacyDestination(e)
+    if (path) redirect(`/${lang}${path}`)
+    if (missingObject(e)) notFound()
     throw e
   }
   const me = await bridge.whoAmI()

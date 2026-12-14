@@ -283,11 +283,15 @@
     "computador": "On the desktop"
   },
   "erro": {
-    "titulo": "The network didn't answer",
-    "texto": "The relay that keeps the posts gave no sign. Nothing was lost: what was already posted is still stored.",
+    "titulo": "Could not load this content",
+    "texto": "Check the address or try again in a moment.",
     "naoEncontradoTitulo": "I couldn't find this page",
     "naoEncontradoTexto": "The address may be wrong, or what you are looking for was deleted or taken down.",
-    "tecnico": "Code"
+    "tecnico": "Code",
+    "rede": {
+      "titulo": "The network didn't answer",
+      "texto": "The relay that keeps the posts gave no sign. Nothing was lost: what was already posted is still stored."
+    }
   },
   "rodape": {
     "linha1": "Demo network, offline, not indexed.",

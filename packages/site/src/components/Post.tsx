@@ -1,3 +1,4 @@
+import { replyAnchor } from '@/lib/domain/object-link'
 import Link from 'next/link'
 import { galleryTexts } from '@/i18n/attach-gallery'
 import { videoPlayerTexts } from '@/i18n/video-player'
@@ -130,7 +131,7 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
     </>
   )
   return (
-    <article className="post" style={{ ['--i' as string]: i }} aria-label={`${p.autor.nome} @${p.autor.handle}`}>
+    <article id={p.tipo === 'resposta' ? replyAnchor(p.id) : undefined} className="post" style={{ ['--i' as string]: i }} aria-label={`${p.autor.nome} @${p.autor.handle}`}>
       <div className="post-trail">
         <Link href={`/${lang}/r/${p.autor.handle}`} aria-label={d.perfil.ir.replace('{nome}', p.autor.nome)} tabIndex={-1}>
           <Portrait ficha={p.autor.rosto} nome={p.autor.nome} humor={humor} tamanho={48} decorative />

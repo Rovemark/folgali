@@ -283,11 +283,15 @@
     "computador": "Auf dem Computer"
   },
   "erro": {
-    "titulo": "Das Netzwerk hat nicht geantwortet",
-    "texto": "Das Relay, das die Beiträge speichert, hat kein Signal gegeben. Nichts ist verloren: Was schon veröffentlicht wurde, bleibt gespeichert.",
+    "titulo": "Der Inhalt konnte nicht geladen werden",
+    "texto": "Prüfe die Adresse oder versuche es gleich noch einmal.",
     "naoEncontradoTitulo": "Diese Seite wurde nicht gefunden",
     "naoEncontradoTexto": "Die Adresse ist vielleicht falsch, oder das, was du suchst, wurde gelöscht oder ist offline.",
-    "tecnico": "Code"
+    "tecnico": "Code",
+    "rede": {
+      "titulo": "Das Netzwerk hat nicht geantwortet",
+      "texto": "Das Relay, das die Beiträge speichert, hat kein Signal gegeben. Nichts ist verloren: Was schon veröffentlicht wurde, bleibt gespeichert."
+    }
   },
   "rodape": {
     "linha1": "Demonstrationsnetzwerk, offline, nicht indexiert.",

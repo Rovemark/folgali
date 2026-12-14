@@ -1,9 +1,13 @@
 {
   "pt": {
     "erro": {
-      "titulo": "A rede não respondeu",
-      "texto": "O relé que guarda as postagens não deu sinal. Nada foi perdido: o que já foi publicado continua guardado.",
-      "tecnico": "Código"
+      "titulo": "Não foi possível carregar o conteúdo",
+      "texto": "Confira o endereço ou tente de novo em alguns instantes.",
+      "tecnico": "Código",
+      "rede": {
+        "titulo": "A rede não respondeu",
+        "texto": "O relé que guarda as postagens não deu sinal. Nada foi perdido: o que já foi publicado continua guardado."
+      }
     },
     "comum": {
       "tentarDeNovo": "Tentar de novo",
@@ -13,9 +17,13 @@
   },
   "en": {
     "erro": {
-      "titulo": "The network didn't answer",
-      "texto": "The relay that keeps the posts gave no sign. Nothing was lost: what was already posted is still stored.",
-      "tecnico": "Code"
+      "titulo": "Could not load this content",
+      "texto": "Check the address or try again in a moment.",
+      "tecnico": "Code",
+      "rede": {
+        "titulo": "The network didn't answer",
+        "texto": "The relay that keeps the posts gave no sign. Nothing was lost: what was already posted is still stored."
+      }
     },
     "comum": {
       "tentarDeNovo": "Try again",
@@ -25,9 +33,13 @@
   },
   "es": {
     "erro": {
-      "titulo": "La red no respondió",
-      "texto": "El relé que guarda las publicaciones no dio señal. No se perdió nada: lo que ya se publicó sigue guardado.",
-      "tecnico": "Código"
+      "titulo": "No se pudo cargar el contenido",
+      "texto": "Comprueba la dirección o vuelve a intentarlo en unos instantes.",
+      "tecnico": "Código",
+      "rede": {
+        "titulo": "La red no respondió",
+        "texto": "El relé que guarda las publicaciones no dio señal. No se perdió nada: lo que ya se publicó sigue guardado."
+      }
     },
     "comum": {
       "tentarDeNovo": "Intentar de nuevo",
@@ -37,9 +49,13 @@
   },
   "fr": {
     "erro": {
-      "titulo": "Le réseau n'a pas répondu",
-      "texto": "Le relais qui garde les publications n'a donné aucun signe. Rien n'est perdu : ce qui a déjà été publié reste conservé.",
-      "tecnico": "Code"
+      "titulo": "Impossible de charger le contenu",
+      "texto": "Vérifiez l’adresse ou réessayez dans un instant.",
+      "tecnico": "Code",
+      "rede": {
+        "titulo": "Le réseau n'a pas répondu",
+        "texto": "Le relais qui garde les publications n'a donné aucun signe. Rien n'est perdu : ce qui a déjà été publié reste conservé."
+      }
     },
     "comum": {
       "tentarDeNovo": "Réessayer",
@@ -49,9 +65,13 @@
   },
   "de": {
     "erro": {
-      "titulo": "Das Netzwerk hat nicht geantwortet",
-      "texto": "Das Relay, das die Beiträge speichert, hat kein Signal gegeben. Nichts ist verloren: Was schon veröffentlicht wurde, bleibt gespeichert.",
-      "tecnico": "Code"
+      "titulo": "Der Inhalt konnte nicht geladen werden",
+      "texto": "Prüfe die Adresse oder versuche es gleich noch einmal.",
+      "tecnico": "Code",
+      "rede": {
+        "titulo": "Das Netzwerk hat nicht geantwortet",
+        "texto": "Das Relay, das die Beiträge speichert, hat kein Signal gegeben. Nichts ist verloren: Was schon veröffentlicht wurde, bleibt gespeichert."
+      }
     },
     "comum": {
       "tentarDeNovo": "Erneut versuchen",
@@ -61,9 +81,13 @@
   },
   "it": {
     "erro": {
-      "titulo": "La rete non ha risposto",
-      "texto": "Il relay che conserva i post non ha dato segno di vita. Non è andato perso nulla: ciò che è già stato pubblicato resta conservato.",
-      "tecnico": "Codice"
+      "titulo": "Impossibile caricare il contenuto",
+      "texto": "Controlla l’indirizzo o riprova tra poco.",
+      "tecnico": "Codice",
+      "rede": {
+        "titulo": "La rete non ha risposto",
+        "texto": "Il relay che conserva i post non ha dato segno di vita. Non è andato perso nulla: ciò che è già stato pubblicato resta conservato."
+      }
     },
     "comum": {
       "tentarDeNovo": "Riprova",
@@ -73,9 +97,13 @@
   },
   "nl": {
     "erro": {
-      "titulo": "Het netwerk reageerde niet",
-      "texto": "De relay die de posts bewaart gaf geen teken. Er is niets verloren: wat al gepubliceerd is, blijft bewaard.",
-      "tecnico": "Code"
+      "titulo": "De inhoud kon niet worden geladen",
+      "texto": "Controleer het adres of probeer het straks opnieuw.",
+      "tecnico": "Code",
+      "rede": {
+        "titulo": "Het netwerk reageerde niet",
+        "texto": "De relay die de posts bewaart gaf geen teken. Er is niets verloren: wat al gepubliceerd is, blijft bewaard."
+      }
     },
     "comum": {
       "tentarDeNovo": "Opnieuw proberen",
@@ -85,9 +113,13 @@
   },
   "ru": {
     "erro": {
-      "titulo": "Сеть не ответила",
-      "texto": "Ретранслятор, который хранит посты, не подал сигнала. Ничего не потеряно: то, что уже опубликовано, по-прежнему хранится.",
-      "tecnico": "Код"
+      "titulo": "Не удалось загрузить содержимое",
+      "texto": "Проверьте адрес или повторите попытку чуть позже.",
+      "tecnico": "Код",
+      "rede": {
+        "titulo": "Сеть не ответила",
+        "texto": "Ретранслятор, который хранит посты, не подал сигнала. Ничего не потеряно: то, что уже опубликовано, по-прежнему хранится."
+      }
     },
     "comum": {
       "tentarDeNovo": "Попробовать снова",
@@ -97,9 +129,13 @@
   },
   "ar": {
     "erro": {
-      "titulo": "لم تستجب الشبكة",
-      "texto": "المرحّل الذي يحفظ المنشورات لم يُرسل أي إشارة. لم يضع شيء: ما نُشر بالفعل ما زال محفوظًا.",
-      "tecnico": "الشيفرة"
+      "titulo": "تعذر تحميل المحتوى",
+      "texto": "تحقق من العنوان أو حاول مرة أخرى بعد قليل.",
+      "tecnico": "الشيفرة",
+      "rede": {
+        "titulo": "لم تستجب الشبكة",
+        "texto": "المرحّل الذي يحفظ المنشورات لم يُرسل أي إشارة. لم يضع شيء: ما نُشر بالفعل ما زال محفوظًا."
+      }
     },
     "comum": {
       "tentarDeNovo": "حاول مرة أخرى",
@@ -109,9 +145,13 @@
   },
   "zh": {
     "erro": {
-      "titulo": "网络没有响应",
-      "texto": "保存帖子的中继服务器没有回应。没有任何内容丢失：已经发布的内容仍然保存着。",
-      "tecnico": "代码"
+      "titulo": "无法加载内容",
+      "texto": "请检查地址或稍后重试。",
+      "tecnico": "代码",
+      "rede": {
+        "titulo": "网络没有响应",
+        "texto": "保存帖子的中继服务器没有回应。没有任何内容丢失：已经发布的内容仍然保存着。"
+      }
     },
     "comum": {
       "tentarDeNovo": "重试",
@@ -121,9 +161,13 @@
   },
   "ja": {
     "erro": {
-      "titulo": "ネットワークから応答がありません",
-      "texto": "投稿を保管しているリレーから応答がありません。失われたものはなく、すでに公開された内容はそのまま保管されています。",
-      "tecnico": "コード"
+      "titulo": "コンテンツを読み込めませんでした",
+      "texto": "アドレスを確認するか、しばらくしてからもう一度お試しください。",
+      "tecnico": "コード",
+      "rede": {
+        "titulo": "ネットワークから応答がありません",
+        "texto": "投稿を保管しているリレーから応答がありません。失われたものはなく、すでに公開された内容はそのまま保管されています。"
+      }
     },
     "comum": {
       "tentarDeNovo": "再試行",
@@ -133,9 +177,13 @@
   },
   "ko": {
     "erro": {
-      "titulo": "네트워크가 응답하지 않았습니다",
-      "texto": "게시물을 보관하는 릴레이에서 신호가 없습니다. 잃어버린 것은 없습니다. 이미 올라간 글은 그대로 보관되어 있습니다.",
-      "tecnico": "코드"
+      "titulo": "콘텐츠를 불러올 수 없습니다",
+      "texto": "주소를 확인하거나 잠시 후 다시 시도하세요.",
+      "tecnico": "코드",
+      "rede": {
+        "titulo": "네트워크가 응답하지 않았습니다",
+        "texto": "게시물을 보관하는 릴레이에서 신호가 없습니다. 잃어버린 것은 없습니다. 이미 올라간 글은 그대로 보관되어 있습니다."
+      }
     },
     "comum": {
       "tentarDeNovo": "다시 시도",

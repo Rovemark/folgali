@@ -283,11 +283,15 @@
     "computador": "Sur ordinateur"
   },
   "erro": {
-    "titulo": "Le réseau n'a pas répondu",
-    "texto": "Le relais qui garde les publications n'a donné aucun signe. Rien n'est perdu : ce qui a déjà été publié reste conservé.",
+    "titulo": "Impossible de charger le contenu",
+    "texto": "Vérifiez l’adresse ou réessayez dans un instant.",
     "naoEncontradoTitulo": "Page introuvable",
     "naoEncontradoTexto": "L'adresse est peut-être erronée, ou ce que vous cherchez a été supprimé ou n'est plus en ligne.",
-    "tecnico": "Code"
+    "tecnico": "Code",
+    "rede": {
+      "titulo": "Le réseau n'a pas répondu",
+      "texto": "Le relais qui garde les publications n'a donné aucun signe. Rien n'est perdu : ce qui a déjà été publié reste conservé."
+    }
   },
   "rodape": {
     "linha1": "Réseau de démonstration, hors ligne, non indexé.",
