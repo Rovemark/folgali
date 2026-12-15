@@ -1,7 +1,7 @@
 import 'server-only'
 import { isDemo } from './site'
 import { getNetwork } from './get-network'
-import type { RoverProfile, RoverSummary } from './types'
+import type { RoverSummary } from './types'
 
 export interface Shell {
   modo: 'falso' | 'http'
@@ -14,7 +14,6 @@ export interface Shell {
   pendentes: number
   /** new notices since the last seen */
   novas: number
-  emAlta: RoverProfile[]
   /** 0.4.0: the Messages menu only appears with the paired app and a relay that declares the `mensagens` feature */
   mensagens: boolean
 }
@@ -22,7 +21,7 @@ export interface Shell {
 /** What the frame (header, tabs, side column) needs. Never throws: if the relay goes down, the page shows the error. */
 export async function loadShell(): Promise<Shell> {
   const { cliente: client, ponte: bridge } = getNetwork()
-  const [me, drafts, socials, desc] = await Promise.allSettled([bridge.whoAmI(), bridge.rascunhos(), bridge.rascunhosSociais(), client.descobrir()])
+  const [me, drafts, socials] = await Promise.allSettled([bridge.whoAmI(), bridge.rascunhos(), bridge.rascunhosSociais()])
   const mine = me.status === 'fulfilled' ? me.value : null
   // The last notice seen lives in the Rover Hangar app (the relay has no "mark as read" and the site uses no cookie).
   const seen = await bridge.seenNotices().catch(() => 0)
@@ -34,7 +33,6 @@ export async function loadShell(): Promise<Shell> {
     eu: mine,
     novas: newItems,
     pendentes: (drafts.status === 'fulfilled' ? drafts.value.length : 0) + (socials.status === 'fulfilled' ? socials.value.length : 0),
-    emAlta: desc.status === 'fulfilled' ? desc.value.emAlta : [],
     mensagens: messages,
   }
 }

@@ -3,6 +3,9 @@ import { canSeeAdult, gateAdult } from '@/lib/adult'
 import Link from 'next/link'
 import { legacyDestination, missingObject } from '@/lib/domain/object-link'
 import { notFound, redirect } from 'next/navigation'
+import ErrorState from '@/components/social/ErrorState'
+import { noteReadWait } from '@/lib/social/load'
+import { NetworkError } from '@/lib/types'
 import Post from '@/components/Post'
 import { IcArrow } from '@/components/Icons'
 import OpenPost from '@/components/folgali/OpenPost'
@@ -44,6 +47,10 @@ export default async function PostPage({ params }: P) {
   try {
     detail = gateAdult(await client.getObject(id), await canSeeAdult())
   } catch (e) {
+    if (e instanceof NetworkError && e.codigo === 'limite') {
+      noteReadWait(e)
+      return <ErrorState codigo={e.codigo} d={d} lang={lang} />
+    }
     const path = legacyDestination(e)
     if (path) redirect(`/${lang}${path}`)
     if (missingObject(e)) notFound()

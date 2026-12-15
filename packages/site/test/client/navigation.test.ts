@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { proxy } from '@/proxy'
-import { navigationFetch, ReadBudget } from '@/lib/social/http/navigation'
+import { CrawlBudget } from '@/lib/seo/crawl-budget'
+import { navigationFetch } from '@/lib/social/http/navigation'
 import { readRetrySeconds } from '@/lib/social/http/errors'
 import { HttpClient } from '@/lib/http-client'
 
@@ -34,47 +35,48 @@ it('skips speculative visibility checks, but checks a real navigation even with 
   expect(send).toHaveBeenCalledTimes(1)
 })
 
-it('paces 50 consecutive page loads within the default relay burst, keeping room for visibility probes', () => {
-  const budget = new ReadBudget()
-  let now = 0, last = 0, tokens = 40
-  const spend = (at: number) => {
-    tokens = Math.min(40, tokens + (at - last) * 8 / 1000) - 1
-    last = at
-    expect(tokens).toBeGreaterThanOrEqual(0)
-  }
-  for (let page = 0; page < 50; page++) {
-    spend(now)
-    const waits = Array.from({ length: 10 }, () => budget.reserve(now))
-    expect(waits).not.toContain(null)
-    for (const wait of waits) spend(now + Number(wait))
-    now = last + 250
-  }
+it('bounds crawling without queuing 50 interactive visitors behind one another', async () => {
+  const budget = new CrawlBudget()
+  for (let i = 0; i < 3; i++) expect(budget.waitSeconds('ExampleBot', 0)).toBe(0)
+  expect(budget.waitSeconds('Crawler', 0)).toBe(3)
+  expect(budget.waitSeconds('Spider', 2000)).toBe(1)
+  const send = vi.fn(async () => new Response(null, { status: 200 }))
+  vi.stubGlobal('fetch', send)
+  const responses = await Promise.all(Array.from({ length: 50 }, async () => {
+    expect(budget.waitSeconds('Mozilla/5.0 Chrome', 2000)).toBe(0)
+    return navigationFetch(base, get)
+  }))
+  expect(responses.every((r) => r.status === 200)).toBe(true)
+  expect(send).toHaveBeenCalledTimes(50)
+  expect(budget.waitSeconds('Crawler', 3000)).toBe(0)
 })
 
-it('bounds the backlog, then recovers without retaining rejected work', () => {
-  const budget = new ReadBudget()
-  const delays = Array.from({ length: 100 }, () => budget.reserve(0))
-  expect(delays.filter((d) => d === 0)).toHaveLength(24)
-  expect(delays.filter((d) => d === null)).toHaveLength(56)
-  expect(budget.reserve(8000)).toBe(0)
+it('refuses the fourth crawler page before the relay without blocking a browser', async () => {
+  const url = 'https://site.test/pt/linha'
+  const crawl = () => proxy(new NextRequest(url, { headers: { 'user-agent': 'ExampleBot' } }))
+  for (let i = 0; i < 3; i++) expect((await crawl()).status).toBe(200)
+  const limited = await crawl()
+  expect(limited.status).toBe(429)
+  expect(limited.headers.get('retry-after')).toBe('3')
+  expect((await proxy(new NextRequest(url))).status).toBe(200)
 })
 
-it('waits once for a short 429, never repeats writes or holds a long refusal', async () => {
+it('bounds retries for a short 429, never repeats writes or holds a long refusal', async () => {
   vi.useFakeTimers()
   const send = vi.fn(async () => limited(1))
   vi.stubGlobal('fetch', send)
   const pending = navigationFetch(base, get)
   await vi.advanceTimersByTimeAsync(999)
   expect(send).toHaveBeenCalledTimes(1)
-  await vi.advanceTimersByTimeAsync(202)
+  await vi.advanceTimersByTimeAsync(1650)
   expect((await pending).status).toBe(429)
-  expect(send).toHaveBeenCalledTimes(2)
+  expect(send).toHaveBeenCalledTimes(3)
   for (const method of ['POST', 'DELETE', 'PUT']) {
     expect((await navigationFetch(base, { ...get, method })).status).toBe(429)
   }
   send.mockResolvedValueOnce(limited(60))
   expect((await navigationFetch(base, get)).status).toBe(429)
-  expect(send).toHaveBeenCalledTimes(6)
+  expect(send).toHaveBeenCalledTimes(7)
 })
 
 it('preserves the wait for the screen and never caches a failed read', async () => {

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { isLocale, isReady, pickLanguage } from '@/lib/i18n'
 import { HANDLE_RE } from '@/lib/domain/handle'
 import { hasSessionCookie } from '@/lib/folgali/session'
+import { CrawlBudget } from '@/lib/seo/crawl-budget'
 import { missingOnRelay } from '@/lib/seo/closed-404'
 import { primarySocialRead } from '@/lib/person/signable'
 import { robotsHeader, routePolicy } from '@/lib/seo/policy'
@@ -67,6 +68,8 @@ function localizedPage(req: NextRequest, pathname: string, lang: string, missing
   return res
 }
 
+const crawlBudget = new CrawlBudget()
+
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
   // A speculative route must not probe visibility, render the shell or spend relay quota.
@@ -114,6 +117,10 @@ export function proxy(req: NextRequest) {
     // the API, media and files for machines keep their own headers (the media routes send `default-src 'none'`), with no page policy
     res = NextResponse.next()
   } else if (isReady(first)) {
+    if ((req.method === 'GET' || req.method === 'HEAD') && !hasSessionCookie(req)) {
+      const wait = crawlBudget.waitSeconds(req.headers.get('user-agent') ?? '', performance.now())
+      if (wait) return new NextResponse(null, { status: 429, headers: { 'Retry-After': String(wait), 'Cache-Control': 'private, no-store' } })
+    }
     const read = primarySocialRead(pathname)
     if (read) {
       return missingOnRelay(req, read).then((missing) => localizedPage(req, pathname, first, missing))

@@ -8,17 +8,21 @@ import { NetworkError, type ErrorCode } from '../types'
 // One deadline per server render. Never mix a reader's wait with another request.
 export const readWait = cache(() => ({ until: 0, seconds: 0 }))
 
+export function noteReadWait(e: unknown) {
+  if (e instanceof NetworkError && e.codigo === 'limite' && e.retryAfterS) {
+    const wait = readWait()
+    const until = Date.now() + e.retryAfterS * 1000
+    if (until > wait.until) Object.assign(wait, { until, seconds: e.retryAfterS })
+  }
+}
+
 export type Loaded<T> = { ok: true; valor: T } | { ok: false; codigo: ErrorCode }
 
 export async function load<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
   try {
     return { ok: true, valor: await fn() }
   } catch (e) {
-    if (e instanceof NetworkError && e.codigo === 'limite' && e.retryAfterS) {
-      const wait = readWait()
-      const until = Date.now() + e.retryAfterS * 1000
-      if (until > wait.until) Object.assign(wait, { until, seconds: e.retryAfterS })
-    }
+    noteReadWait(e)
     return { ok: false, codigo: e instanceof NetworkError ? e.codigo : 'indisponivel' }
   }
 }
