@@ -1,5 +1,6 @@
 {
   "socComum": {
+    "readRetry": "将在 {n} 秒后重试。",
     "erros": {
       "nao-existe": {
         "titulo": "找不到这个",

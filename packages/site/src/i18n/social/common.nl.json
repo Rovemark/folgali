@@ -1,5 +1,6 @@
 {
   "socComum": {
+    "readRetry": "Nieuwe poging over {n} s.",
     "erros": {
       "nao-existe": {
         "titulo": "Ik vond dit niet",

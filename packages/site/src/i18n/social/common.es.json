@@ -1,5 +1,6 @@
 {
   "socComum": {
+    "readRetry": "Volveremos a intentarlo en {n} s.",
     "erros": {
       "nao-existe": {
         "titulo": "No encontré eso",

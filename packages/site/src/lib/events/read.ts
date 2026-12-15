@@ -3,7 +3,8 @@
 // person just created or answered shows on her next page. Every answer goes through src/lib/events/sanitize.ts.
 import 'server-only'
 import { isObjectId, isUid } from '../domain/ids'
-import { relayCode } from '../social/http/errors'
+import { navigationFetch } from '../social/http/navigation'
+import { readRetrySeconds, relayCode } from '../social/http/errors'
 import { NetworkError } from '../types'
 import { attendeeList, eventDetail, eventList, eventsInfo } from './sanitize'
 import { RELAY_WHEN, isRsvp, type Attendee, type EventCard, type EventDetail, type EventLimits, type EventPage, type RelayWhen, type Rsvp } from './types'
@@ -27,13 +28,13 @@ async function read(path: string): Promise<unknown> {
   if (!base) throw new NetworkError('indisponivel', 'sem relé')
   let res: Response
   try {
-    res = await fetch(`${base}${path}`, { method: 'GET', headers: { accept: 'application/json' }, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(TIMEOUT_MS) })
+    res = await navigationFetch(`${base}${path}`, { method: 'GET', headers: { accept: 'application/json' }, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(TIMEOUT_MS) })
   } catch {
     throw new NetworkError('indisponivel', 'o relé não respondeu')
   }
   if (!res.ok) {
     const body = await res.json().catch(() => undefined)
-    throw new NetworkError(relayCode(res.status, body), 'o relé recusou o pedido')
+    throw new NetworkError(relayCode(res.status, body), 'o relé recusou o pedido', readRetrySeconds(res, body))
   }
   try {
     return await res.json()

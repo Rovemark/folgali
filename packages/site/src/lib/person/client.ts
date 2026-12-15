@@ -50,7 +50,15 @@ async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown, idem
   return j as T
 }
 
-export const personState = () => api<PersonState>('GET', '/api/person')
+const freshPerson = () => api<PersonState>('GET', '/api/person')
+
+// Components mounting together share one pending browser request. Never retain a result,
+// share state on the server, or use an in-flight profile for the next write.
+let pendingPerson: Promise<PersonState> | undefined
+export function personState(): Promise<PersonState> {
+  if (typeof window === 'undefined') return freshPerson()
+  return pendingPerson ??= freshPerson().finally(() => { pendingPerson = undefined })
+}
 
 /** How early the site renews the attestation the relay keeps (Rovemark issues 7 days; the person never sees a deadline). */
 export const RENEW_MARGIN_S = 2 * 86400
@@ -108,7 +116,7 @@ export async function publish(
   opts: { handle?: string; roverAsk?: { rover?: string; idioma?: string } } = {},
 ): Promise<{ id: string; estado?: string; objeto: SignedObject; pedidoAoRover?: RoverAskResult }> {
   let attestation = await ensureAttestation({ handle: opts.handle })
-  let state = await personState()
+  let state = await freshPerson()
   for (let attempt = 0; ; attempt++) {
     const k = await deviceKey()
     const object = await signObject(k.privateKey, { tipo: type, autor: attestation.uid, criadoEm: nowS(), previo: state.head, corpo: body })
@@ -124,7 +132,7 @@ export async function publish(
       if (!(e instanceof PersonError) || attempt > 0) throw e
       // the refusal tells the head of the chain on the relay (`cabeca`, null when the relay has nothing of hers): chain on it. Only an
       // older relay that does not say it makes the client read the profile again.
-      if (e.code === 'previo_incorreto') state = Object.hasOwn(e.extra, 'cabeca') ? { ...state, head: typeof e.extra.cabeca === 'string' ? e.extra.cabeca : null } : await personState()
+      if (e.code === 'previo_incorreto') state = Object.hasOwn(e.extra, 'cabeca') ? { ...state, head: typeof e.extra.cabeca === 'string' ? e.extra.cabeca : null } : await freshPerson()
       else if (e.code === 'atestado_antigo' || e.code === 'assinatura_invalida') attestation = await ensureAttestation({ force: true })
       else throw e
     }

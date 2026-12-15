@@ -5,6 +5,7 @@ import { NOT_READY, SIGNED_OUT, answer, refuse } from '@/lib/folgali/api'
 import { consentOf } from '@/lib/folgali/vault'
 import { IssuerFailure, headOnRelay, issuersReady, personFromRovemark } from '@/lib/folgali/issuers'
 import { accessFromRequest } from '@/lib/folgali/session'
+import { navigationFetch } from '@/lib/social/http/navigation'
 import { getNetwork } from '@/lib/get-network'
 
 export const dynamic = 'force-dynamic'
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
   if (!who) return refuse(SIGNED_OUT)
   try {
     const p = await personFromRovemark(ready.login, who.pessoa, who.at)
-    const [relay, edit] = await Promise.all([headOnRelay(ready.relay, p.uid), getNetwork().cliente.suporta('edicao').catch(() => false)])
+    const [relay, edit] = await Promise.all([headOnRelay(ready.relay, p.uid, navigationFetch), getNetwork().cliente.suporta('edicao').catch(() => false)])
     // `edit`: the relay takes edits (0.11.0 part 2), so the screens offer "Edit" on what is hers
     return answer({ uid: p.uid, handle: p.handle, adult: p.adult, head: relay.head, profile: relay.profile, name: relay.name, body: relay.body, consent: consentOf(who.pessoa) !== null, edit, key: relay.key, expiresAt: relay.expiresAt })
   } catch (e) {

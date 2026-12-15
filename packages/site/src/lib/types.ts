@@ -192,6 +192,7 @@ export class NetworkError extends Error {
   constructor(
     readonly codigo: ErrorCode,
     message: string,
+    readonly retryAfterS?: number,
   ) {
     super(message)
     this.name = 'ErroRede'

@@ -7,6 +7,7 @@ import 'server-only'
 import '@/lib/legacy-env'
 import type { Network, AppBridge } from './network-client'
 import { FakeClient } from './fake-client'
+import { navigationFetch } from './social/http/navigation'
 import { HttpClient } from './http-client'
 import { credentialForRead, noteUnsignedRead, trackRead } from './person/signed-reads'
 
@@ -41,7 +42,7 @@ export function getNetwork(): Network {
       if (!url) throw new Error('FOLGALI_RELAY_URL é obrigatória quando FOLGALI_CLIENT=http')
       // a member reads a closed community through credentials her own browser signed (src/lib/person/signed-reads.ts)
       g.__folgaliNetwork = {
-        cliente: new HttpClient({ base: url, cacheMs: 10_000, credencial: credentialForRead, semCredencial: noteUnsignedRead, acompanhar: trackRead }),
+        cliente: new HttpClient({ base: url, buscar: navigationFetch, cacheMs: 10_000, credencial: credentialForRead, semCredencial: noteUnsignedRead, acompanhar: trackRead }),
         ponte: NO_APP,
       }
     } else {

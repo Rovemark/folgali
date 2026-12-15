@@ -2,10 +2,11 @@
 // It runs only on the site's server: the browser never talks directly to the relay, so no internal
 // address or credential goes to the screen. Every response goes through `sanitize` before being used.
 
+import { cache } from 'react'
 import type { NetworkClient } from './network-client'
 import { isSignable } from './person/signable'
 import { HttpSocialRead, type Level } from './social/http/read'
-import { relayCode } from './social/http/errors'
+import { readRetrySeconds, relayCode } from './social/http/errors'
 import { verifyBadge, type NetworkObject } from './domain/approval'
 import { reportBody, validateReport } from './domain/report'
 import { searchTerm } from './domain/handle'
@@ -277,13 +278,20 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     return lerColecaoPublicaVisual(value) ?? { pecas: [], visual: [] }
   }
 
+  // Dedupe metadata and page reads within a single React render, never across readers.
+  private readonly renderRead = cache((path: string, authorization?: string) =>
+    this.callWithoutCache('GET', path, undefined, authorization ? { authorization } : {}),
+  )
+
   private async call(method: string, path: string, body?: unknown, extras: Record<string, string> = {}): Promise<unknown> {
     const cacheable = this.cacheMs > 0 && method === 'GET' && !('authorization' in extras) && !COMMUNITY_VISIBILITY.test(path)
     if (cacheable) {
       const stored = this.cache.get(path)
       if (stored && stored.ate > Date.now()) return stored.valor
     }
-    const { value, livePortrait } = await this.callWithoutCache(method, path, body, extras)
+    const { value, livePortrait } = method === 'GET'
+      ? await this.renderRead(path, extras.authorization)
+      : await this.callWithoutCache(method, path, body, extras)
     if (cacheable && !livePortrait) {
       if (this.cache.size >= 500) this.cache.delete(this.cache.keys().next().value as string)
       this.cache.set(path, { ate: Date.now() + this.cacheMs, valor: value })
@@ -314,7 +322,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
       } catch {
         errorBody = undefined
       }
-      throw new NetworkError(relayCode(res.status, errorBody), 'o relé recusou o pedido')
+      throw new NetworkError(relayCode(res.status, errorBody), 'o relé recusou o pedido', readRetrySeconds(res, errorBody))
     }
     const livePortrait = res.headers.get('x-folgali-retrato-vigente') === '1'
     if (res.status === 204) return { value: undefined, livePortrait }

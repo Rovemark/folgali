@@ -69,6 +69,12 @@ function localizedPage(req: NextRequest, pathname: string, lang: string, missing
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
+  // A speculative route must not probe visibility, render the shell or spend relay quota.
+  // A real navigation still checks visibility before streaming, including for members.
+  if (req.method === 'GET' && isReady(pathname.split('/')[1] ?? '') &&
+    (req.headers.get('next-router-prefetch') === '1' || req.headers.get('purpose') === 'prefetch' || req.headers.get('sec-purpose') === 'prefetch')) {
+    return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } })
+  }
   const acceptLanguage = req.headers.get('accept-language')
   // The known public host alias points to the apex. The destination never comes from request headers.
   if (urlBase() === DEFAULT_BASE_URL && req.headers.get('host') === 'www.folgali.com' && /^(GET|HEAD)$/.test(req.method)) {

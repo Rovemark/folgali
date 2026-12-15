@@ -35,6 +35,12 @@ const BY_CODE: Record<string, ErrorCode> = {
   nao_permitido_a_pessoa: 'sem-permissao',
 }
 
+export function readRetrySeconds(response: Response, body: unknown): number | undefined {
+  if (response.status !== 429) return undefined
+  const seconds = Number(response.headers.get('retry-after') ?? (body as { erro?: { retryAfterS?: unknown } } | null)?.erro?.retryAfterS)
+  return Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 86400 ? seconds : 3
+}
+
 export function relayCode(status: number, body: unknown): ErrorCode {
   if (typeof body === 'object' && body !== null) {
     const e = (body as { erro?: unknown }).erro

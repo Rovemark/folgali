@@ -11,7 +11,7 @@ import Luna from './life/Luna'
  * `felt` swaps Luna for a felt illustration of the subject (empty net, tent, sleeping little bell...) and `scene` puts a wide photo
  * on top (the 404 page). Both are decorative: the title says what it is.
  */
-export default function EmptyState({ titulo: title, texto: text, estado: state = 'dormir', erro: error = false, acoes: actions, felt, scene, heading: Heading = 'h2' }: { titulo: string; texto: string; ficha: Spec; estado?: State; erro?: boolean; acoes?: ReactNode; altura?: number; felt?: string; scene?: Photo; heading?: 'h1' | 'h2' }) {
+export default function EmptyState({ titulo: title, texto: text, estado: state = 'dormir', erro: error = false, acoes: actions, felt, scene, heading: Heading = 'h2' }: { titulo: string; texto: ReactNode; ficha: Spec; estado?: State; erro?: boolean; acoes?: ReactNode; altura?: number; felt?: string; scene?: Photo; heading?: 'h1' | 'h2' }) {
   return (
     <section className={`empty${error ? ' error' : ''}${felt || scene ? ' empty-art' : ''}`} role={error ? 'alert' : undefined}>
       {scene && <PhotoImage foto={scene} alt="" className="empty-scene" late sizes="(min-width: 960px) 720px, 100vw" />}

@@ -1,5 +1,6 @@
 {
   "socComum": {
+    "readRetry": "{n} 秒後に再試行します。",
     "erros": {
       "nao-existe": {
         "titulo": "見つかりません",
