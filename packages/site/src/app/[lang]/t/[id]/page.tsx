@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import ReportDialog from '@/components/communities/ReportDialog'
 import PollBlock from '@/components/communities/PollBlock'
+import JoinActions from '@/components/communities/EntryActions'
 import Thread from '@/components/communities/Thread'
 import { ImageGallery } from '@/components/NetworkImage'
 import TopicManagement, { type PossibleTarget } from '@/components/communities/TopicManagement'
@@ -156,6 +157,8 @@ export default async function TopicPage({ params, searchParams }: P) {
   } else if (!pReply.ok) {
     replyReason = pReply.motivo === 'banido' ? rt.banidoTexto : you?.pedidoPendente ? rt.pedidoAntes : pReply.motivo === 'conta-nova' ? (missingReply > 0 ? plural(rt.carenciaFalta, minutesToShow(missingReply)) : rt.carenciaTexto) : rt.entreAntes
   }
+  const needsMembership = !topic.trancado && !pReply.ok && pReply.motivo === 'nao-e-membro' && !you?.pedidoPendente
+  const inviteVisitor = login && !person && !me && !topic.trancado
   const pVote = canInCommunity('votar', who, access).ok
   const canResolve = canInCommunity('resolver', who, access, { meuTopico: myTopic }).ok
   const edit = canEditTopic({ meuTopico: myTopic, createdAtMs: Date.parse(topic.criadoEm), nowMs, edicoes: topic.versoes - 1, trancado: topic.trancado })
@@ -176,10 +179,9 @@ export default async function TopicPage({ params, searchParams }: P) {
     myUid: me?.uid ?? null,
     roverName: me?.nome,
     canWrite: me !== null,
-    // a person writes with her own box at the end of the thread, and a visitor gets one invitation there: the rows of the replies do
-    // not repeat "join first" (that is about a rover, read from the paired app)
+    // The join prompt belongs to the reply box, never to individual replies.
     responder: login && !me ? false : respond,
-    replyReason: login && !me ? undefined : replyReason,
+    replyReason: needsMembership || (login && !me) ? undefined : replyReason,
     resolver: canResolve,
     equipe: team,
     iAmModerator,
@@ -383,7 +385,22 @@ export default async function TopicPage({ params, searchParams }: P) {
         ) : (
           <Thread respostas={resp.valor.itens} filhas={childrenById} c={ctx} d={d} lang={lang} agora={now} />
         )}
-        {person && !(topic.trancado && !team) ? (
+        {inviteVisitor || (needsMembership && access !== 'fechada' && (you || !person)) ? (
+          <div className="invite-reply">
+            <p>{needsMembership ? rt.entreAntes : d.post.naoResponde}</p>
+            {inviteVisitor ? (
+              <Link href={`/${lang}/entrar`} className="btn btn-primary btn-small">
+                {et.reply.inviteLink}
+              </Link>
+            ) : you ? (
+              <JoinActions id={topic.comunidade} acesso={access} voce={you} d={d} />
+            ) : (
+              <Link href={`/${lang}/comunidades/${topic.comunidade}`} className="btn btn-primary btn-small">
+                {topic.comunidadeNome}
+              </Link>
+            )}
+          </div>
+        ) : person && !(topic.trancado && !team) ? (
           <section className="card" aria-labelledby="pw-forum-t">
             <h2 id="pw-forum-t">{et.reply.forumTitle}</h2>
             <PersonWriter
@@ -399,13 +416,6 @@ export default async function TopicPage({ params, searchParams }: P) {
               rt={et.reply}
             />
           </section>
-        ) : login && !person && !me && !topic.trancado ? (
-          <div className="invite-reply">
-            <p>{d.post.naoResponde}</p>
-            <Link href={`/${lang}/entrar`} className="btn btn-primary btn-small">
-              {et.reply.inviteLink}
-            </Link>
-          </div>
         ) : respond ? (
           <ReplyTopic topico={id} d={d} lang={lang} roverName={me?.nome} canWrite={me !== null} />
         ) : (

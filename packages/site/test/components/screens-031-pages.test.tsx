@@ -15,6 +15,8 @@ vi.mock('@/app/actions', () => ({ reactAction: vi.fn(), deleteAction: vi.fn(), f
 vi.mock('@/lib/rover/portrait', () => ({ portrait: vi.fn(async () => 'blob:x') }))
 vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
 
+import { dict } from '@/lib/i18n'
+import { LOCALES } from '@/lib/i18n-base'
 import { FakeClient } from '@/lib/fake-client'
 import { COMMUNITIES, TOPICS, OBJECTS } from '@/lib/social/demo-ids'
 import { uidOf } from '@/lib/demo-data'
@@ -115,6 +117,16 @@ describe('pages: topic filter', () => {
     const group = screen.getByRole('group', { name: /tema/i })
     const link = within(group).getByRole('link', { name: '#ascii' })
     expect(link.textContent).toBe('#ascii')
+  })
+})
+
+describe('topic membership', () => {
+  it.each(LOCALES)('shows one join prompt after the entire thread in %s', async (lang) => {
+    const d = dict(lang)
+    await renderScreen(TopicPage({ params: Promise.resolve({ lang, id: TOPICS.napTime }) }))
+    const prompt = screen.getByText(d.socForum.respostas.entreAntes)
+    expect(prompt.parentElement).toBe(document.getElementById('respostas-t')?.parentElement?.lastElementChild)
+    expect(within(prompt.parentElement!).getByRole('button', { name: d.socComunidades.entrada.entrar })).toBeEnabled()
   })
 })
 

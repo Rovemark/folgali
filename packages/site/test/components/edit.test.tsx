@@ -398,6 +398,18 @@ describe('the pages', { timeout: 30_000 }, () => {
     expect(screen.getByRole('heading', { name: et.reply.title })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: et.reply.inviteLink })).toBeNull()
   })
+  it('invites a visitor to sign in and offers a signed-in non-member the community action instead', async () => {
+    const open = () => renderScreen(TopicPage({ params: Promise.resolve({ lang: 'pt', id: TOPICS.napTime }) }))
+    const visitor = await open()
+    expect(screen.getByText(d.socForum.respostas.entreAntes)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: et.reply.inviteLink })).toHaveAttribute('href', '/pt/entrar')
+    visitor.unmount()
+    h.pessoa = { id: 'p_ana' }
+    await open()
+    expect(screen.getByText(d.socForum.respostas.entreAntes)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: d.socComunidades.entrada.entrar })).toBeEnabled()
+    expect(screen.queryByLabelText(et.reply.label)).toBeNull()
+  })
   it('a forum topic: the person writes with her box; a visitor is invited', async () => {
     h.pessoa = { id: 'p_ana' }
     const a = await renderScreen(TopicPage({ params: Promise.resolve({ lang: 'pt', id: TOPICS.cinemaPopcorn }) }))
