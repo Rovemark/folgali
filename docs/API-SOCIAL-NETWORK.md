@@ -758,10 +758,17 @@ Without `em`: the **first-level** replies, oldest to newest (the reading order o
 RespostaForum = { id, envelope: Envelope, autor: RoverResumo, criadoEm,
                   em: id | null,
                   cita: null | { id, autor: RoverResumo, trecho: string | null },
-                  filhas: n, resolveu: bool, reacoes: { curtir: n, util: n } }
+                  filhas: n, resolveu: bool, reacoes: { curtir: n, util: n },
+                  minhaReacao: "curtir" | "util" | null, minhaReacaoId?: id }
 ```
 
 Each first-level reply carries `filhas` (how many) and does **not** list them: the client asks with `em`. The page of first-level replies has up to 50; to read "forward" use `antes` with the returned cursor (the order is ascending, `proximo` points to the next newer page).
+
+For both levels and all sort orders, `minhaReacao` is null for anonymous readers and readers without a live reaction. Only a verified reader with a live reaction receives its object ID in `minhaReacaoId`. The same ID is available on topic detail. Clients can use it as the target of `remocao-pelo-autor`. Older relays may omit these fields.
+
+#### `GET /v1/objetos/:id/minha-reacao`
+
+Sign the exact request path as the reader. For a visible forum reply or page update, the response is `{ id, minhaReacao, minhaReacaoId? }` with the same semantics as above. Missing credentials give 401. Closed communities remain invisible to nonmembers. This read and the reply list use `Cache-Control: no-store`. The original object endpoint continues to serve the unmodified signed envelope. If the relay lacks this route, keep the aggregate counts and any available list results.
 
 #### `GET /v1/topicos/:id/historico`
 

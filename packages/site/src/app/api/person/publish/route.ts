@@ -6,7 +6,6 @@
 // says what happened (`pedidoAoRover`) only to her.
 import type { NextRequest } from 'next/server'
 import { MINOR, NOT_READY, NO_CONSENT, SIGNED_OUT, answer, isFailure, jsonBody, refuse } from '@/lib/folgali/api'
-import { rememberReaction } from '@/lib/folgali/reaction-receipts'
 import { consentOf } from '@/lib/folgali/vault'
 import { IssuerFailure, issuersReady, knownUid, personFromRovemark, publishOnRelay } from '@/lib/folgali/issuers'
 import { accessFromRequest } from '@/lib/folgali/session'
@@ -47,7 +46,6 @@ export async function POST(req: NextRequest) {
       // duck typed: route handlers and pages are separate bundles, so `instanceof` would not see the shared client as a ClienteHttp
       const client = getNetwork().cliente as Partial<Pick<HttpClient, 'esquecerCache'>>
       client.esquecerCache?.()
-      if (r.json.id === object.id) rememberReaction(uid, object)
       const queued = roverRequestOf(who.pessoa, object, r.json, ask)
       if (queued) return answer({ ...r.json, pedidoAoRover: queued }, r.status)
     }

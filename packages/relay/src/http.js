@@ -263,6 +263,7 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
       const r = relay.acceptDeclaration(await readBody(req))
       return [r.estado === 'aceita' ? 201 : 200, r]
     }],
+    ['GET', /^\/v1\/objetos\/([^/]+)\/minha-reacao$/, '/v1/objetos/:id/minha-reacao', (req, m) => [200, relay.objeto(m[1], { credencial: credentialOf(req), onlyReaction: true })]],
     ['GET', /^\/v1\/objetos\/([^/]+)$/, '/v1/objetos/:id', (req, m) => [200, relay.objeto(m[1], { credencial: credentialOf(req) })]],
     ['GET', /^\/v1\/rovers\/([^/]+)$/, '/v1/rovers/:uid', async (req, m) => respostaRetrato(await comEquipamentoDeLoja(relay.perfil(m[1]), equipamentoDeLoja))],
     ['GET', /^\/v1\/rovers\/([^/]+)\/colecao$/, '/v1/rovers/:uid/colecao', async (req, m) => [200, await colecaoPublica(m[1], versaoVisualColecao(req.url))]],

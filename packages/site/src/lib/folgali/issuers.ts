@@ -150,7 +150,7 @@ export async function headOnRelay(relay: string, uid: string, fetchFn: typeof fe
 
 /** A GET on the relay with a read credential the BROWSER signed for exactly this path (nothing is signed here). */
 export async function readOnRelayAs(relay: string, path: string, credential: string, fetchFn: typeof fetch = fetch) {
-  return call(`${relay}${path}`, { method: 'GET', headers: { accept: 'application/json', authorization: credential } }, fetchFn)
+  return call(`${relay}${path}`, { method: 'GET', cache: 'no-store', headers: { accept: 'application/json', authorization: credential } }, fetchFn)
 }
 
 /** Carries the envelope the browser signed to the relay, untouched. */

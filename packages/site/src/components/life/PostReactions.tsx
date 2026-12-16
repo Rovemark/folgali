@@ -13,15 +13,17 @@
 // The counts are the per type counts the relay sends (curtir and util always, the four new ones when there is one).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { reactAction } from '@/app/actions'
-import { liveIds } from '@/lib/person/reaction-ids'
 import { fmt } from '@/lib/i18n-base'
-import { PersonError, myReactions, personState, publish, type ReactionTarget } from '@/lib/person/client'
+import { PersonError, myReactions, personState, publish, type OwnReaction, type ReactionTarget } from '@/lib/person/client'
 import { POST_REACTIONS, type AnyReaction, type PostReaction, type ReactionCounts } from '@/lib/types'
 import { notify } from './notice'
 import ReactionIcon from './ReactionIcons'
 import { ControlledLivePost } from './LivePost'
 import React from './ReactButton'
 import { useLifeTexts } from './useLifeTexts'
+
+// Only ids returned by writes on this page. Signed read results stay with their component.
+const liveIds = new Map<string, string>()
 
 /** Whether this browser has a person who can sign (one request per page): signed in, consent given and a folgali profile. */
 let personOnce: Promise<boolean> | null = null
@@ -36,8 +38,8 @@ function canSign(): Promise<boolean> {
  * The posts on screen ask for the person's reactions together: every PostReactions that mounts in the same tick joins one batch, and
  * one request answers all of them.
  */
-let queue: { target: ReactionTarget; done: (r: string | null | undefined) => void }[] = []
-export function askMine(target: ReactionTarget): Promise<string | null | undefined> {
+let queue: { target: ReactionTarget; done: (r: OwnReaction | undefined) => void }[] = []
+export function askMine(target: ReactionTarget): Promise<OwnReaction | undefined> {
   return new Promise((done) => {
     queue.push({ target, done })
     if (queue.length > 1) return
@@ -56,9 +58,9 @@ class NeedsSignIn extends Error {}
 const isPostReaction = (r: unknown): r is PostReaction => typeof r === 'string' && (POST_REACTIONS as readonly string[]).includes(r)
 
 /** Signs and sends the person's change. Returns true when the relay already had exactly this reaction (`ja_reagiu`). */
-export async function writeAsPerson(target: string, next: AnyReaction | null, previous: AnyReaction | null, social = false): Promise<boolean> {
+export async function writeAsPerson(target: string, next: AnyReaction | null, previous: AnyReaction | null, social = false, reactionId?: string): Promise<boolean> {
   if (next === null) {
-    let id = liveIds.get(target)
+    let id = reactionId ?? liveIds.get(target)
     if (!id) {
       // unknown id: replace with another reaction (the relay swaps it) and remove that one
       const other: AnyReaction = previous === 'curtir' ? (social ? 'util' : 'amei') : 'curtir'

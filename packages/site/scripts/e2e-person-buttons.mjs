@@ -13,6 +13,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const args = process.argv.slice(2)
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args.splice(i, 2)[1] : null }
 const photos = flag('fotos')
+// Optional checkout of the previous relay for the HTTP compatibility test.
+const legacy = flag('legacy-relay')
+if (legacy && !args.includes('--http')) throw Error('--legacy-relay requires --http')
 const SITE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const REPO = path.resolve(SITE_DIR, '..', '..')
 const standaloneRoot = path.resolve(args[0] ?? path.join(SITE_DIR, '.next/standalone'))
@@ -144,23 +147,16 @@ async function httpChecks(topic, reply, page, update, community) {
   db.prepare("INSERT INTO membros VALUES (?, ?, 'membro', unixepoch()-3600)").run(community, personUid)
   db.close()
   const post = await write('postagem', { texto: 'Minha postagem de teste sobre trilhas.', topicos: [] })
-  const paths = ['/v1/topicos/' + topic, '/v1/objetos/' + reply, '/v1/paginas/' + page + '/atualizacoes?completo=1&limite=50']
-  const read = async () => {
-    const first = await request('/reactions', { reads: paths.map(path => ({ path, credential: signed(path) })) })
-    const reads = Object.entries(first.hints).map(([target, id]) => {
-      const path = '/v1/objetos/' + id
-      return { path, target, credential: signed(path) }
-    })
-    const verified = await request('/reactions', { reads })
-    return { receipts: verified.receipts, reactions: { ...first.reactions, ...verified.reactions } }
-  }
+  const paths = ['/v1/topicos/' + topic, '/v1/objetos/' + reply + '/minha-reacao', '/v1/paginas/' + page + '/atualizacoes?completo=1&limite=50']
+  const read = () => request('/reactions', { reads: paths.map(path => ({ path, credential: signed(path) })) })
   await write('reacao', { alvo: topic, reacao: 'curtir' })
   const receipt = await write('reacao', { alvo: reply, reacao: 'util' })
   await write('reacao', { alvo: update, reacao: 'util' })
+  await restartSite()
   const first = await read()
   assert.equal(first.reactions[topic], 'curtir')
-  assert.equal(first.reactions[reply], 'util')
-  assert.equal(first.receipts[reply], receipt)
+  assert.equal(first.reactions[reply], legacy ? undefined : 'util')
+  assert.equal(first.ids?.[reply], legacy ? undefined : receipt)
   assert.equal(first.reactions[update], 'util')
   const html = await (await get(SITE + '/pt/t/' + topic)).text()
   for (const type of ['curtir', 'util']) {
@@ -171,7 +167,8 @@ async function httpChecks(topic, reply, page, update, community) {
   await write('reacao', { alvo: topic, reacao: 'util' })
   const second = await read()
   assert.equal(second.reactions[topic], 'util')
-  assert.ok(!second.reactions[reply])
+  assert.equal(second.reactions[reply], legacy ? undefined : null)
+  assert.equal(second.ids?.[reply], undefined)
   await write('seguir', { alvo: rover.uid })
   const path = '/v1/rovers/' + personUid + '/seguindo?limite=50'
   const edges = () => request('/read', { path, auth: signed(path) })
@@ -188,16 +185,25 @@ if (httpOnly) {
   fs.mkdirSync(path.join(tmp, 'folgali'), { recursive: true })
   fs.writeFileSync(path.join(tmp, 'folgali', 'cofre.json'), JSON.stringify({ aceites: { [PERSON]: { versao: 'folgali-termos-1.0', data: new Date().toISOString(), maior: true } } }))
 }
+const siteOptions = {
+  cwd: standalone, ready: /Ready|started|127\.0\.0\.1/i,
+  env: { ...inherited, NODE_ENV: 'production', PORT: String(pSite), HOSTNAME: '127.0.0.1', FOLGALI_SESSION_SECRET: crypto.randomBytes(32).toString('base64url'), FOLGALI_ROVEMARK_API: API, FOLGALI_ROVEMARK_RETURN: `${SITE}/api/auth/rovemark/callback`, FOLGALI_DATA_DIR: path.join(tmp, 'folgali'), FOLGALI_CLIENT: 'http', FOLGALI_RELAY_URL: RELAY, FOLGALI_BASE_URL: SITE },
+}
+const startSite = () => start('site', ['server.js'], siteOptions)
+async function restartSite() {
+  const stopped = once(children.site, 'exit')
+  children.site.kill('SIGTERM')
+  await stopped
+  await startSite()
+  console.log('OK local site restarted before signed readback')
+}
 let chrome
 try {
-  await start('relay', ['--disable-warning=ExperimentalWarning', path.join(REPO, 'packages/relay/bin/relay.js')], {
+  await start('relay', ['--disable-warning=ExperimentalWarning', path.resolve(legacy ?? REPO, 'packages/relay/bin/relay.js')], {
     cwd: REPO, ready: /"ouvindo"/,
     env: { ...inherited, RELAY_ISSUERS: [people.publicKey, handles.publicKey].join(','), RELAY_PEOPLE_ISSUERS: people.publicKey, RELAY_VERIFIED_ISSUERS: [people.publicKey, handles.publicKey].join(','), RELAY_DB: DB, RELAY_PORT: String(pRelay), RELAY_REPORT_SECRET: 'ab'.repeat(32), RELAY_GALLERY_BASE: SITE, RELAY_MEDIA: 'sim', RELAY_MEDIA_DIR: path.join(tmp, 'midia'), RELAY_ADDRESS: '127.0.0.1' },
   })
-  await start('site', ['server.js'], {
-    cwd: standalone, ready: /Ready|started|127\.0\.0\.1/i,
-    env: { ...inherited, NODE_ENV: 'production', PORT: String(pSite), HOSTNAME: '127.0.0.1', FOLGALI_SESSION_SECRET: crypto.randomBytes(32).toString('base64url'), FOLGALI_ROVEMARK_API: API, FOLGALI_ROVEMARK_RETURN: `${SITE}/api/auth/rovemark/callback`, FOLGALI_DATA_DIR: path.join(tmp, 'folgali'), FOLGALI_CLIENT: 'http', FOLGALI_RELAY_URL: RELAY, FOLGALI_BASE_URL: SITE },
-  })
+  await startSite()
   console.log(`▶ relay ${RELAY} (media on, verified person issuer), Rovemark stand-in ${API}, site ${SITE}`)
   const now = Math.floor(Date.now() / 1000)
   const profile = M.objectOf(rover, 'perfil', { nome: 'Orion Rover', descricao: 'Rover local de teste.' }, { criadoEm: now })
@@ -214,6 +220,8 @@ try {
     await httpChecks(TOPIC, REPLY, PAGE, UPDATE, COMMUNITIES)
   } else {
     chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
+      // Some macOS test sandboxes cannot register a Mach port for child processes.
+      ...(args.includes('--single-process') ? ['--single-process', '--in-process-gpu', '--disable-gpu'] : []),
       '--headless=new', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check',
       '--disable-background-networking', '--disable-sync', '--disable-component-update', '--disable-extensions',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--user-data-dir=' + path.join(tmp, 'profile'), 'about:blank',
@@ -306,6 +314,7 @@ try {
     await pressed(reply)
     assert.equal(reaction(TOPIC), 'curtir')
     assert.equal(reaction(REPLY), 'util')
+    await restartSite()
     await go(thread)
     await pressed(topic)
     await pressed(reply)
@@ -315,6 +324,7 @@ try {
     await click(reply)
     await pressed(reply, false)
     assert.equal(reaction(REPLY), undefined)
+    assert.equal(db.prepare("SELECT count(*) AS n FROM objetos WHERE autor=? AND tipo='reacao' AND alvo=?").get(personUid, REPLY).n, 1, 'no replacement needed after restart')
     const lamp = '.topic-actions button[data-tipo=util]'
     await click(lamp)
     await pressed(lamp)

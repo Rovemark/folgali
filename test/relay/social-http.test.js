@@ -374,3 +374,69 @@ test('the log receives no credential, id, search term or text from the new route
     assert.ok(s.logs.some((l) => l.rota === '/v1/busca'))
   } finally { await w.s.fechar() }
 })
+
+test('forum reply reactions belong only to the signed reader, including after swaps and removal', async () => {
+  const { s, m, ana, beto, dono, top, resp, ler: read, does } = await worldHttp()
+  try {
+    const list = `/v1/topicos/${top}/respostas`
+    const detail = `/v1/objetos/${resp}/minha-reacao`
+    const first = does(ana, 'reacao', { alvo: resp, reacao: 'util' }).id
+    const check = async (reader, kind, id) => {
+      for (const path of [list, list + '?ordem=melhores', detail]) {
+        const r = await read(reader, path)
+        assert.equal(r.cab.get('cache-control'), 'no-store')
+        if (!reader && path === detail) { assert.equal(r.status, 401); continue }
+        assert.equal(r.status, 200)
+        const item = path === detail ? r.json : r.json.itens[0]
+        assert.equal(item.id, resp)
+        assert.equal(item.minhaReacao, kind)
+        assert.equal(item.minhaReacaoId, id)
+        if (id !== first) assert.ok(!r.texto.includes(first))
+      }
+    }
+    await check(ana, 'util', first)
+    await check(dono, null)
+    await check(null, null)
+    const other = does(dono, 'reacao', { alvo: resp, reacao: 'curtir' }).id
+    await check(dono, 'curtir', other)
+    await check(ana, 'util', first)
+    await check(beto, null)
+    const newer = does(ana, 'reacao', { alvo: resp, reacao: 'curtir' }).id
+    await check(ana, 'curtir', newer)
+    does(ana, 'remocao-pelo-autor', { alvo: newer })
+    await check(ana, null)
+    await check(dono, 'curtir', other)
+    const invalid = await s.call('GET', detail, { cabecalhos: { authorization: credentialOf(m, dono, list) } })
+    assert.equal(invalid.status, 401)
+    assert.ok(!invalid.texto.includes(other))
+    const original = await read(dono, '/v1/objetos/' + resp)
+    assert.equal(original.json.objeto.id, resp)
+    assert.ok(!original.texto.includes(other))
+  } finally { await s.fechar() }
+})
+
+test('closed community: even a former member cannot recover a reaction from a reply or its listing', async () => {
+  const { s, dono, ana, beto, ler: read, does } = await worldHttp()
+  try {
+    const community = does(dono, 'comunidade-criar', { nome: 'Orion privado', descricao: 'Descrição', regras: 'Regras', tema: 'rovers', acesso: 'fechada', categorias: [] }).id
+    does(dono, 'comunidade-gestao', { comunidade: community, alvo: ana.uid, acao: 'convidar', motivo: null })
+    does(ana, 'comunidade-adesao', { comunidade: community, acao: 'aceitar-convite' })
+    const topic = does(dono, 'topico', { comunidade: community, categoria: null, titulo: 'Orion em teste', texto: 'Teste de leitura.', tags: [], enquete: null }).id
+    const reply = em => does(dono, 'resposta-forum', { topico: topic, em, cita: null, texto: 'Teste de resposta.' }).id
+    const parent = reply(null)
+    const child = reply(parent)
+    const id = does(ana, 'reacao', { alvo: child, reacao: 'util' }).id
+    const paths = [`/v1/topicos/${topic}/respostas?em=${parent}`, `/v1/objetos/${child}/minha-reacao`]
+    for (const path of paths) {
+      const r = await read(ana, path)
+      assert.equal((r.json.itens?.[0] ?? r.json).minhaReacaoId, id)
+      for (const who of [beto, null]) {
+        const denied = await read(who, path)
+        assert.ok([401, 404].includes(denied.status))
+        assert.ok(!denied.texto.includes(id))
+      }
+    }
+    does(ana, 'comunidade-adesao', { comunidade: community, acao: 'sair' })
+    for (const path of paths) assert.equal((await read(ana, path)).status, 404)
+  } finally { await s.fechar() }
+})

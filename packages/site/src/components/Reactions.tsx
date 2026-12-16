@@ -14,7 +14,7 @@ import RollingNumber from './life/RollingNumber'
 
 const withoutZero = (n: number) => (n ? String(n) : '')
 
-type State = { reacoes: Record<ReactionType, number>; minha: ReactionType | null }
+type State = { reacoes: Record<ReactionType, number>; minha: ReactionType | null; reactionId?: string }
 
 /** Applies a tap: tapping the same strip, tapping another one swaps. Pure, so the test can check it. */
 export function applyTouch(e: State, type: ReactionType): State {
@@ -42,7 +42,10 @@ export default function Reactions({ id, reacoes: reactions, minha: mine, rotulos
     if (!actsAsPerson() || saved || mine || pending) return
     let live = true
     askMine({ id, page, kind: page ? 'update' : reply ? 'forum' : 'topic' }).then(r => {
-      if (live && (r === 'curtir' || r === 'util')) setSaved({ reacoes: reactions, minha: r })
+      const kind = typeof r === 'string' ? r : r?.kind
+      if (live && (kind === 'curtir' || kind === 'util')) {
+        setSaved({ reacoes: reactions, minha: kind, reactionId: r && typeof r === 'object' ? r.id : undefined })
+      }
     })
     return () => { live = false }
   }, [id, page, reply, saved, mine, reactions, pending])
@@ -56,7 +59,7 @@ export default function Reactions({ id, reacoes: reactions, minha: mine, rotulos
         return
       }
       await requireProfile()
-      const already = await writeAsPerson(id, next.minha, current.minha, true)
+      const already = await writeAsPerson(id, next.minha, current.minha, true, current.reactionId)
       setSaved(already ? { ...current, minha: type } : next)
     } catch (e) {
       if (e instanceof PersonError && e.code === 'nao_e_membro' && labels.memberOnly) return notify(labels.memberOnly)

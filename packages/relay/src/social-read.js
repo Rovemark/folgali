@@ -199,12 +199,16 @@ export class Read extends Search {
 
   /** The reader's reaction to an object (`null` with no reader or no reaction). */
   minhaReacao(id, reader) {
-    if (reader === null || reader === undefined) return null
+    return this.readerReaction(id, reader).minhaReacao
+  }
+
+  readerReaction(id, reader) {
+    if (!reader) return { minhaReacao: null }
     const l = this.a.um(
-      "SELECT json_extract(envelope, '$.objeto.corpo.reacao') AS k FROM objetos WHERE tipo = 'reacao' AND autor = :autor AND alvo = :id AND removido_em IS NULL",
+      "SELECT id, json_extract(envelope, '$.objeto.corpo.reacao') AS k FROM objetos WHERE tipo = 'reacao' AND autor = :autor AND alvo = :id AND removido_em IS NULL",
       { autor: reader, id }
     )
-    return l?.k ?? null
+    return l ? { minhaReacao: l.k, minhaReacaoId: l.id } : { minhaReacao: null }
   }
 
   /** Live replies to a post or to a reply, from those who are visible. */
@@ -676,7 +680,7 @@ export class Read extends Search {
       enquete: poll,
       versoes: t.versoes,
       reacoes: this.reactionsOf(t.id, now),
-      minhaReacao: this.minhaReacao(t.id, reader),
+      ...this.readerReaction(t.id, reader),
       ...this.arrowExtra(t.id, reader),
       // 0.11.0: `imagens` (and `anexosRemovidos`) of the topic, only with media on and only when there is something
       ...this.mediaExtra({ tipo: 'topico', id: t.id }, now, reader),
@@ -714,6 +718,7 @@ export class Read extends Search {
       filhas: this.contar("FROM objetos WHERE tipo = 'resposta-forum' AND alvo = :id AND removido_em IS NULL AND oculto_em IS NULL", { id: l.id }),
       resolveu: resolved,
       reacoes: reactions,
+      ...this.readerReaction(l.id, reader),
       ...this.arrowExtra(l.id),
       ...this.mediaExtra(l, now, reader),
       ...this.rele.edicoes.itemExtra(l)

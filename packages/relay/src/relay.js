@@ -872,7 +872,8 @@ export class Relay {
     )
   }
 
-  objeto(id, { credencial: credential = null } = {}) {
+  objeto(id, { credencial: credential = null, onlyReaction = false } = {}) {
+    if (onlyReaction && !credential) throw new ProtocolError('leitura_nao_autorizada')
     this._sync()
     const now = this.relogio()
     const line = ID_RE.test(id) ? this.store.objeto(id) : null
@@ -886,6 +887,13 @@ export class Relay {
     const reader = credential ? this._reader(credential, now) : null
     this.social.socialObject(line, reader)
     if (line.removido_em !== null || line.oculto_em !== null) throw new ProtocolError('removido')
+    // A signed, narrow projection for paged replies and updates. Keep the raw
+    // envelope endpoint unchanged, including its visibility and moderation rules.
+    if (onlyReaction) {
+      if (!['resposta-forum', 'pagina-publicar'].includes(line.tipo)) throw new ProtocolError('nao_encontrado')
+      if (line.tipo === 'resposta-forum') this.social.topicReadable(line.ctx, reader, now)
+      return { id, ...this.social.readerReaction(id, reader) }
+    }
     if (line.tipo === 'imagem' && line.alvo && !this.midia?.readsImageTarget(line.alvo, reader, now)) throw new ProtocolError('nao_encontrado')
     // 0.11.0 part 2: an edit is read only while the publication it edits is on air (moderation that hides it hides its history too)
     if (line.tipo === 'edicao') {

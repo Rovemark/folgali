@@ -9,10 +9,10 @@ export const POST_PATH = new RegExp(`^/v1/postagens/${ID}$`)
 export const REPLIES_PATH = new RegExp(`^/v1/postagens/${ID}/respostas\\?ordem=antigas&limite=50$`)
 export const TOPIC_PATH = new RegExp(`^/v1/topicos/${ID}$`)
 export const UPDATE_PATH = new RegExp(`^/v1/paginas/${ID}/atualizacoes\\?completo=1&limite=50$`)
-export const OBJECT_PATH = new RegExp(`^/v1/objetos/${ID}$`)
+export const REACTION_PATH = new RegExp(`^/v1/objetos/${ID}/minha-reacao$`)
 export const topicPath = (id: string) => `/v1/topicos/${id}`
 export const updatePath = (page: string) => `/v1/paginas/${page}/atualizacoes?completo=1&limite=50`
-export const objectPath = (id: string) => `/v1/objetos/${id}`
+export const reactionPath = (id: string) => `/v1/objetos/${id}/minha-reacao`
 export const postPath = (post: string) => `/v1/postagens/${post}`
 export const repliesPath = (post: string) => `/v1/postagens/${post}/respostas?ordem=antigas&limite=50`
 /** The read credential of the protocol (packages/protocol/src/read.js); group 1 is the reader's uid. */

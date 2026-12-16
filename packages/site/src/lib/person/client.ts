@@ -1,7 +1,6 @@
 // The browser side of a person writing on folgali: talks only to this site's own API (/api/person...), which asks Rovemark for the
 // attestation and carries the signed envelope to the relay. The device key signs here and never leaves.
-import { liveIds } from './reaction-ids'
-import { MAX_READS, OBJECT_ID, postPath, repliesPath, topicPath, updatePath, objectPath } from './reads'
+import { MAX_READS, OBJECT_ID, postPath, repliesPath, topicPath, updatePath, reactionPath } from './reads'
 import { signUpload } from './media'
 import { deviceKey, saveAttestation, signObject, signRead, signReadCredential, storedDevice, usableAttestation, type Attestation, type SignedObject } from './device'
 
@@ -152,6 +151,8 @@ export async function signedRead<T>(path: string): Promise<T> {
   return api<T>('POST', '/api/person/read', { path, auth })
 }
 
+export type OwnReaction = string | { kind: string; id: string } | null
+
 /** A post on screen whose reaction is asked: replies are read through their post's reply list (the relay has no reply detail). */
 export interface ReactionTarget {
   kind?: 'forum' | 'topic' | 'update'
@@ -166,7 +167,7 @@ export interface ReactionTarget {
  * with the device key (nothing is stored, nothing new is created) and this site's route carries them. Empty when this browser never
  * signed as a person, when the session ended or when another device published last (the relay knows only the latest key).
  */
-export async function myReactions(targets: ReactionTarget[]): Promise<Record<string, string | null>> {
+export async function myReactions(targets: ReactionTarget[]): Promise<Record<string, OwnReaction>> {
   const device = await storedDevice()
   const uid = device?.attestation?.uid
   if (!device || !uid) return {}
@@ -174,42 +175,30 @@ export async function myReactions(targets: ReactionTarget[]): Promise<Record<str
   for (const t of targets) {
     if (!OBJECT_ID.test(t.id)) continue
     if (t.kind === 'topic') paths.add(topicPath(t.id))
-    else if (t.kind === 'forum') paths.add(objectPath(t.id))
+    else if (t.kind === 'forum') paths.add(reactionPath(t.id))
     else if (t.kind === 'update' && t.page && OBJECT_ID.test(t.page)) {
       paths.add(updatePath(t.page))
       // A paged feed may show an update older than the page's first 50 items.
-      paths.add(objectPath(t.id))
+      paths.add(reactionPath(t.id))
     } else if (t.parent && OBJECT_ID.test(t.parent)) paths.add(repliesPath(t.parent))
     else paths.add(postPath(t.id))
   }
   if (!paths.size) return {}
   const t = nowS()
-  const found: Record<string, string | null> = {}
-  type Batch = { reactions: Record<string, string | null>; hints?: Record<string, string>; receipts?: Record<string, string> }
-  const read = async (path: string, target?: string) => ({ path, target, credential: await signReadCredential(device.privateKey, { uid, path, t }) })
+  const found: Record<string, OwnReaction> = {}
+  type Batch = { reactions: Record<string, string | null>; ids?: Record<string, string> }
   const list = [...paths]
-  const hints = new Map<string, string>()
   for (let i = 0; i < list.length; i += MAX_READS) {
-    const reads = await Promise.all(list.slice(i, i + MAX_READS).map(path => read(path)))
+    const reads = await Promise.all(list.slice(i, i + MAX_READS).map(async path => ({
+      path, credential: await signReadCredential(device.privateKey, { uid, path, t }),
+    })))
     try {
       const r = await api<Batch>('POST', '/api/person/reactions', { reads })
-      Object.assign(found, r.reactions)
-      for (const [target, id] of Object.entries(r.hints ?? {})) {
-        if (OBJECT_ID.test(id) && targets.some(item => item.kind && item.id === target)) hints.set(target, id)
+      for (const [target, kind] of Object.entries(r.reactions)) {
+        const id = r.ids?.[target]
+        found[target] = kind && id && OBJECT_ID.test(id) ? { kind, id } : kind
       }
     } catch { /* a refused batch leaves the page as drawn */ }
-  }
-  const entries = [...hints]
-  for (let i = 0; i < entries.length; i += MAX_READS) {
-    const reads = await Promise.all(entries.slice(i, i + MAX_READS).map(([target, id]) => read(objectPath(id), target)))
-    try {
-      const r = await api<Batch>('POST', '/api/person/reactions', { reads })
-      for (const [target, id] of Object.entries(r.receipts ?? {})) {
-        if (hints.get(target) !== id) continue
-        found[target] = r.reactions[target]
-        liveIds.set(target, id)
-      }
-    } catch { /* preserve any first-pass results */ }
   }
   return found
 }

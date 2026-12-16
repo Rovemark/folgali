@@ -46,6 +46,14 @@ it.each([['topic', 'curtir', 'Curtir: 2'], ['reply', 'util', 'Útil: 1']])('sign
   expect(h.publish).toHaveBeenLastCalledWith('remocao-pelo-autor', { alvo: 'receipt' })
   expect(h.bridge).not.toHaveBeenCalled()
 })
+it('removes the signed reply reaction directly after a reload', async () => {
+  h.myReactions.mockResolvedValue({ reply: { kind: 'util', id: 'from-relay' } })
+  render(buttons('reply'))
+  const useful = screen.getByRole('button', { name: 'Útil: 1' })
+  await waitFor(() => expect(useful).toHaveAttribute('aria-pressed', 'true'))
+  await userEvent.click(useful)
+  expect(h.publish.mock.calls).toEqual([['remocao-pelo-autor', { alvo: 'from-relay' }]])
+})
 it('restores a reaction once and rolls back a refused switch', async () => {
   h.myReactions.mockResolvedValue({ update: 'util' })
   h.publish.mockRejectedValue(new PersonError(429, 'limite'))
