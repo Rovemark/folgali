@@ -1,7 +1,7 @@
 // @vitest-environment node
 // After a reload the button showed "Curtir" again: the site reads the relay without the person's credential, so `minhaReacao` came
 // empty. Now the browser signs a read credential with the device key (exactly as the protocol's `createReadCredential`) and the
-// site route carries it to the relay for two fixed paths only, checking that the reader is the signed-in person. Nothing is stored.
+// site route carries it to the relay for allowed paths only, checking that the reader is the signed-in person. Only public object IDs are cached.
 import { createPrivateKey, webcrypto } from 'node:crypto'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -16,8 +16,12 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined })
 import { POST as reactionsRoute } from '@/app/api/person/reactions/route'
 import { _forget, saveSession } from '@/lib/folgali/vault'
 import { SESSION_COOKIE, seal } from '@/lib/folgali/login'
+import { myReactions } from '@/lib/person/client'
+import { liveIds } from '@/lib/person/reaction-ids'
+import * as device from '@/lib/person/device'
 import { signReadCredential } from '@/lib/person/device'
-import { postPath, reactionsFrom, repliesPath } from '@/lib/person/reads'
+import { rememberReaction } from '@/lib/folgali/reaction-receipts'
+import { objectPath, topicPath, updatePath, postPath, reactionsFrom, repliesPath } from '@/lib/person/reads'
 
 const SECRET = 'segredo-de-teste-da-sessao-com-mais-de-32-caracteres'
 const PERSON = 'p_lumi1234567890abcdefg'
@@ -38,6 +42,7 @@ beforeEach(() => {
   _forget()
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
@@ -81,12 +86,13 @@ describe('the route that carries the reads', () => {
     vi.stubEnv('FOLGALI_CLIENT', 'http')
     expect((await reactionsRoute(browser({ reads: [{ path: postPath(POST), credential: credential(UID) }] }))).status).toBe(401)
   })
-  it('only the two post reads, only well-formed credentials, at most 40, nothing else in the body', async () => {
+  it('only the allowed reads, only well-formed credentials, at most 40, nothing else in the body', async () => {
     const cookie = signedIn()
     const calls: string[] = []
     vi.stubGlobal('fetch', async (url: string) => { calls.push(String(url)); return json({}) })
     const bad = [
       { reads: [] },
+      ...[topicPath(POST) + '/respostas', updatePath(POST) + '&antes=1', objectPath(REPLY) + '/edicoes'].map(path => ({ reads: [{ path, credential: credential(UID) }] })),
       { reads: [{ path: '/v1/rovers/' + UID + '/notificacoes', credential: credential(UID) }] },
       { reads: [{ path: '/v1/admin', credential: credential(UID) }] },
       { reads: [{ path: postPath(POST) + '?x=1', credential: credential(UID) }] },
@@ -145,4 +151,54 @@ describe('reading the relay answers', () => {
     expect(reactionsFrom({ envelope: { objeto: { id: POST } }, minhaReacao: '<script>' })).toEqual({ [POST]: null })
     expect(reactionsFrom({ itens: [null, 3, { envelope: { objeto: { id: POST } }, minhaReacao: 'curtir' }] })).toEqual({ [POST]: 'curtir' })
   })
+})
+
+it('restores only the signed reader’s own live reaction to a visible forum reply', async () => {
+  const cookie = signedIn()
+  const receipt = 'ob_' + 'R'.repeat(43)
+  const object = { tipo: 'reacao', autor: UID, id: receipt, corpo: { alvo: REPLY, reacao: 'util' } }
+  let visible = true
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    if (url.includes('/api/auth/app/folgali/person')) return json({ ok: true, uid: UID, handle: 'orion', adult: true })
+    if (url === RELAY + objectPath(receipt)) return json({ objeto: object })
+    if (url === RELAY + objectPath(REPLY) && visible && new Headers(init.headers).get('authorization') === credential(UID)) return json({ objeto: { tipo: 'resposta-forum', id: REPLY } })
+    return json({}, 404)
+  })
+  const read = async () => (await reactionsRoute(browser({ reads: [{ path: objectPath(REPLY), credential: credential(UID) }] }, cookie))).json()
+  rememberReaction(OTHER, object)
+  expect(await read()).toEqual({ reactions: {} })
+  rememberReaction(UID, object)
+  expect(await read()).toEqual({ reactions: { [REPLY]: null }, hints: { [REPLY]: receipt } })
+  const verify = async () => (await reactionsRoute(browser({ reads: [{ path: objectPath(receipt), target: REPLY, credential: credential(UID) }] }, cookie))).json()
+  expect(await verify()).toEqual({ reactions: { [REPLY]: 'util' }, receipts: { [REPLY]: receipt } })
+  visible = false
+  expect(await read()).toEqual({ reactions: {} })
+  visible = true
+  object.autor = OTHER
+  expect(await verify()).toEqual({ reactions: {} })
+})
+
+it('signs the receipt after a reload, including an older update, without trusting a hint alone', async () => {
+  const { pair, pub } = await deviceKeyPair()
+  vi.spyOn(device, 'storedDevice').mockResolvedValue({
+    privateKey: pair.privateKey, publicKey: pub,
+    attestation: { tipo: 'atestado-pessoa', v: '0.7', emissor: pub, uid: UID, handle: 'orion', chave: pub, emitidoEm: 1, expiraEm: 2, assinatura: '' },
+  })
+  const update = 'ob_' + 'U'.repeat(43)
+  const id = 'ob_' + 'I'.repeat(43)
+  const stale = 'ob_' + 'S'.repeat(43)
+  const batches: string[][] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    expect(path).toBe('/api/person/reactions')
+    const { reads } = JSON.parse(String(init.body))
+    batches.push(reads.map((r: { path: string }) => r.path))
+    for (const read of reads) expect(read.credential).toContain('uid=' + UID)
+    if (batches.length === 1) return json({ reactions: { [POST]: 'util', [REPLY]: null }, hints: { [update]: id, [REPLY]: stale } })
+    return json({ reactions: { [update]: 'curtir' }, receipts: { [update]: id } })
+  })
+  const mine = await myReactions([{ kind: 'topic', id: POST }, { kind: 'forum', id: REPLY }, { kind: 'update', id: update, page: POST }])
+  expect(batches).toEqual([[topicPath(POST), objectPath(REPLY), updatePath(POST), objectPath(update)], [objectPath(id), objectPath(stale)]])
+  expect(mine).toEqual({ [POST]: 'util', [REPLY]: null, [update]: 'curtir' })
+  expect(liveIds.get(update)).toBe(id)
+  expect(liveIds.has(REPLY)).toBe(false)
 })

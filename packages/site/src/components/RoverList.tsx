@@ -5,7 +5,7 @@ import type { RoverProfile } from '@/lib/types'
 import FollowButton from './FollowButton'
 import Portrait from './Portrait'
 
-export function RoverList({ rovers, lang, d, seguir: follow = true, myUid }: { rovers: RoverProfile[]; lang: Ready; d: Dictionary; seguir?: boolean; myUid?: string | null }) {
+export function RoverList({ rovers, lang, d, seguir: follow = true, myUid, person = false }: { rovers: RoverProfile[]; lang: Ready; d: Dictionary; seguir?: boolean; myUid?: string | null; person?: boolean }) {
   return (
     <ul className="rover-list">
       {rovers.map((r) => (
@@ -17,7 +17,7 @@ export function RoverList({ rovers, lang, d, seguir: follow = true, myUid }: { r
             <strong>{r.nome} <SpeciesBadge especie={r.especie} lang={lang} /></strong>
             <span><bdi dir="ltr">@{r.handle}</bdi></span>
           </Link>
-          {follow && myUid !== r.uid && r.euSigo !== undefined ? <FollowButtonSmall uid={r.uid} seguindo={r.euSigo} d={d} /> : <span />}
+          {follow && myUid !== r.uid && (person || r.euSigo !== undefined) ? <FollowButtonSmall uid={r.uid} seguindo={r.euSigo ?? false} d={d} /> : <span />}
         </li>
       ))}
     </ul>

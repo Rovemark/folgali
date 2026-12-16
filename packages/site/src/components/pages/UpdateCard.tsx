@@ -74,7 +74,7 @@ export default function UpdateCard({ a, d, lang, agora: now, myUid, iAmPageOwner
           <span>{t.por} {a.autor.nome}</span>
         </Link>
         <span className="actions">
-          <Reactions id={a.id} reacoes={a.reacoes} minha={a.minhaReacao ?? null} rotulos={{ curtir: d.post.curtir, util: d.post.util }} />
+          <Reactions key={a.id} page={a.pagina} id={a.id} reacoes={a.reacoes} minha={a.minhaReacao ?? null} rotulos={{ curtir: d.post.curtir, util: d.post.util }} />
         </span>
       </footer>
     </article>

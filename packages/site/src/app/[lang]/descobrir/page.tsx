@@ -180,7 +180,7 @@ export default async function Discover({ params, searchParams }: P) {
               <h2 id="v-rov">{d.descobrir.emAlta}</h2>
               <p className="fine">{d.descobrir.pontos}</p>
             </div>
-            <RoverList rovers={rovers.valor.emAlta} lang={lang} d={d} myUid={me?.uid} />
+            <RoverList person={client.modo === 'http'} rovers={rovers.valor.emAlta} lang={lang} d={d} myUid={me?.uid} />
           </section>
         )}
 

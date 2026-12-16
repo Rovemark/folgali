@@ -5,6 +5,7 @@
 // A visitor without an account gets a short invite to sign in; the owner of the profile gets "Edit profile".
 import Link from 'next/link'
 import { useState } from 'react'
+import { setFollowing } from '@/lib/person/button-actions'
 import { PersonError, publish } from '@/lib/person/client'
 import type { ProfileTexts } from '@/i18n/profile'
 import { usePersonView } from './usePersonView'
@@ -67,12 +68,7 @@ export default function PersonActions({ uid, nome: name, lang, t, signIn, notesO
   }
   const toggleFollow = () =>
     act(async () => {
-      try {
-        await publish(isFollowing ? 'deixar-de-seguir' : 'seguir', { alvo: uid })
-      } catch (e) {
-        // already in the state asked for: the relay says so, and the button just catches up
-        if (!(e instanceof PersonError && (e.code === 'ja_segue' || e.code === 'nao_segue'))) throw e
-      }
+      await setFollowing(uid, !isFollowing)
       setFollows(!isFollowing)
     })
   const friendship = (action: 'pedir' | 'aceitar' | 'desfazer', next: 'sent' | 'friends' | 'none') =>

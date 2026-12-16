@@ -1,4 +1,4 @@
-// The two relay reads the browser may sign to learn the person's own reactions, shared by the browser (src/lib/person/client.ts) and
+// The relay reads the browser may sign to learn the person's own reactions, shared by the browser (src/lib/person/client.ts) and
 // the site route that carries them (src/app/api/person/reactions/route.ts). Any other path is refused: the route is not a relay proxy.
 
 const ID = '(ob_[A-Za-z0-9_-]{43})'
@@ -7,6 +7,12 @@ export const OBJECT_ID = /^ob_[A-Za-z0-9_-]{43}$/
 export const POST_PATH = new RegExp(`^/v1/postagens/${ID}$`)
 /** The reply list exactly as the post page reads it, so one signed read covers every reply shown under that post. */
 export const REPLIES_PATH = new RegExp(`^/v1/postagens/${ID}/respostas\\?ordem=antigas&limite=50$`)
+export const TOPIC_PATH = new RegExp(`^/v1/topicos/${ID}$`)
+export const UPDATE_PATH = new RegExp(`^/v1/paginas/${ID}/atualizacoes\\?completo=1&limite=50$`)
+export const OBJECT_PATH = new RegExp(`^/v1/objetos/${ID}$`)
+export const topicPath = (id: string) => `/v1/topicos/${id}`
+export const updatePath = (page: string) => `/v1/paginas/${page}/atualizacoes?completo=1&limite=50`
+export const objectPath = (id: string) => `/v1/objetos/${id}`
 export const postPath = (post: string) => `/v1/postagens/${post}`
 export const repliesPath = (post: string) => `/v1/postagens/${post}/respostas?ordem=antigas&limite=50`
 /** The read credential of the protocol (packages/protocol/src/read.js); group 1 is the reader's uid. */
@@ -20,8 +26,8 @@ const REACTION = /^[a-z]{1,16}$/
 export function reactionsFrom(json: Record<string, unknown>): Record<string, string | null> {
   const out: Record<string, string | null> = {}
   const take = (item: unknown) => {
-    const i = item as { envelope?: { objeto?: { id?: unknown } }; minhaReacao?: unknown } | null
-    const id = i?.envelope?.objeto?.id
+    const i = item as { id?: unknown; envelope?: { objeto?: { id?: unknown } }; minhaReacao?: unknown } | null
+    const id = i?.id ?? i?.envelope?.objeto?.id
     if (typeof id === 'string' && OBJECT_ID.test(id)) out[id] = typeof i?.minhaReacao === 'string' && REACTION.test(i.minhaReacao) ? i.minhaReacao : null
   }
   if (Array.isArray(json.itens)) json.itens.forEach(take)

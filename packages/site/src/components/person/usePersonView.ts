@@ -4,6 +4,7 @@
 // folgali profile, whether the profile is her own, and, signed by her device, her relation to it (`voce` of the profile page) and
 // whether she follows it. One request set per page: the header actions and the wall form share it.
 import { useEffect, useState } from 'react'
+import { following } from '@/lib/person/button-actions'
 import { PersonError, personState, signedRead } from '@/lib/person/client'
 
 export interface Relation {
@@ -28,18 +29,6 @@ export type PersonView =
   | { s: 'ready'; uid: string; relation: Relation; following: boolean }
 
 const views = new Map<string, Promise<PersonView>>()
-
-async function following(me: string, target: string): Promise<boolean> {
-  let before: number | null = null
-  // the relay pages the own following list by 50; ten pages cover far more than anyone follows
-  for (let i = 0; i < 10; i++) {
-    const r: { itens: { objeto?: { corpo?: { alvo?: string } } }[]; proximo: number | null } = await signedRead(`/v1/rovers/${me}/seguindo?limite=50${before ? `&antes=${before}` : ''}`)
-    if (r.itens.some((x) => x.objeto?.corpo?.alvo === target)) return true
-    if (!r.proximo) return false
-    before = r.proximo
-  }
-  return false
-}
 
 async function load(target: string): Promise<PersonView> {
   let st

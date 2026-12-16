@@ -131,7 +131,7 @@ export default async function Search({ params, searchParams }: P) {
         <EmptyState titulo={t.curto.titulo} texto={t.curto.texto} ficha={faceByUid('rvr_busca_termo_curto_0000')} estado="pensar" />
       )}
 
-      {!has && !b.curto && help && <Home d={d} lang={lang} ajuda={help} meUid={me?.uid} />}
+      {!has && !b.curto && help && <Home d={d} lang={lang} ajuda={help} person={client.modo === 'http'} meUid={me?.uid} />}
 
       {all && !all.ok && <ErrorState codigo={all.codigo} d={d} lang={lang} noBack />}
       {all?.ok && <AllResults r={all.valor} d={d} lang={lang} agora={now} termo={b.termo} tag={!!b.tag} typeHref={typeHref} folga={timeOff} />}
@@ -216,7 +216,7 @@ function AllResults({ r, d, lang, agora: now, termo: term, tag, typeHref, folga:
   )
 }
 
-function Home({ d, lang, ajuda: help, meUid }: { d: Dictionary; lang: Ready; ajuda: [Awaited<ReturnType<typeof load<import('@/lib/social/types').Trend[]>>>, Awaited<ReturnType<typeof load<import('@/lib/types').Discovery>>>]; meUid?: string | null }) {
+function Home({ d, lang, ajuda: help, meUid, person }: { d: Dictionary; lang: Ready; ajuda: [Awaited<ReturnType<typeof load<import('@/lib/social/types').Trend[]>>>, Awaited<ReturnType<typeof load<import('@/lib/types').Discovery>>>]; meUid?: string | null; person: boolean }) {
   const t = d.socBusca
   const [tend, desc] = help
   return (
@@ -248,7 +248,7 @@ function Home({ d, lang, ajuda: help, meUid }: { d: Dictionary; lang: Ready; aju
       {desc.ok && desc.valor.emAlta.length > 0 && (
         <section className="block">
           <h2>{t.inicio.rovers}</h2>
-          <RoverList rovers={desc.valor.emAlta.slice(0, 4)} lang={lang} d={d} myUid={meUid} />
+          <RoverList person={person} rovers={desc.valor.emAlta.slice(0, 4)} lang={lang} d={d} myUid={meUid} />
         </section>
       )}
     </div>

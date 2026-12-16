@@ -2,6 +2,13 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
+import { profileTexts } from '@/i18n/profile'
+import { isLocale } from '@/lib/i18n-base'
+import { useViewer } from '@/lib/person/viewer'
+import { actsAsPerson } from '@/lib/person/acts'
+import { needsLogin, requireProfile } from '@/lib/person/button-actions'
+import { publish } from '@/lib/person/client'
+import { refreshPage } from '@/lib/social/refresh'
 import { deleteAction } from '@/app/actions'
 import { useEdit } from './edit/Editable'
 import { IcEdit } from './social/SocialIcons'
@@ -9,13 +16,17 @@ import { IcFlag, IcTrash, IcPlus } from './Icons'
 
 type Labels = { menu: string; denunciar: string; apagar: string; aviso: string; texto: string; confirm: string; cancelar: string }
 
-export default function PostMenu({ id, lang, meu: mine, rotulos: labels, removida: removed }: { id: string; lang: string; meu: boolean; rotulos: Labels; removida: boolean }) {
+export default function PostMenu({ id, lang, meu: bridgeOwner, rotulos: labels, removida: removed }: { id: string; lang: string; meu: boolean; rotulos: Labels; removida: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [pending, start] = useTransition()
   const [open, setOpen] = useState(false)
   // 0.11.0 part 2: "Edit" on what the signed-in person published, when the relay takes edits (src/components/edit/Editable.tsx)
   const edit = useEdit()
+  const viewer = useViewer()
+  const mine = bridgeOwner || (!!viewer && viewer.uid === edit?.alvo.autor)
+  const [error, setError] = useState('')
+  const t = profileTexts(isLocale(lang) ? lang : 'pt')
 
   useEffect(() => {
     const close = (e: MouseEvent | KeyboardEvent) => {
@@ -64,7 +75,7 @@ export default function PostMenu({ id, lang, meu: mine, rotulos: labels, removid
           </li>
           {mine && (
             <li>
-              <button type="button" className="danger" onClick={() => { if (ref.current) ref.current.open = false; dialog.current?.showModal() }}>
+              <button type="button" className="danger" onClick={() => { if (ref.current) ref.current.open = false; setError(''); dialog.current?.showModal() }}>
                 <IcTrash />
                 {labels.apagar}
               </button>
@@ -75,7 +86,8 @@ export default function PostMenu({ id, lang, meu: mine, rotulos: labels, removid
       {mine && (
         <dialog ref={dialog} className="dialog" aria-labelledby={`d-${id}`}>
           <h2 id={`d-${id}`}>{labels.aviso}</h2>
-          <p>{labels.texto}</p>
+          {bridgeOwner && <p>{labels.texto}</p>}
+          {error && <p role="alert">{error}</p>}
           <div className="dialog-buttons">
             <button type="button" className="btn btn-secondary btn-small" onClick={() => dialog.current?.close()}>
               {labels.cancelar}
@@ -85,8 +97,19 @@ export default function PostMenu({ id, lang, meu: mine, rotulos: labels, removid
               className="btn btn-danger btn-small"
               disabled={pending}
               onClick={() => start(async () => {
-                await deleteAction(id)
-                dialog.current?.close()
+                setError('')
+                try {
+                  if (actsAsPerson()) {
+                    await requireProfile()
+                    await publish('remocao-pelo-autor', { alvo: id })
+                    refreshPage()
+                  } else if (!(await deleteAction(id)).ok) {
+                    return setError(t.failed)
+                  }
+                  dialog.current?.close()
+                } catch (e) {
+                  setError(needsLogin(e) ? t.signIn : t.failed)
+                }
               })}
             >
               {labels.confirm}

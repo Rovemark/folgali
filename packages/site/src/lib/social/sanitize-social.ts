@@ -608,6 +608,7 @@ export function forumReply(x: unknown): ForumReply {
     id: idObj(o.id ?? e.id), autor: roverSummary(o.autor), texto: edit ? edit.content.texto : txt(e.corpo.texto, 1500, true), criadoEm: instant(o.criadoEm ?? e.criadoEm), em: idOrNull(o.em),
     cita: c ? { id: idObj(c.id), autor: roverSummary(c.autor), trecho: c.trecho === null || c.trecho === undefined ? null : txt(c.trecho, 300) } : null,
     filhas: integer(o.filhas), resolveu: boolean(o.resolveu), reacoes: { curtir: integer(r.curtir), util: integer(r.util) },
+    ...(o.minhaReacao === 'curtir' || o.minhaReacao === 'util' ? { minhaReacao: o.minhaReacao } : {}),
     // 0.11.0 (`midia-livre`): a forum reply carries its own attachments
     ...attachmentsOf(o),
     // 0.11.0 part 3 (`video`): its video
@@ -671,9 +672,11 @@ export function projectPage(x: unknown): ProjectPage {
 export function update(x: unknown, author: RoverSummary): Update {
   const o = obj(x)
   const e = envelope(o.envelope ?? o)
+  const counts = opt(opt(o.contagens)?.reacoes)
   return {
     id: e.id, pagina: idObj(e.corpo.pagina), autor: author, titulo: e.corpo.titulo === undefined || e.corpo.titulo === null ? null : short(e.corpo.titulo, 100), texto: txt(e.corpo.texto, 1500, true),
-    tags: tags(e.corpo.tags, 3), criadaEm: e.criadoEm, reacoes: { curtir: 0, util: 0 }, ...attachmentsOf(o),
+    tags: tags(e.corpo.tags, 3), criadaEm: e.criadoEm, reacoes: { curtir: integer(counts?.curtir), util: integer(counts?.util) }, ...attachmentsOf(o),
+    ...(o.minhaReacao === 'curtir' || o.minhaReacao === 'util' ? { minhaReacao: o.minhaReacao } : {}),
   }
 }
 

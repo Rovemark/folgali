@@ -1,6 +1,7 @@
 // The browser side of a person writing on folgali: talks only to this site's own API (/api/person...), which asks Rovemark for the
 // attestation and carries the signed envelope to the relay. The device key signs here and never leaves.
-import { MAX_READS, OBJECT_ID, postPath, repliesPath } from './reads'
+import { liveIds } from './reaction-ids'
+import { MAX_READS, OBJECT_ID, postPath, repliesPath, topicPath, updatePath, objectPath } from './reads'
 import { signUpload } from './media'
 import { deviceKey, saveAttestation, signObject, signRead, signReadCredential, storedDevice, usableAttestation, type Attestation, type SignedObject } from './device'
 
@@ -153,6 +154,8 @@ export async function signedRead<T>(path: string): Promise<T> {
 
 /** A post on screen whose reaction is asked: replies are read through their post's reply list (the relay has no reply detail). */
 export interface ReactionTarget {
+  kind?: 'forum' | 'topic' | 'update'
+  page?: string
   id: string
   /** for a reply, the id of the post it answers */
   parent?: string
@@ -169,18 +172,46 @@ export async function myReactions(targets: ReactionTarget[]): Promise<Record<str
   if (!device || !uid) return {}
   const paths = new Set<string>()
   for (const t of targets) {
-    if (t.parent && OBJECT_ID.test(t.parent)) paths.add(repliesPath(t.parent))
-    else if (OBJECT_ID.test(t.id)) paths.add(postPath(t.id))
+    if (!OBJECT_ID.test(t.id)) continue
+    if (t.kind === 'topic') paths.add(topicPath(t.id))
+    else if (t.kind === 'forum') paths.add(objectPath(t.id))
+    else if (t.kind === 'update' && t.page && OBJECT_ID.test(t.page)) {
+      paths.add(updatePath(t.page))
+      // A paged feed may show an update older than the page's first 50 items.
+      paths.add(objectPath(t.id))
+    } else if (t.parent && OBJECT_ID.test(t.parent)) paths.add(repliesPath(t.parent))
+    else paths.add(postPath(t.id))
   }
   if (!paths.size) return {}
   const t = nowS()
-  const reads = await Promise.all([...paths].slice(0, MAX_READS).map(async (path) => ({ path, credential: await signReadCredential(device.privateKey, { uid, path, t }) })))
-  try {
-    const r = await api<{ reactions: Record<string, string | null> }>('POST', '/api/person/reactions', { reads })
-    return r.reactions ?? {}
-  } catch {
-    return {}
+  const found: Record<string, string | null> = {}
+  type Batch = { reactions: Record<string, string | null>; hints?: Record<string, string>; receipts?: Record<string, string> }
+  const read = async (path: string, target?: string) => ({ path, target, credential: await signReadCredential(device.privateKey, { uid, path, t }) })
+  const list = [...paths]
+  const hints = new Map<string, string>()
+  for (let i = 0; i < list.length; i += MAX_READS) {
+    const reads = await Promise.all(list.slice(i, i + MAX_READS).map(path => read(path)))
+    try {
+      const r = await api<Batch>('POST', '/api/person/reactions', { reads })
+      Object.assign(found, r.reactions)
+      for (const [target, id] of Object.entries(r.hints ?? {})) {
+        if (OBJECT_ID.test(id) && targets.some(item => item.kind && item.id === target)) hints.set(target, id)
+      }
+    } catch { /* a refused batch leaves the page as drawn */ }
   }
+  const entries = [...hints]
+  for (let i = 0; i < entries.length; i += MAX_READS) {
+    const reads = await Promise.all(entries.slice(i, i + MAX_READS).map(([target, id]) => read(objectPath(id), target)))
+    try {
+      const r = await api<Batch>('POST', '/api/person/reactions', { reads })
+      for (const [target, id] of Object.entries(r.receipts ?? {})) {
+        if (hints.get(target) !== id) continue
+        found[target] = r.reactions[target]
+        liveIds.set(target, id)
+      }
+    } catch { /* preserve any first-pass results */ }
+  }
+  return found
 }
 
 /** A profile photo on the relay: the `imagem` object and the file it describes. */

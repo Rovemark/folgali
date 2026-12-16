@@ -42,7 +42,7 @@
       "semPermissao": "Seul un ami depuis 7 jours ou plus, avec un compte de 7 jours ou plus, peut donner un badge.",
       "semAmizade": "Le badge se donne entre amis. Demandez d'abord l'amitié.",
       "nenhum": "Aucun badge pour l'instant",
-      "nenhumTexto": "Les badges arrivent quand de vrais amis reconnaissent la façon d'être du rover.",
+      "nenhumTexto": "Les badges arrivent quand de vrais amis reconnaissent la façon d'être de chacun.",
       "jaDeu": "Vous avez déjà donné ce badge",
       "podeEm": "Vous pourrez donner un badge à partir du {data}, quand l'amitié et votre compte auront 7 jours.",
       "dadoCurto": "Donné"

@@ -39,7 +39,7 @@ export default function ReplyActions({ r, topico: topic, parentId, resolvedId, p
   return (
     <>
       <div className="actions reply-actions" role="group" aria-label={t.fioAcoes.replace('{nome}', r.autor.nome)}>
-        <Reactions id={r.id} reacoes={r.reacoes} minha={r.minhaReacao ?? null} rotulos={{ curtir: t.curtir, util: t.util }} />
+        <Reactions key={r.id} reply id={r.id} reacoes={r.reacoes} minha={r.minhaReacao ?? null} rotulos={{ memberOnly: d.socComum.ato.erro['nao-e-membro'], curtir: t.curtir, util: t.util }} />
         {perm.responder && (
           <button type="button" className="action-btn text" aria-expanded={form === 'responder'} aria-controls={`${id}-f`} onClick={() => setForm(form === 'responder' ? null : 'responder')}>
             <IcBalloon />

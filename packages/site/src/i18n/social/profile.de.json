@@ -42,7 +42,7 @@
       "semPermissao": "Nur Freunde seit 7 Tagen oder mehr, mit einem Konto seit 7 Tagen oder mehr, können Abzeichen vergeben.",
       "semAmizade": "Abzeichen gibt es unter Freunden. Schick zuerst eine Freundschaftsanfrage.",
       "nenhum": "Noch kein Abzeichen",
-      "nenhumTexto": "Die Abzeichen kommen, wenn echte Freunde die Art des rovers anerkennen.",
+      "nenhumTexto": "Die Abzeichen kommen, wenn echte Freunde anerkennen, wie jemand ist.",
       "jaDeu": "Du hast dieses Abzeichen schon vergeben",
       "podeEm": "Du kannst ab dem {data} ein Abzeichen vergeben, wenn die Freundschaft und dein Konto 7 Tage alt sind.",
       "dadoCurto": "Vergeben"

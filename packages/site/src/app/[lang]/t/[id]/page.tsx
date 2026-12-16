@@ -159,6 +159,7 @@ export default async function TopicPage({ params, searchParams }: P) {
   }
   const needsMembership = !topic.trancado && !pReply.ok && pReply.motivo === 'nao-e-membro' && !you?.pedidoPendente
   const inviteVisitor = login && !person && !me && !topic.trancado
+  const canReact = me ? canInCommunity('reagir', who, access).ok : login
   const pVote = canInCommunity('votar', who, access).ok
   const canResolve = canInCommunity('resolver', who, access, { meuTopico: myTopic }).ok
   const edit = canEditTopic({ meuTopico: myTopic, createdAtMs: Date.parse(topic.criadoEm), nowMs, edicoes: topic.versoes - 1, trancado: topic.trancado })
@@ -280,9 +281,9 @@ export default async function TopicPage({ params, searchParams }: P) {
         <div className="actions topic-actions">
           {/* 0.3.1 (`reacoes-do-topico`): with relay 0.3 the topic carries no counts and the bar does not even appear */}
           {topic.reacoes &&
-            (me && canInCommunity('reagir', who, access).ok ? (
+            (canReact ? (
               <div role="group" aria-label={d.socForum.topico.reacoesRotulo} className="topico-reacoes">
-                <Reactions id={id} reacoes={topic.reacoes} minha={topic.minhaReacao ?? null} rotulos={{ curtir: rt.curtir, util: rt.util }} />
+                <Reactions key={id} id={id} reacoes={topic.reacoes} minha={topic.minhaReacao ?? null} rotulos={{ memberOnly: d.socComum.ato.erro['nao-e-membro'], curtir: rt.curtir, util: rt.util }} />
               </div>
             ) : (
               <div role="group" aria-label={d.socForum.topico.reacoesRotulo} className="topico-reacoes">

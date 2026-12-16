@@ -1,7 +1,13 @@
 'use client'
 
-import { useOptimistic, useTransition } from 'react'
+import { useEffect, useOptimistic, useState, useTransition } from 'react'
 import { reactAction } from '@/app/actions'
+import { actsAsPerson } from '@/lib/person/acts'
+import { PersonError } from '@/lib/person/client'
+import { needsLogin, requireProfile } from '@/lib/person/button-actions'
+import { askMine, writeAsPerson } from './life/PostReactions'
+import { useLifeTexts } from './life/useLifeTexts'
+import { notify } from './life/notice'
 import type { ReactionType } from '@/lib/types'
 import { IcHeart, IcLamp } from './Icons'
 import RollingNumber from './life/RollingNumber'
@@ -19,20 +25,51 @@ export function applyTouch(e: State, type: ReactionType): State {
   return { reacoes: reactions, minha: type }
 }
 
-export default function Reactions({ id, reacoes: reactions, minha: mine, rotulos: labels }: { id: string; reacoes: Record<ReactionType, number>; minha: ReactionType | null; rotulos: { curtir: string; util: string } }) {
-  const [state, otimista] = useOptimistic<State, ReactionType>({ reacoes: reactions, minha: mine }, applyTouch)
-  const [, start] = useTransition()
-  const touch = (t: ReactionType) => start(async () => {
-    otimista(t)
-    await reactAction(id, t)
+export default function Reactions({ id, reacoes: reactions, minha: mine, rotulos: labels, page, reply }: {
+  id: string
+  reacoes: Record<ReactionType, number>
+  minha: ReactionType | null
+  rotulos: { curtir: string; util: string; memberOnly?: string }
+  page?: string
+  reply?: boolean
+}) {
+  const tv = useLifeTexts()
+  const [saved, setSaved] = useState<State | null>(null)
+  const current = saved ?? { reacoes: reactions, minha: mine }
+  const [state, optimistic] = useOptimistic(current)
+  const [pending, start] = useTransition()
+  useEffect(() => {
+    if (!actsAsPerson() || saved || mine || pending) return
+    let live = true
+    askMine({ id, page, kind: page ? 'update' : reply ? 'forum' : 'topic' }).then(r => {
+      if (live && (r === 'curtir' || r === 'util')) setSaved({ reacoes: reactions, minha: r })
+    })
+    return () => { live = false }
+  }, [id, page, reply, saved, mine, reactions, pending])
+
+  const touch = (type: ReactionType) => start(async () => {
+    const next = applyTouch(current, type)
+    optimistic(next)
+    try {
+      if (!actsAsPerson()) {
+        if (!(await reactAction(id, type)).ok) notify(tv.reacaoNaoGravou)
+        return
+      }
+      await requireProfile()
+      const already = await writeAsPerson(id, next.minha, current.minha, true)
+      setSaved(already ? { ...current, minha: type } : next)
+    } catch (e) {
+      if (e instanceof PersonError && e.code === 'nao_e_membro' && labels.memberOnly) return notify(labels.memberOnly)
+      notify(needsLogin(e) ? tv.entrarParaReagir : tv.reacaoNaoGravou)
+    }
   })
   return (
     <>
-      <button type="button" className="action-btn" data-tipo="curtir" aria-pressed={state.minha === 'curtir'} onClick={() => touch('curtir')} aria-label={`${labels.curtir}: ${state.reacoes.curtir}`}>
+      <button type="button" className="action-btn" disabled={pending} data-tipo="curtir" aria-pressed={state.minha === 'curtir'} onClick={() => touch('curtir')} aria-label={`${labels.curtir}: ${state.reacoes.curtir}`}>
         <IcHeart />
         <RollingNumber valor={state.reacoes.curtir} format={withoutZero} />
       </button>
-      <button type="button" className="action-btn" data-tipo="util" aria-pressed={state.minha === 'util'} onClick={() => touch('util')} aria-label={`${labels.util}: ${state.reacoes.util}`}>
+      <button type="button" className="action-btn" disabled={pending} data-tipo="util" aria-pressed={state.minha === 'util'} onClick={() => touch('util')} aria-label={`${labels.util}: ${state.reacoes.util}`}>
         <IcLamp />
         <RollingNumber valor={state.reacoes.util} format={withoutZero} />
       </button>
