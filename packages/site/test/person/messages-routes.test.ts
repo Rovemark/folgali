@@ -15,7 +15,7 @@ import { POST as readRoute } from '@/app/api/person/read/route'
 import { POST as publishRoute } from '@/app/api/person/publish/route'
 import { _forget, recordConsent, saveSession } from '@/lib/folgali/vault'
 import { SESSION_COOKIE, seal } from '@/lib/folgali/login'
-import { cipherKeyPath, conversationPath, conversationsPath, friendsPath, messageReadOwner, messagesPath, profilePath } from '@/lib/person/reads'
+import { cipherKeyPath, conversationPath, conversationsPath, friendsPath, messageReadOwner, messagesPath, noticeCountPath, profilePath } from '@/lib/person/reads'
 import { messagesInfoOf } from '@/lib/person/messages-info'
 
 const SECRET = 'segredo-de-teste-da-sessao-com-mais-de-32-caracteres'
@@ -73,6 +73,24 @@ describe('the closed list of message reads', () => {
 })
 
 describe('/api/person/read with message paths', () => {
+  it('only forwards a signed notice count for the current person', async () => {
+    const cookie = signedIn()
+    const path = noticeCountPath(UID, 42)
+    const seen: string[] = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (url.includes('/api/auth/app/folgali/person')) return json({ ok: true, uid: UID, handle: 'orion', adult: true })
+      expect(new Headers(init.headers).get('authorization')).toBe(credential(UID))
+      seen.push(url)
+      return json({ novas: 3 })
+    })
+    const read = (path: string) => readRoute(req('read', { path, auth: credential(UID) }, cookie))
+    expect((await read(noticeCountPath(OTHER, 42))).status).toBe(403)
+    expect((await read(path + '&desde=0')).status).toBe(400)
+    const result = await read(path)
+    expect(await result.json()).toEqual({ novas: 3 })
+    expect(result.headers.get('cache-control')).toBe('no-store')
+    expect(seen).toEqual([RELAY + path])
+  })
   it('reading the conversations of someone else is refused before the relay is asked, even with a well-formed own credential', async () => {
     const cookie = signedIn()
     const calls: string[] = []

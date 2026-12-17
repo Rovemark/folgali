@@ -23,6 +23,7 @@
 .gallery-item { position: relative; }
 .gallery-open { display: block; inline-size: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: zoom-in; border-radius: var(--raio-peq); }
 .gallery-open:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.gallery[data-n="1"] li { max-inline-size: calc(520px * var(--ratio)); }
 .gallery[data-n="1"] .imagem-rede { max-block-size: 520px; }
 .gallery:not([data-n="1"]) .gallery-open .imagem-rede { aspect-ratio: 1 / 1 !important; }
 .gallery:not([data-n="1"]) .gallery-open .imagem-rede img { object-fit: cover; }

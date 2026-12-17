@@ -4,6 +4,7 @@
 
 import { cache } from 'react'
 import type { NetworkClient } from './network-client'
+import { repliesPath } from './person/reads'
 import { isSignable } from './person/signable'
 import { HttpSocialRead, type Level } from './social/http/read'
 import { readRetrySeconds, relayCode } from './social/http/errors'
@@ -515,19 +516,33 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     return { itens: items.slice(0, 30) }
   }
 
+  async postReplies(id: string, cursor?: string): Promise<Page<Post>> {
+    if (!isObjectId(id) || (cursor !== undefined && !/^\d{1,16}$/.test(cursor))) throw new NetworkError('invalido', 'Invalid reply page')
+    const page = this.itemPage(await this.ler(repliesPath(id, cursor), 'opcional'), 'resposta')
+    if (page.proximo && (!/^\d{1,16}$/.test(page.proximo) || page.proximo === cursor)) throw new NetworkError('indisponivel', 'Invalid reply cursor')
+    return page
+  }
+
+  // The publication stands without its replies: a list that fails (rate limit, or a relay that does not list a reply's
+  // replies) leaves them out of the page instead of taking the page down.
+  private async firstReplies(id: string): Promise<Pick<PostDetail, 'respostas' | 'nextReplies'>> {
+    const page = await this.postReplies(id).catch(() => undefined)
+    return page ? { respostas: page.itens, nextReplies: page.proximo } : { respostas: [] }
+  }
+
   /** A post or reply. On a relay 0.3 it does not list the replies to a post (`respostas` comes empty); 0.3.1 lists them. The parent of a reply comes from the relay itself. */
   async getObject(id: string): Promise<PostDetail> {
     if (!isObjectId(id)) throw new NetworkError('nao-encontrado', 'não encontrado')
     // 0.3.1: the post with the real counts and the listed replies. If the id is not a post's (a reply, for example) the relay
     // answers 404 and the previous path still applies.
     if (await this.suporta('postagem-detalhe')) {
+      let post: Post | undefined
       try {
-        const post = this.postFromItem(await this.ler(`/v1/postagens/${id}`, 'opcional'))
-        const list = await this.ler(`/v1/postagens/${id}/respostas?ordem=antigas&limite=50`, 'opcional').catch(() => ({ itens: [] }))
-        return { postagem: post, respostas: this.itemPage(list).itens }
+        post = this.postFromItem(await this.ler(`/v1/postagens/${id}`, 'opcional'))
       } catch (error) {
         if (!(error instanceof NetworkError && error.codigo === 'nao-encontrado')) throw error
       }
+      if (post) return { postagem: post, ...await this.firstReplies(id) }
     }
     const envelope = await this.call('GET', `/v1/objetos/${id}`)
     const path = await objectPath(id, envelope, (uid) => this.getRover(uid))
@@ -538,10 +553,8 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
       : undefined
     // A reply's own conversation (relay of 30/11/2026 on): the replies to it, and from the 8th level on everything below it, flat.
     // An older relay answers 404 for a reply's id there, and the page shows the reply with its parent, as before.
-    const replies = post.respondeA && (await this.suporta('postagem-detalhe'))
-      ? await this.ler(`/v1/postagens/${id}/respostas?ordem=antigas&limite=50`, 'opcional').then((l) => this.itemPage(l).itens).catch(() => [] as Post[])
-      : []
-    return { postagem: post, ...(parent ? { pai: parent } : {}), respostas: replies }
+    const replies = post.respondeA && (await this.suporta('postagem-detalhe')) ? await this.firstReplies(id) : { respostas: [] }
+    return { postagem: post, ...(parent ? { pai: parent } : {}), ...replies }
   }
 
   async denunciar(input: ReportEntry): Promise<void> {

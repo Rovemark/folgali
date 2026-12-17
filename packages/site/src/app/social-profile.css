@@ -42,7 +42,8 @@
 /* ---------- selos: medalhas bordadas ---------- */
 .pf-badge-list { display: grid; gap: 10px; padding: 14px; border-radius: var(--raio); background: color-mix(in oklch, var(--pelucia) 10%, var(--tecido-2)); }
 .pf-badges-head { display: grid; gap: 2px; }
-.pf-medals { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px 8px; }
+/* four medals: 120 px makes them two by two in the side column, not three and one */
+.pf-medals { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px 8px; }
 .pf-medal { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
 .pf-medal strong { font-family: var(--f-display); font-size: 16px; font-weight: 800; margin-top: 4px; }
 .pf-medal small { font-size: 14px; color: var(--tinta-2); }
@@ -150,7 +151,8 @@
 /* ---------- friends and relations page ---------- */
 .pf-block { display: grid; gap: 10px; align-content: start; padding: 18px; border-radius: var(--raio); background: var(--tecido); border: 1px solid var(--linha); }
 .pf-block h2 { font-size: 22px; display: flex; align-items: baseline; gap: 10px; }
-.pf-rows { display: grid; gap: 6px; }
+/* wider than the 8 px between a person and their own button: the button stays visibly theirs, and the faces no longer touch */
+.pf-rows { display: grid; gap: 14px; }
 .pf-rows > li { display: grid; gap: 8px; }
 .pf-rows .card-rover { flex-wrap: wrap; row-gap: 8px; }
 .pf-rows .card-rover-extra { margin-inline-start: 56px; }
@@ -226,7 +228,7 @@
 .pf-friend strong, .pf-group-text strong { font-weight: 700; }
 .pf-group, .pf-block { background: transparent; border: 1px solid var(--linha); }
 .pf-block h2 { font-size: 18px; }
-.pf-notices { gap: 0; border-top: 1px solid var(--linha); }
+.pf-notices { gap: 0; }
 .pf-notice { background: transparent; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; padding: 14px 0; }
 .pf-notice[data-novo='true'] { background: transparent; border-inline-start: 3px solid var(--acao); padding-inline-start: 14px; box-shadow: none; }
 .pf-at { font-weight: 800; }

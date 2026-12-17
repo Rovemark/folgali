@@ -23,7 +23,7 @@
 .vocab-chip[data-cor='cinza'] { --voc-h: 268; --voc-c: 0.012; }
 
 /* filters by brand: the chip inside a 44 px link, with the selected one highlighted by a ring (and not only by color) */
-.vocab-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.vocab-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .vocab-filter { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border-radius: var(--raio-peq); flex: none; }
 .vocab-filter:hover { text-decoration: none; }
 .vocab-filter:hover .vocab-chip { filter: brightness(0.96); }
@@ -36,6 +36,7 @@
 
 /* relay operator announcements (home) */
 .relay-announcements { display: grid; gap: 10px; margin: 0 0 20px; padding: 16px 18px 14px; border-radius: var(--raio); background: var(--tecido); border: 1.5px solid var(--linha); border-inline-start: 6px solid var(--acao); }
+.feed > .relay-announcements { margin-bottom: 0; }
 .relay-announcements ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .announcement { display: grid; gap: 6px; min-width: 0; }
 .announcement + .announcement { padding-top: 14px; border-top: 1px solid var(--linha); }

@@ -327,11 +327,16 @@ export class FakeClient implements NetworkClient, AppBridge {
     const p = this.dados.postagens.find((x) => x.id === id)
     if (!p) throw new NetworkError('nao-encontrado', 'postagem não encontrada')
     const parent = p.respondeA ? this.dados.postagens.find((x) => x.id === p.respondeA) : undefined
+    const replies = await this.postReplies(id)
+    return { postagem: this.withMyView(p), pai: parent ? this.withMyView(parent) : undefined, respostas: replies.itens, nextReplies: replies.proximo }
+  }
+
+  async postReplies(id: string, cursor?: string): Promise<Page<Post>> {
     const replies = this.dados.postagens
       .filter((x) => x.respondeA === id && !x.removida)
       .sort((a, b) => (a.criadaEm < b.criadaEm ? -1 : 1))
       .map((x) => this.withMyView(x))
-    return { postagem: this.withMyView(p), pai: parent ? this.withMyView(parent) : undefined, respostas: replies }
+    return paginate(replies, cursor)
   }
 
   async denunciar(input: ReportEntry): Promise<void> {

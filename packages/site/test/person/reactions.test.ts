@@ -181,6 +181,17 @@ it('reads only the signed reaction and its valid id, never caching a previous re
   expect((await reactionsRoute(browser({ reads: [{ path: '/v1/objetos/' + REPLY, credential: credential(UID) }] }, cookie))).status).toBe(400)
 })
 
+it('gives the id of a post reaction, whichever of the five it is', async () => {
+  const cookie = signedIn()
+  const id = 'ob_' + 'R'.repeat(43)
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.includes('/api/auth/app/folgali/person')) return json({ ok: true, uid: UID, handle: 'orion', adult: true })
+    return url === RELAY + reactionPath(POST) ? json({ id: POST, minhaReacao: 'abraco', minhaReacaoId: id }) : json({}, 404)
+  })
+  const r = await reactionsRoute(browser({ reads: [{ path: reactionPath(POST), credential: credential(UID) }] }, cookie))
+  expect(await r.json()).toEqual({ reactions: { [POST]: 'abraco' }, ids: { [POST]: id } })
+})
+
 it('keeps topic and page reads on an older relay without a reaction projection', async () => {
   const cookie = signedIn()
   vi.stubGlobal('fetch', async (url: string) => {

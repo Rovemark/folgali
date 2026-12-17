@@ -1,4 +1,8 @@
 import 'server-only'
+import { currentPerson } from './folgali/session'
+import { issuersReady } from './folgali/issuers'
+import { noticesSeenBy } from './folgali/vault'
+import { signedInPerson } from './person/server'
 import { isDemo } from './site'
 import { getNetwork } from './get-network'
 import type { RoverSummary } from './types'
@@ -14,7 +18,9 @@ export interface Shell {
   pendentes: number
   /** new notices since the last seen */
   novas: number
-  /** 0.4.0: the Messages menu only appears with the paired app and a relay that declares the `mensagens` feature */
+  writer: boolean
+  person: RoverSummary | null
+  seen: number
   mensagens: boolean
 }
 
@@ -23,13 +29,19 @@ export async function loadShell(): Promise<Shell> {
   const { cliente: client, ponte: bridge } = getNetwork()
   const [me, drafts, socials] = await Promise.allSettled([bridge.whoAmI(), bridge.rascunhos(), bridge.rascunhosSociais()])
   const mine = me.status === 'fulfilled' ? me.value : null
-  // The last notice seen lives in the Rover Hangar app (the relay has no "mark as read" and the site uses no cookie).
-  const seen = await bridge.seenNotices().catch(() => 0)
+  const demo = isDemo(client.modo)
+  const account = !demo && issuersReady() ? await currentPerson().catch(() => null) : null
+  const person = account && !mine ? await signedInPerson() : null
+  // Only the device can sign a person's count request. Pass the saved sequence, never the account id.
+  const seen = mine ? await bridge.seenNotices().catch(() => 0) : person && account ? noticesSeenBy(account.id) : 0
   const newItems = mine ? await client.contagemDeNotificacoes(mine.uid, seen).catch(() => 0) : 0
-  const messages = mine ? await client.suporta('mensagens').catch(() => false) : false
+  const messages = mine || person ? await client.suporta('mensagens').catch(() => false) : false
   return {
     modo: client.modo,
-    demonstracao: isDemo(client.modo),
+    demonstracao: demo,
+    writer: !!account,
+    person,
+    seen,
     eu: mine,
     novas: newItems,
     pendentes: (drafts.status === 'fulfilled' ? drafts.value.length : 0) + (socials.status === 'fulfilled' ? socials.value.length : 0),

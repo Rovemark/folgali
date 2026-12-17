@@ -768,7 +768,7 @@ For both levels and all sort orders, `minhaReacao` is null for anonymous readers
 
 #### `GET /v1/objetos/:id/minha-reacao`
 
-Sign the exact request path as the reader. For a visible forum reply or page update, the response is `{ id, minhaReacao, minhaReacaoId? }` with the same semantics as above. Missing credentials give 401. Closed communities remain invisible to nonmembers. This read and the reply list use `Cache-Control: no-store`. The original object endpoint continues to serve the unmodified signed envelope. If the relay lacks this route, keep the aggregate counts and any available list results.
+Sign the exact request path as the reader. For a visible post, reply, forum reply or page update, the response is `{ id, minhaReacao, minhaReacaoId? }` with the same semantics as above. Post and reply views carry only `minhaReacao`, so this is how a client learns the ID it needs to take a reaction back after a reload. Missing credentials give 401. Closed communities remain invisible to nonmembers. This read and the reply list use `Cache-Control: no-store`. The original object endpoint continues to serve the unmodified signed envelope. If the relay lacks this route, or answers 404 for posts and replies (relays before 16/12/2026), keep the aggregate counts and any available list results.
 
 #### `GET /v1/topicos/:id/historico`
 

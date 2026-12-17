@@ -84,6 +84,15 @@ export async function deleteAction(id: string): Promise<{ ok: boolean }> {
   }
 }
 
+export async function moreRepliesAction(id: string, cursor: string): Promise<Page<Post> | null> {
+  if (!isObjectId(id) || typeof cursor !== 'string' || !cursor || cursor.length > 32) return null
+  try {
+    return gateAdult(await getNetwork().cliente.postReplies(id, cursor), await canSeeAdult())
+  } catch {
+    return null
+  }
+}
+
 export async function moreTimelineAction(cursor: string): Promise<Page<Post> | null> {
   try {
     return gateAdult(await getNetwork().cliente.homeTimeline(cursor), await canSeeAdult())

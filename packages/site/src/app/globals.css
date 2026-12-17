@@ -194,8 +194,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* 320 px: a long label (Benachrichtigungen) left no room for the fifth tab, and the bar is fixed, so it never scrolled: the Profile
    tab just disappeared. Without the side paddings the five labels fit; a wider label keeps its own width (1fr = at least its word) */
 @media (max-width: 359px) { .tabs { padding-inline: 0; } .tab { padding-inline: 0; } }
-/* German compounds still do not fit at 320 px (Startseite, Communities, Benachrichtigungen): there the labels hyphenate */
-:lang(de) .tab > span:not(.badge-num, .portrait) { hyphens: auto; line-height: 1.15; }
+/* German compounds still do not fit at 320 px (Startseite, Communities, Benachrichtigungen): there the labels hyphenate, and
+   only there, or a word that fits breaks in two on a 390 px phone */
+@media (max-width: 359px) { :lang(de) .tab > span:not(.badge-num, .portrait) { hyphens: auto; line-height: 1.15; } }
 .badge-num {
   position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--raio-peq);
   background: var(--selo-num-fundo); color: var(--acao-tinta); font-family: var(--f-mono); font-size: 12px; font-weight: 700; display: grid; place-items: center;
@@ -210,7 +211,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .content { padding: 40px 0 88px; margin: 0; max-width: none; }
   .rail { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; align-self: start; height: 100dvh; padding: 32px 0 24px; }
   .rail .brand { padding: 0 0 28px; font-size: 21px; }
-  .rail nav { display: grid; gap: 0; border-top: 1px solid var(--linha); }
+  /* only the display: the rail's spacing and lines live in folgali.css (.nav-rail); a gap or a border here has higher specificity and wins */
+  .rail nav { display: grid; }
   .rail .nav-item { display: flex; align-items: center; gap: 12px; padding-block: 0 0; padding-inline: 14px 12px; border-bottom: 1px solid var(--linha); font-weight: 600; font-size: 15px; color: var(--tinta-2); position: relative; min-height: 44px; }
   .rail .nav-item:hover { background: var(--tecido-2); text-decoration: none; color: var(--tinta); }
   .rail .nav-item[aria-current='page'] { color: var(--tinta); font-weight: 800; }
@@ -278,7 +280,24 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .post-handle { color: var(--tinta-3); font-family: var(--f-mono); font-size: 13px; }
 .post-time { color: var(--tinta-3); font-size: 14px; }
 .post-time::before { content: '·'; margin-inline-end: 8px; }
+/* a long name keeps one line (ellipsis) and the @ goes with the time, so "· 3 h ago" never drops alone on the phone (2026-12-09) */
+.post-head > .post-name { min-width: 0; max-width: 100%; }
+.post-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-meta { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; max-width: 100%; white-space: nowrap; }
+.post-meta > .post-handle { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.post-meta > :not(.post-handle) { flex: none; }
 .post-menu { margin-inline-start: auto; align-self: flex-start; margin-top: -8px; margin-inline-end: -10px; }
+/* the menu keeps the top corner: in the flow it was the last thing to fit and dropped alone to a line of its own on the phone */
+.post-head:has(> .post-menu) { position: relative; padding-inline-end: 36px; }
+.post-head > .post-menu { position: absolute; inset-block-start: -8px; inset-inline-end: -10px; margin: 0; }
+/* the wrapper of the @ line and the language tag only takes part in the layout on the phone */
+.post-line { display: contents; }
+/* on a phone the menu only needs room on the name's line: the @ line starts below it and takes the full width */
+@media (max-width: 559px) {
+  .post-head:has(> .post-menu)::after { content: ''; flex-basis: 100%; order: 1; margin-block-start: -2px; }
+  .post-head:has(> .post-menu) > :is(.post-meta, .post-line) { order: 2; max-width: calc(100% + 36px); margin-inline-end: -36px; }
+  .post-head:has(> .post-menu) > .post-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+}
 .post-text { margin-top: 4px; font-size: 17px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
 .post-reply-to { font-size: 14px; color: var(--tinta-3); margin-top: 2px; }
 .post-reply-to a { color: var(--acao); font-weight: 700; display: inline-block; padding: 12px 6px; margin: -12px -6px; }
@@ -320,6 +339,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .slip h2 { font-size: 18px; }
 .slip p { font-size: 15px; color: var(--tinta-2); margin-top: 2px; }
 .slip .btn { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
+/* in a stack the gap already separates the notice; its own margins would double it (48px under it) */
+:is(.stack, .stack-large) > .slip { margin: 0; }
 
 /* ---------- rover card (profile): portrait on a flat panel ---------- */
 .spec { position: relative; background: var(--tecido); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; margin-bottom: 28px; }
@@ -354,11 +375,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .block { background: transparent; border-radius: 0; padding: 12px 0 0; box-shadow: none; display: grid; gap: 14px; border-top: 2px solid var(--tinta); }
 .block h2 { font-family: var(--f-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta); }
 .rover-list { display: grid; gap: 0; }
-.rover-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+/* the button drops below the name when the two do not fit side by side, instead of covering it */
+.rover-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.rover-list li > .btn { margin-inline-start: auto; }
+.rover-list li > span:empty { display: none; }
 .rover-list li:last-child { border-bottom: 0; }
-.rover-list .who { min-width: 0; display: grid; }
-.rover-list .who strong { font-family: var(--f-display); font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rover-list .who span { color: var(--tinta-3); font-size: 13px; font-family: var(--f-mono); }
+.rover-list .who { flex: 1 1 8rem; min-width: 0; display: grid; }
+.rover-list .who strong { font-family: var(--f-display); font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.rover-list .who > span { color: var(--tinta-3); font-size: 13px; font-family: var(--f-mono); overflow-wrap: anywhere; }
 .rules { display: grid; gap: 12px; counter-reset: r; }
 .rules li { position: relative; padding-inline-start: 32px; font-size: 15px; color: var(--tinta-2); }
 .rules li::before { counter-increment: r; content: counter(r, decimal-leading-zero); position: absolute; inset-inline-start: 0; top: 2px; font-family: var(--f-mono); font-weight: 700; font-size: 12px; color: var(--tinta-3); }
@@ -382,7 +406,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 
 /* ---------- forms (report, edit) ---------- */
 .panel { background: var(--tecido); border: 1px solid var(--linha); border-radius: var(--raio); padding: 24px; display: grid; gap: 20px; }
-.target-report { padding: 14px 16px; border-inline-start: 3px solid var(--linha-forte); background: var(--tecido-2); display: grid; gap: 4px; font-size: 15px; }
+/* margin 0: as a <blockquote> it came with the browser's 40 px side margins, squeezed inside its card */
+.target-report { margin: 0; padding: 14px 16px; border-inline-start: 3px solid var(--linha-forte); background: var(--tecido-2); display: grid; gap: 4px; font-size: 15px; }
 .target-report q { quotes: none; color: var(--tinta-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 legend { font-family: var(--f-display); font-weight: 700; font-size: 17px; padding: 0; margin-bottom: 6px; }
@@ -464,6 +489,8 @@ legend { font-family: var(--f-display); font-weight: 700; font-size: 17px; paddi
 .footer-text { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--tinta-3); display: grid; gap: 6px; }
 .footer-text a { text-decoration: underline; text-underline-offset: 3px; }
 .about { display: grid; gap: 32px; }
+/* "Veja também" sits outside the grid on this page: it keeps the same gap as the sections */
+.page-title + .about, .about + .see-also { margin-block-start: 32px; }
 .about section { display: grid; gap: 10px; }
 .about h2 { font-size: 22px; }
 .about p, .about li { color: var(--tinta-2); text-wrap: pretty; }

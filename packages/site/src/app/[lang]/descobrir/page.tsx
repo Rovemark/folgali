@@ -247,7 +247,7 @@ function Suggestions({ d, lang, agora: now, interesses: interests, com: using, p
             <h3>{t.rovers}</h3>
             <ul className="rover-list">
               {rover.valor.slice(0, 4).map((r) => (
-                <li key={r.uid} style={{ gridTemplateColumns: 'auto 1fr' }}>
+                <li key={r.uid}>
                   <Link href={`/${lang}/r/${r.handle}`} aria-label={d.perfil.ir.replace('{nome}', r.nome)}>
                     <Portrait ficha={r.rosto} nome={r.nome} tamanho={44} decorative />
                   </Link>

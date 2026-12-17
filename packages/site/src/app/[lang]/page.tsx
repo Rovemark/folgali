@@ -13,10 +13,9 @@ import LiveBoard from '@/components/showcase/LiveBoard'
 import ShowcaseReveal from '@/components/showcase/ShowcaseReveal'
 import StoryScroll from '@/components/showcase/StoryScroll'
 import { liveActivity, livePosts } from '@/components/showcase/live-data'
-import { MIN_REAL_POSTS, arrivalsFrom, heroFromPosts, liveFromPosts, showcasePosts } from '@/components/showcase/real-feed'
+import { MIN_REAL_POSTS, arrivalsFrom, heroExcerpts, heroFromPosts, liveFromPosts, showcasePosts } from '@/components/showcase/real-feed'
 import { ROVER_HANGAR_URL, STORY_ROVER, STORY_SCENES } from '@/components/showcase/assets'
 import { showcase } from '@/i18n/showcase'
-import { loadShell } from '@/lib/context'
 import { themeCover, PHOTOS, timeOffRover, type PhotoKey } from '@/lib/folgali/demo'
 import { FELT, SCENES } from '@/lib/folgali/scenes'
 import { rovemarkTargets } from '@/lib/folgali/rovemark'
@@ -51,10 +50,9 @@ export default async function Home({ params }: P) {
   const s = showcase(lang)
   const { cliente: client } = getNetwork()
   const editorial = indexable()
-  // Keep unreviewed posts, profiles and community activity on the social routes.
-  const [communities, shell, person] = await Promise.all([
+  const demo = isDemo(client.modo)
+  const [communities, person] = await Promise.all([
     editorial ? null : load(() => client.emAlta('comunidades', '24h')),
-    loadShell(),
     currentPerson(),
   ])
   const create = rovemarkTargets(lang).criar ?? `/${lang}/entrar`
@@ -65,18 +63,18 @@ export default async function Home({ params }: P) {
     { ...t.cartoes[2], felt: FELT.filter, tone: 'ceu' },
   ]
   const door = (f: (typeof SCENES)[keyof typeof SCENES]) => ({ src: f.src, width: f.largura, height: f.altura })
-  // Real relay: the most recent public posts. The demo examples (labelled) only while it has fewer than MIN_REAL_POSTS of them.
+  // One public list for the bubbles, ticker and board. The indexable home only needs the short excerpts.
   const now = new Date()
   const when = (iso: string) => relativeTime(iso, d, now)
-  const recent = editorial || isDemo(client.modo) ? [] : await load(() => client.homeTimeline()).then((r) => (r.ok ? showcasePosts(r.valor.itens) : []))
-  const real = recent.length >= MIN_REAL_POSTS
+  const recent = demo ? [] : await load(() => client.postagensOrdenadas({ ordem: 'novas', limite: 30 })).then((r) => (r.ok ? showcasePosts(r.valor.itens) : []))
+  const real = !editorial && recent.length >= MIN_REAL_POSTS
   const [replies, arrived] = real
     ? await Promise.all([
-        Promise.all(recent.slice(0, 3).map(async (p) => [p.id, await load(() => client.getObject(p.id)).then((r) => (r.ok ? r.valor.respostas : []))] as [string, Post[]])),
+        Promise.all(recent.slice(0, 3).filter((p) => p.respostas > 0).map(async (p) => [p.id, await load(() => client.postReplies(p.id)).then((r) => (r.ok ? r.valor.itens : []))] as [string, Post[]])),
         load(() => client.descobrir()).then((r) => (r.ok ? r.valor.recemChegados : [])),
       ])
     : [[], []]
-  const feed: HeroFeedItem[] = editorial ? [] : real
+  const feed: HeroFeedItem[] = editorial ? [] : !demo
     ? heroFromPosts(recent, when)
     : s.hero.feed.map((p) => ({ ...p, ficha: timeOffRover(p.author).ficha, photo: PHOTOS[p.photo as PhotoKey] }))
   return (
@@ -90,11 +88,12 @@ export default async function Home({ params }: P) {
           text={t.texto}
           primary={{ href: create, label: t.criarConta }}
           secondary={{ href: `/${lang}/linha`, label: t.verFeed }}
-          live={shell.demonstracao ? DEMO_LIVE : null}
+          live={demo ? DEMO_LIVE : null}
           tiles={[SCENES.heroSunrise, SCENES.heroSkate, SCENES.heroRainNight, SCENES.heroSnow]}
           photosAlt={t.fotosAlt}
           feed={feed}
-          t={real ? { ...s.hero, feedLabel: s.hero.feedLabelReal } : s.hero}
+          excerpts={heroExcerpts(recent)}
+          t={!demo ? { ...s.hero, feedLabel: s.hero.feedLabelReal } : s.hero}
         />
 
         <ul className="pub-cards sc-cards">
@@ -123,7 +122,7 @@ export default async function Home({ params }: P) {
 
         <PlushBooth t={s.booth} />
 
-        {!editorial && (real ? (
+        {(demo || real) && (real ? (
           <LiveBoard t={s.live} posts={liveFromPosts(recent, new Map(replies), when)} activity={arrivalsFrom(arrived, s.live.arrived)} real />
         ) : (
           <LiveBoard t={s.live} posts={livePosts(s.live)} activity={liveActivity(s.live)} />

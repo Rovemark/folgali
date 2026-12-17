@@ -142,6 +142,8 @@
 .life-follow-labels { display: inline-grid; }
 .life-follow-r { grid-area: 1 / 1; visibility: hidden; text-align: center; white-space: nowrap; }
 .life-follow-r[data-ativo] { visibility: visible; }
+/* a touch screen never shows "stop following" on hover: the button is not sized for a text that never appears */
+@media (hover: none) { .life-follow-leave { display: none; } }
 @media (hover: hover) {
   .btn.btn-follow.life-follow[aria-pressed='true']:hover { color: var(--perigo); border-color: currentColor; }
   .life-follow[aria-pressed='true']:hover .life-follow-r[data-ativo] { visibility: hidden; }
@@ -194,7 +196,7 @@
 .fb-post-photo, .ev-photo, .moment-card, .lat-media-item .lat-photo { background-color: var(--tecido-2); }
 
 /* feed skeleton: the shape of the post and a shine that passes */
-.life-left-moments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); gap: 8px; padding: 12px 14px 14px; overflow: hidden; }
+.life-left-moments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(112px, 1fr); gap: 8px; padding: 12px 14px 14px; overflow: hidden; }
 .life-left-post { display: grid; gap: 10px; padding: 14px 16px 12px; }
 .life-left-head { display: flex; align-items: center; gap: 10px; }
 .life-left-rows { display: grid; gap: 8px; flex: 1; }

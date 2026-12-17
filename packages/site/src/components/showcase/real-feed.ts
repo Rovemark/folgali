@@ -1,9 +1,7 @@
-// The home page with the REAL relay (FOLGALI_CLIENT=http): the hero ticker and "folgali, live" show the most recent public
-// posts of the relay instead of the demo plush posts. The demo posts (labelled "demo example") only come back while the relay has
-// fewer than MIN_REAL_POSTS public posts. Pure mapping here; the page loads the data.
+// Public content for the home page. Only the larger live board has a minimum number of posts.
 import type { Spec } from '@/lib/rover/engine'
 import type { RoverProfile, Post } from '@/lib/types'
-import type { HeroFeedItem } from './LiveHero'
+import type { HeroExcerpt, HeroFeedItem } from './LiveHero'
 import type { LiveActivity, LivePost } from './LiveBoard'
 
 export const MIN_REAL_POSTS = 3
@@ -14,6 +12,17 @@ const COMMENTS_PER_POST = 3
 /** What may go on the public home page: a post (not a reply), alive, with text, and never +18 (the home page has no age gate). */
 export function showcasePosts(posts: Post[]): Post[] {
   return posts.filter((p) => p.tipo === 'postagem' && !p.removida && !p.adulto && !p.adultHidden && p.texto.trim() !== '')
+}
+
+/** Keep a bubble short without cutting an emoji or a combining character in half. It names who wrote it: the bubble
+ * floats over a scene photo, and without the handle the words would read as that character's. */
+export function heroExcerpts(posts: Post[]): HeroExcerpt[] {
+  const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  return showcasePosts(posts).slice(0, HERO_POSTS).map(({ texto, autor }) => {
+    const text = texto.trim().replace(/\s+/gu, ' ')
+    const parts = Array.from(segments.segment(text), (part) => part.segment)
+    return { author: autor.handle, text: parts.length <= 52 ? text : parts.slice(0, 51).join('').trimEnd() + '…' }
+  })
 }
 
 /** Every reaction of a post, whatever the type. */

@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   personState: vi.fn(),
   publish: vi.fn(),
+  moreReplies: vi.fn(),
   uploadMedia: vi.fn(),
   publishAttachment: vi.fn(),
   prepareFile: vi.fn(),
@@ -20,13 +21,14 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/components/person/SignedReadsGate', () => ({ default: () => null }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NOT_FOUND') }, redirect: vi.fn(), useRouter: () => ({ push: vi.fn(), refresh: h.refresh }), usePathname: () => '/pt' }))
-vi.mock('@/app/actions', () => ({ reportAction: vi.fn(), reactAction: vi.fn(), deleteAction: vi.fn(), followAction: vi.fn() }))
+vi.mock('@/app/actions', () => ({ reportAction: vi.fn(), moreRepliesAction: h.moreReplies, reactAction: vi.fn(), deleteAction: vi.fn(), followAction: vi.fn() }))
 vi.mock('@/app/social-actions', () => ({ actAction: vi.fn(), moreAction: vi.fn(), proposeAction: vi.fn(), markNoticesSeenAction: vi.fn(async () => undefined) }))
 vi.mock('@/lib/rover/portrait', () => ({ portrait: vi.fn(async () => 'blob:x') }))
 vi.mock('@/lib/person/device', () => ({ deviceSupported: async () => true }))
 vi.mock('@/lib/person/client', async (original) => ({
   ...(await original<typeof import('@/lib/person/client')>()),
   personState: h.personState,
+  myReactions: async () => ({}),
   publish: h.publish,
   uploadMedia: h.uploadMedia,
   publishAttachment: h.publishAttachment,
@@ -385,6 +387,36 @@ describe('a person replies', { timeout: 30_000 }, () => {
 describe('the pages', { timeout: 30_000 }, () => {
   const renderScreen = async (p: Promise<React.ReactElement>) => render(await p)
   const onePost = async () => (await new FakeClient().homeTimeline()).itens.find((p) => p.tipo === 'postagem')!.id
+  it('links each reply to its composer and publishes against that reply', async () => {
+    h.pessoa = { id: 'p_orion' }
+    h.personState.mockResolvedValue(me({ name: 'Orion', handle: 'orion' }))
+    const client = network.cliente as FakeClient
+    const root = ob('p02')
+    const first = (await client.getObject(root)).respostas[0]
+    const page = await renderScreen(PostPage({ params: Promise.resolve({ lang: 'pt', id: root }) }))
+    expect(within(screen.getByRole('feed')).getAllByRole('link', { name: et.reply.title })[0]).toHaveAttribute('href', '/pt/p/' + first.id + '#reply')
+    page.unmount()
+    await renderScreen(PostPage({ params: Promise.resolve({ lang: 'pt', id: first.id }) }))
+    await userEvent.type(await screen.findByLabelText(et.reply.label), 'Another level')
+    await userEvent.click(screen.getByRole('button', { name: et.reply.send }))
+    expect(h.publish).toHaveBeenCalledWith('resposta', { alvo: first.id, texto: 'Another level' })
+  })
+  it('loads only on demand, retries a failed page and appends unique replies', async () => {
+    const root = ob('root')
+    const item = post({ id: ob('first'), tipo: 'resposta', respondeA: root })
+    vi.spyOn(network.cliente as FakeClient, 'getObject').mockResolvedValue({ postagem: post({ id: root }), respostas: [item], nextReplies: '87' })
+    h.moreReplies.mockResolvedValueOnce(null).mockResolvedValueOnce({ itens: [item, { ...item, id: ob('last'), texto: 'Last reply' }] })
+    await renderScreen(PostPage({ params: Promise.resolve({ lang: 'pt', id: root }) }))
+    expect(h.moreReplies).not.toHaveBeenCalled()
+    const button = screen.getByRole('button', { name: d.comum.carregarMais })
+    await userEvent.click(button)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(button)
+    expect(await screen.findByText('Last reply')).toBeInTheDocument()
+    expect(h.moreReplies.mock.calls).toEqual([[root, '87'], [root, '87']])
+    expect(within(screen.getByRole('feed')).getAllByRole('article')).toHaveLength(2)
+    expect(button).not.toBeInTheDocument()
+  })
   it('a post, for a visitor: the invitation to sign in, and no reply box', async () => {
     await renderScreen(PostPage({ params: Promise.resolve({ lang: 'pt', id: await onePost() }) }))
     expect(screen.getByText(d.post.naoResponde)).toBeInTheDocument()

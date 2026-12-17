@@ -263,8 +263,8 @@ try {
   } else {
     const feed = async () => {
       await browser.goto(origin + '/pt/linha?ordem=novas')
-      await waitFor("document.querySelectorAll('.lista-postagens .post').length === 2")
-      return browser.page.eval("document.querySelector('.lista-postagens')?.innerText.match(/(?:Primeira|Segunda) nota da bancada\\./g) ?? []")
+      await waitFor("document.querySelectorAll('.thread-list .post').length === 2")
+      return browser.page.eval("document.querySelector('.thread-list')?.innerText.match(/(?:Primeira|Segunda) nota da bancada\\./g) ?? []")
     }
     const before = await feed()
     assert.equal(before.length, 2)

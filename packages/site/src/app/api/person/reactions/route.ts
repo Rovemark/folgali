@@ -7,6 +7,7 @@ import { NOT_READY, SIGNED_OUT, answer, isFailure, jsonBody, refuse } from '@/li
 import { IssuerFailure, issuersReady, knownUid, personFromRovemark, readOnRelayAs } from '@/lib/folgali/issuers'
 import { accessFromRequest } from '@/lib/folgali/session'
 import { OBJECT_ID, REACTION_PATH, TOPIC_PATH, UPDATE_PATH, MAX_READS, POST_PATH, READ_CREDENTIAL, REPLIES_PATH, reactionsFrom } from '@/lib/person/reads'
+import { ALL_REACTIONS } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
       }
       if (a.json.id !== target) return
       const kind = reactionsFrom(a.json)[target]
-      if (kind !== null && kind !== 'curtir' && kind !== 'util') return
+      if (kind !== null && !(ALL_REACTIONS as readonly string[]).includes(kind)) return
       details[target] = kind
       const id = a.json.minhaReacaoId
       if (kind && typeof id === 'string' && OBJECT_ID.test(id)) ids[target] = id

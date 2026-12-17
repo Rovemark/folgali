@@ -1,15 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import Portrait from '@/components/Portrait'
 import { markSeen } from '@/components/life/LiveRing'
 import { runAnimation } from '@/components/life/movement'
 import { lifeTexts } from '@/components/life/texts'
 import Photo from './Photo'
-import { IcHeart, IcRight, IcLeft, IcStar, IcClose, IcFire, IcSmile } from './Icons'
+import PostReactions from '@/components/life/PostReactions'
+import PersonWriter from '@/components/person/PersonWriter'
+import { IcRight, IcLeft, IcClose } from './Icons'
 import type { Photo as TPhoto } from '@/lib/folgali/demo'
-import type { Spec } from '@/lib/types'
+import type { Spec, ReactionCounts } from '@/lib/types'
 
 /** A drawn moment card from the relay (`/midia/<hash>.<ext>`, same domain), with the accessible name of its image. */
 export type MomentCard = { src: string; alt: string; largura: number; altura: number }
@@ -18,17 +20,19 @@ export type MomentCard = { src: string; alt: string; largura: number; altura: nu
  * The demonstration carries a house `foto`; the real relay carries the drawn `cartao`. An empty `legenda` shows no caption (the card
  * already says it).
  */
-export type VisibleMoment = { chave: string; autor: string; nome: string; ficha: Spec; quando: string; foto?: TPhoto; cartao?: MomentCard; legenda: string; ring: string }
-type Labels = { titulo: string; anterior: string; proximo: string; fechar: string; responder: string; respostaAjuda: string; reagir: string; reacoes: Record<'coracao' | 'estrela' | 'sorriso' | 'fogo', string>; de: string; progresso: string; lista: string }
+export type VisibleMoment = { chave: string; autor: string; nome: string; ficha: Spec; quando: string; foto?: TPhoto; cartao?: MomentCard; counts?: ReactionCounts; legenda: string; ring: string }
+type Labels = { titulo: string; anterior: string; proximo: string; fechar: string; responder: string; de: string; progresso: string; lista: string }
 
 const swap = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k: string) => String(v[k] ?? `{${k}}`))
-const REACTIONS = [['coracao', <IcHeart key="c" />], ['estrela', <IcStar key="e" />], ['sorriso', <IcSmile key="s" />], ['fogo', <IcFire key="f" />]] as const
+type Writer = Pick<ComponentProps<typeof PersonWriter>, 't' | 'at' | 'leak' | 'rt'>
 
 /** The moments in full screen: the list on the left, the moment in the middle, arrows and keyboard (← →, Esc closes). */
-export default function MomentsViewer({ itens: items, initial, lang, t }: { itens: VisibleMoment[]; initial: number; lang: string; t: Labels }) {
-  const [i, setI] = useState(Math.min(Math.max(0, initial), items.length - 1))
-  const [reacted, setReacted] = useState<string | null>(null)
-  // the bar of the current moment fills on its own and moves to the next; the button pauses (and holding a finger on the photo too)
+export default function MomentsViewer({ itens: items, initial, lang, t, writer, invite }: { writer?: Writer; invite?: string; itens: VisibleMoment[]; initial: number; lang: string; t: Labels }) {
+  const [current, setCurrent] = useState(items[Math.min(Math.max(0, initial), items.length - 1)].chave)
+  const i = Math.max(0, items.findIndex((item) => item.chave === current))
+  const [replyTo, setReplyTo] = useState<string | null>(null)
+  const replying = replyTo === items[i].chave
+  // Keep the selected post stable across refreshes and pause the timer while writing.
   const [paused, setPaused] = useState(false)
   const tv = lifeTexts(lang)
   const frame = useRef<HTMLElement>(null)
@@ -40,10 +44,10 @@ export default function MomentsViewer({ itens: items, initial, lang, t }: { iten
   useEffect(() => {
     runAnimation(frame.current, [{ transform: 'scale(0.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duracao: '--vida-lento' })
   }, [])
-  const go = (n: number) => { setReacted(null); setI((x) => Math.min(Math.max(0, x + n), items.length - 1)) }
+  const go = (n: number) => { setReplyTo(null); setCurrent(items[Math.min(Math.max(0, i + n), items.length - 1)].chave) }
   useEffect(() => {
     const keyName = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+      if (replying || (e.target as HTMLElement)?.tagName === 'INPUT') return
       if (e.key === 'ArrowRight') go(1)
       if (e.key === 'ArrowLeft') go(-1)
     }
@@ -57,7 +61,7 @@ export default function MomentsViewer({ itens: items, initial, lang, t }: { iten
         <ul>
           {items.map((x, k) => (
             <li key={x.chave}>
-              <button type="button" className="moments-who" aria-current={k === i ? 'true' : undefined} onClick={() => { setReacted(null); setI(k) }}>
+              <button type="button" className="moments-who" aria-current={k === i ? 'true' : undefined} onClick={() => { setReplyTo(null); setCurrent(x.chave) }}>
                 <span className="moment-ring" data-anel={x.ring}>
                   <Portrait ficha={x.ficha} nome={x.nome} tamanho={52} decorative />
                 </span>
@@ -74,13 +78,13 @@ export default function MomentsViewer({ itens: items, initial, lang, t }: { iten
         <button type="button" className="moment-arrow" onClick={() => go(-1)} disabled={i === 0} aria-label={t.anterior}>
           <IcLeft />
         </button>
-        <figure ref={frame} className="moment-frame" aria-live="polite" data-pausado={paused || undefined} data-cartao={m.cartao ? '' : undefined}>
+        <figure ref={frame} className="moment-frame" aria-live="polite" data-pausado={paused || replying || undefined} data-cartao={m.cartao ? '' : undefined}>
           <div className="moment-bars" role="img" aria-label={swap(t.progresso, { i: i + 1, n: items.length })}>
             {items.map((x, k) => (
-              <span key={x.chave} data-feito={k < i ? '1' : k === i ? 'agora' : '0'} onAnimationEnd={k === i && i < items.length - 1 ? () => go(1) : undefined} />
+              <span key={x.chave} data-feito={k < i ? '1' : k === i ? 'agora' : '0'} onAnimationEnd={!paused && !replying && k === i && i < items.length - 1 ? () => go(1) : undefined} />
             ))}
           </div>
-          <button type="button" className="life-moment-pause" aria-pressed={paused} aria-label={paused ? tv.continuar : tv.pausar} onClick={() => setPaused((p) => !p)}>
+          <button type="button" className="life-moment-pause" disabled={replying} aria-pressed={paused} aria-label={paused ? tv.continuar : tv.pausar} onClick={() => setPaused((p) => !p)}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden focusable="false">
               {paused ? <path d="M8 5.5v13l10.5-6.5z" /> : <path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" />}
             </svg>
@@ -101,15 +105,21 @@ export default function MomentsViewer({ itens: items, initial, lang, t }: { iten
             <span><strong>{m.nome}</strong> · {m.quando}</span>
           </figcaption>
           {m.legenda && <p className="moment-caption" dir="auto">{m.legenda}</p>}
-          <div className="moment-bottom">
-            <label htmlFor="momento-resp" className="reader-only">{swap(t.responder, { nome: m.nome })}</label>
-            <input id="momento-resp" type="text" placeholder={swap(t.responder, { nome: m.nome })} title={t.respostaAjuda} />
-            {REACTIONS.map(([k, s]) => (
-              <button key={k} type="button" className="moment-reaction" data-r={k} aria-pressed={reacted === k} onClick={() => setReacted(k)} aria-label={swap(t.reagir, { r: t.reacoes[k] })}>
-                <span aria-hidden>{s}</span>
-              </button>
-            ))}
-          </div>
+          {m.cartao && m.counts && (
+            <div key={m.chave} className="moment-bottom">
+              {writer ? (
+                <button className="btn btn-secondary" type="button" aria-expanded={replying} onClick={() => setReplyTo(replying ? null : m.chave)}>
+                  {replying ? tv.fechar : swap(t.responder, { nome: m.nome })}
+                </button>
+              ) : invite && <Link href={'/' + lang + '/entrar'} className="btn btn-secondary">{invite}</Link>}
+              {writer && replying && (
+                <PersonWriter {...writer} lang={lang} consentHref={'/' + lang + '/entrar'} mode={{ kind: 'reply', alvo: m.chave }} />
+              )}
+              <div hidden={replying}>
+                <PostReactions id={m.chave} counts={m.counts} mine={null} label={tv.reacoes.curtir} moment />
+              </div>
+            </div>
+          )}
         </figure>
         <button type="button" className="moment-arrow" onClick={() => go(1)} disabled={i === items.length - 1} aria-label={t.proximo}>
           <IcRight />

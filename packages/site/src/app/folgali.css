@@ -12,10 +12,13 @@ h3, h4 { font-weight: 800; letter-spacing: -0.01em; }
 /* ---------- primitivos ---------- */
 .box { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-grande); box-shadow: var(--sombra); }
 .box-pad { padding: 16px; }
+/* in a card in normal flow the side title sat on its text; the grid cards already space it with their gap */
+.box-pad:not(.pf-about-card, .mood, .mr-today) > .lat-title { margin-block-end: 8px; }
 .card { background: var(--superficie); border-radius: var(--raio-grande); box-shadow: var(--sombra); }
 .card h2, .card h3 { font-family: var(--f-display); font-weight: 900; }
 .blue-title { color: var(--titulo); }
-.btn { border-radius: 10px; font-family: var(--f-corpo); font-weight: 800; padding: 0 18px; }
+/* the 6 px only show when a label takes two lines: a one-line button is held by its min-height */
+.btn { border-radius: 10px; font-family: var(--f-corpo); font-weight: 800; padding: 6px 18px; }
 .btn-primary { background: var(--acao); color: var(--acao-tinta); }
 .btn-primary:hover { background: var(--acao-forte); }
 .btn-secondary { background: var(--acao-fundo); color: var(--acao); border-color: transparent; }
@@ -165,6 +168,13 @@ body:has(.public-page) > .top, body:has(.public-page) .tabs, body:has(.public-pa
 .post-text, .post-reply-to, .post-body > .labels, .post-body > .actions, .post-body > .gallery, .post-body > ul, .post-body > div { grid-column: 1 / -1; }
 .post-text { font-size: 16px; line-height: 1.5; margin-top: 8px; }
 .post .actions { margin: 10px 0 0; padding-top: 4px; border-top: 1px solid var(--linha); gap: 4px; }
+/* on a phone a reply's bar (arrows, balloon, Reply, Like) missed one line by 5 px and dropped Like alone below */
+@media (max-width: 479px) {
+  .post .actions { gap: 2px; }
+  .post .actions > .action-btn:not(.text) { min-width: 44px; padding-inline: 10px; justify-content: center; }
+}
+/* a post without replies carries an empty count, and its gap still took room beside the balloon */
+.action-btn > span:empty { display: none; }
 .action-btn { border-radius: 10px; color: var(--tinta-2); font-weight: 700; }
 .action-btn[aria-pressed='true'] { color: var(--acao); background: var(--acao-fundo); }
 
@@ -173,7 +183,8 @@ body:has(.public-page) > .top, body:has(.public-page) .tabs, body:has(.public-pa
 .lat-title { font-family: var(--f-display); font-weight: 900; font-size: 22px; color: var(--titulo); }
 .lat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .lat-view { font-size: 14px; font-weight: 700; color: var(--acao); min-height: 44px; display: inline-flex; align-items: center; }
-.lat-online { display: grid; }
+/* the ringed faces nearly touched each other: 52 px rows leave 2 px between 50 px circles */
+.lat-online { display: grid; gap: 4px; }
 .lat-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 6px; border-radius: 12px; font-weight: 800; }
 .lat-row:hover, .lat-media-item:hover { background: var(--tecido-2); text-decoration: none; }
 .com-dot { position: relative; display: inline-grid; }
@@ -191,7 +202,8 @@ body:has(.public-page) > .top, body:has(.public-page) .tabs, body:has(.public-pa
 .pill { border-radius: 999px; }
 .chip-filter { border-radius: 999px; border: 1px solid var(--linha); background: var(--superficie); font-weight: 700; }
 .chip-filter[aria-current='true'], .chip-filter[aria-current='true']:hover { background: var(--acao-fundo); color: var(--acao); border-color: transparent; }
-.sub-nav a, .sub-nav button { border-radius: 10px; }
+/* rounded on top only: the line under the current tab stays straight */
+.sub-nav a, .sub-nav button { border-radius: 10px 10px 0 0; }
 .sub-nav a[aria-current='page'], .sub-nav button[aria-pressed='true'] { color: var(--acao); }
 
 /* community: photo cover, badge on top */
@@ -214,12 +226,12 @@ body:has(.public-page) > .top, body:has(.public-page) .tabs, body:has(.public-pa
 .pf-notice-body p { font-size: 17px; }
 
 /* messages, search, discover, old profile: blocks as cards */
-.pf-block, .pf-slip, .pf-letter, .pf-delivery, .pf-group { border-radius: var(--raio-grande); }
+/* only the parts that are still cards: a radius on a row that has one divider or one accent line curls its ends */
+.pf-block, .pf-group, .pf-letter.pending { border-radius: var(--raio-grande); }
 .result-card { padding: 12px; border-radius: 14px; border-bottom: 0; }
 .results { border-top: 0; gap: 8px; }
 .search input:not([type='checkbox']) { border-radius: 999px; }
 .empty .rover { max-width: 140px; }
-.patch-mini, .upd { border-radius: var(--raio-grande); }
 
 /* old negative margins were 16 px; the phone content now has 12 */
 @media (max-width: 640px) {

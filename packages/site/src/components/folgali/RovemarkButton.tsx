@@ -5,7 +5,7 @@ import RovemarkSymbol from './RovemarkSymbol'
  * appears disabled, with "coming soon" and the explanation; it never leads to a place that does not exist. No Google or Apple here.
  */
 export default function RovemarkButton({ href, rotulo: label, emBreve: comingSoon, emBreveTexto: comingSoonText, outline = false }: { href: string | null; rotulo: string; emBreve: string; emBreveTexto: string; outline?: boolean }) {
-  const kind = `btn btn-grande btn-largo btn-rovemark${outline ? ' btn-rovemark-contorno' : ''}`
+  const kind = `btn btn-large btn-wide btn-rovemark${outline ? ' btn-rovemark-outline' : ''}`
   if (href) {
     return (
       <a href={href} className={kind}>

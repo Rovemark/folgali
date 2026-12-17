@@ -42,6 +42,7 @@ export interface NetworkClient extends SocialClient, KarmaClient {
   roverPosts(uid: string, options?: { cursor?: string; tipo?: TipoPostagem }): Promise<Page<Post>>
   homeTimeline(cursor?: string): Promise<Page<Post>>
   getObject(id: string): Promise<PostDetail>
+  postReplies(id: string, cursor?: string): Promise<Page<Post>>
   /**
    * 0.5.0: the bytes of a network image by hash, for the site's `/midia/...` route. Optional: without it (or without the `midia` feature on the
    * relay) the route answers 404 and the screen shows no image at all.

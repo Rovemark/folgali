@@ -21,6 +21,8 @@
 /* ---------- example label ---------- */
 .km-example { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; background: var(--manga-fundo); color: var(--tinta); vertical-align: middle; border: 1px dashed color-mix(in oklab, var(--manga) 70%, var(--grafite)); }
 .km-example-note { margin: 0 0 12px; font-size: 14px; color: var(--tinta-2); }
+/* in the feed the grid gap already separates the note: its own margin would double the space above the first post */
+.feed > .km-example-note { margin-bottom: 0; }
 
 /* ---------- profile ---------- */
 .km-stats { display: grid; gap: 4px; margin-top: 4px; }
@@ -62,7 +64,7 @@
 .km-tab-n { font-variant-numeric: tabular-nums; opacity: .8; }
 
 /* ---------- feed orders and ranking filters ---------- */
-.km-order { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; }
+.km-order { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .km-order-tabs, .km-ordem-janelas { display: flex; flex-wrap: wrap; gap: 6px; }
 /* phone: one row that scrolls inside itself (ScrollingChips brings the chosen chip into view). `contain: inline-size` keeps the
    row's own width out of the page's sums: however many chips, it can never stretch the column or the page sideways. */

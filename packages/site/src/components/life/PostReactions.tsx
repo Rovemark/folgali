@@ -7,9 +7,8 @@
 //     refuses, so the reaction goes back and the person is told to sign in.
 // After a reload the page is drawn from the relay without the person's credential, so `mine` comes empty: once on screen, the posts
 // ask the relay AS the person, in one batch, with read credentials the device key signs (`myReactions`), and the button shows her
-// reaction again. Nothing is written to browser storage (the privacy policy promises only the theme and the device key). Taking a reaction back
-// removes it by id: the id is known while the page lives; when it is not (after a reload), a replacement reaction is published and
-// that one is removed, which leaves the relay without a reaction of this person on the post.
+// reaction again. Taking it back needs the reaction's id: from a write on this page, or read as the person from the object itself
+// (post and reply views carry only the kind). When the relay cannot tell, the tap is rolled back.
 // The counts are the per type counts the relay sends (curtir and util always, the four new ones when there is one).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { reactAction } from '@/app/actions'
@@ -23,7 +22,7 @@ import React from './ReactButton'
 import { useLifeTexts } from './useLifeTexts'
 
 // Only ids returned by writes on this page. Signed read results stay with their component.
-const liveIds = new Map<string, string>()
+const liveIds = new Map<string, { id: string; kind: AnyReaction }>()
 
 /** Whether this browser has a person who can sign (one request per page): signed in, consent given and a folgali profile. */
 let personOnce: Promise<boolean> | null = null
@@ -57,24 +56,32 @@ class NeedsSignIn extends Error {}
 
 const isPostReaction = (r: unknown): r is PostReaction => typeof r === 'string' && (POST_REACTIONS as readonly string[]).includes(r)
 
+/** The id of the person's reaction on one object, asked when the page does not have it. */
+async function ownReactionId(target: string): Promise<string | undefined> {
+  const found = await myReactions([{ kind: 'direct', id: target }]).catch(() => undefined)
+  const own = found?.[target]
+  return own && typeof own === 'object' ? own.id : undefined
+}
+
 /** Signs and sends the person's change. Returns true when the relay already had exactly this reaction (`ja_reagiu`). */
-export async function writeAsPerson(target: string, next: AnyReaction | null, previous: AnyReaction | null, social = false, reactionId?: string): Promise<boolean> {
+export async function writeAsPerson(target: string, next: AnyReaction | null, previous: AnyReaction | null, reactionId?: string): Promise<boolean> {
   if (next === null) {
-    let id = reactionId ?? liveIds.get(target)
-    if (!id) {
-      // unknown id: replace with another reaction (the relay swaps it) and remove that one
-      const other: AnyReaction = previous === 'curtir' ? (social ? 'util' : 'amei') : 'curtir'
-      id = (await publish('reacao', { alvo: target, reacao: other })).id
-    }
+    const live = liveIds.get(target)
+    const id = reactionId ?? (live && live.kind === previous ? live.id : undefined) ?? (await ownReactionId(target))
+    if (!id) throw new Error('Missing reaction receipt')
     await publish('remocao-pelo-autor', { alvo: id })
     liveIds.delete(target)
     return false
   }
   try {
-    liveIds.set(target, (await publish('reacao', { alvo: target, reacao: next })).id)
+    const { id } = await publish('reacao', { alvo: target, reacao: next })
+    liveIds.set(target, { id, kind: next })
     return false
   } catch (e) {
-    if (e instanceof PersonError && e.code === 'ja_reagiu') return true
+    if (e instanceof PersonError && e.code === 'ja_reagiu') {
+      liveIds.delete(target)
+      return true
+    }
     throw e
   }
 }
@@ -87,14 +94,17 @@ type Props = {
   label: string
   /** for a reply, the post it answers (its reaction is read through that post's reply list) */
   parent?: string
+  cursor?: string
+  moment?: boolean
 }
 
-export default function PostReactions({ id, counts, mine: fromServer, label, parent }: Props) {
+export default function PostReactions({ id, counts, mine: fromServer, label, parent, cursor, moment }: Props) {
   const tv = useLifeTexts()
   const initial = isPostReaction(fromServer) ? fromServer : null
   // the reaction already inside `counts` (the relay sent it as `minhaReacao`, or said `ja_reagiu`)
   const [counted, setCounted] = useState<PostReaction | null>(initial)
   const [mine, setMine] = useState<PostReaction | null>(initial)
+  const receipt = useRef<string | undefined>(undefined)
   const busy = useRef(false)
   const touched = useRef(false)
 
@@ -102,13 +112,15 @@ export default function PostReactions({ id, counts, mine: fromServer, label, par
   useEffect(() => {
     if (initial !== null) return
     let live = true
-    askMine({ id, parent }).then((r) => {
-      if (!live || touched.current || !isPostReaction(r)) return
-      setCounted(r)
-      setMine(r)
+    askMine({ id, parent, cursor }).then((r) => {
+      const kind = typeof r === 'string' ? r : r?.kind
+      if (!live || touched.current || !isPostReaction(kind)) return
+      receipt.current = r && typeof r === 'object' ? r.id : undefined
+      setCounted(kind)
+      setMine(kind)
     })
     return () => { live = false }
-  }, [id, parent, initial])
+  }, [id, parent, cursor, initial])
 
   const base = useMemo(() => {
     const b: Partial<Record<PostReaction, number>> = {}
@@ -124,7 +136,8 @@ export default function PostReactions({ id, counts, mine: fromServer, label, par
     setMine(next)
     const write = async () => {
       if (await canSign()) {
-        if (await writeAsPerson(id, next, previous)) setCounted(next)
+        if (await writeAsPerson(id, next, previous, receipt.current)) setCounted(next)
+        receipt.current = undefined
         return
       }
       // demo client (or a paired app): the server action toggles, so taking back sends the reaction being removed
@@ -138,6 +151,17 @@ export default function PostReactions({ id, counts, mine: fromServer, label, par
       })
       .finally(() => { busy.current = false })
   }, [id, mine, tv])
+
+  if (moment) return (
+    <div className="moment-reactions" role="group" aria-label={tv.escolherReacao}>
+      {POST_REACTIONS.map((kind) => (
+        <button key={kind} type="button" className="moment-reaction" aria-pressed={mine === kind}
+          aria-label={tv.reacoes[kind]} onClick={() => choose(mine === kind ? null : kind)}>
+          <ReactionIcon r={kind} tamanho={24} />
+        </button>
+      ))}
+    </div>
+  )
 
   const tally = POST_REACTIONS.map((r) => [r, (base[r] ?? 0) + (mine === r ? 1 : 0)] as const).filter(([, n]) => n > 0)
   const tallyLabel = tally.map(([r, n]) => `${tv.reacoes[r]} ${n}`).join(', ')

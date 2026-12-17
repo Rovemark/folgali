@@ -175,20 +175,21 @@ export async function refuseSocialAction(id: string): Promise<SocialDraft | null
 }
 
 /** The person opened the notices up to the number `seq`. Kept in the app, never in a cookie. */
-export async function markNoticesSeenAction(seq: number): Promise<void> {
-  if (!Number.isSafeInteger(seq) || seq < 0) return
+export async function markNoticesSeenAction(seq: number): Promise<boolean> {
+  if (!Number.isSafeInteger(seq) || seq < 0) return false
   try {
     const { cliente: client, ponte: bridge } = getNetwork()
     if (client.modo === 'http') {
       const person = await currentPerson()
       if (person) {
         markPersonNoticesSeen(person.id, seq)
-        return
+        return true
       }
     }
     await bridge.marcarAvisosVistos(seq)
     update()
+    return true
   } catch {
-    /* no paired app: nothing to mark */
+    return false
   }
 }

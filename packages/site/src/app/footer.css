@@ -26,6 +26,8 @@
 @media (max-width: 719px) {
   .footer-nav { grid-template-columns: 1fr; gap: 0; }
   .footer-group { border-bottom: 1px solid var(--linha); }
+  /* the legal line below already draws one: two lines 20 px apart read as a mistake */
+  .footer-group:last-child { border-bottom: 0; }
   .footer-group:not([data-fixed]) summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
   .footer-group:not([data-fixed]) summary::after {
     content: ''; width: 9px; height: 9px; margin-inline-end: 6px; border-right: 2px solid var(--tinta-3); border-bottom: 2px solid var(--tinta-3);

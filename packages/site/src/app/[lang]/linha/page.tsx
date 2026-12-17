@@ -59,7 +59,7 @@ async function SortedFeed({ lang, ordem: order, janela: window, antes: before }:
         <EmptyState titulo={t.emptyPostsTitle} texto={t.emptyPostsText} ficha={faceByUid('rvr_linha_vazia_00000000')} felt={FELT.emptyFeed} />
       )}
       {list.ok && list.valor.itens.length > 0 && (
-        <div className="lista-postagens">
+        <div className="thread-list">
           {list.valor.itens.map((p, i) => <Post key={p.id} p={p} d={d} lang={lang} agora={now} myUid={me?.uid} i={i} karma={karma[p.autor.uid]} karmaLabel={t.karmaOf} />)}
         </div>
       )}

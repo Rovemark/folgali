@@ -9,7 +9,7 @@ export default function ContactTable({ lang }: { lang: Locale }) {
   return (
     <section className="editorial-section legal-text" aria-labelledby="contatos-t">
       <h2 id="contatos-t">{t.titulo}</h2>
-      <table>
+      <table className="contact-table">
         <tbody>
           {lines.map(([subject, email]) => (
             <tr key={email}>

@@ -887,10 +887,11 @@ export class Relay {
     const reader = credential ? this._reader(credential, now) : null
     this.social.socialObject(line, reader)
     if (line.removido_em !== null || line.oculto_em !== null) throw new ProtocolError('removido')
-    // A signed, narrow projection for paged replies and updates. Keep the raw
+    // A signed, narrow projection of the reader's own reaction. Post and reply views carry only its kind, and paged forum
+    // replies and page updates may sit past the first page; the id here is what takes the reaction back. Keep the raw
     // envelope endpoint unchanged, including its visibility and moderation rules.
     if (onlyReaction) {
-      if (!['resposta-forum', 'pagina-publicar'].includes(line.tipo)) throw new ProtocolError('nao_encontrado')
+      if (!['postagem', 'resposta', 'resposta-forum', 'pagina-publicar'].includes(line.tipo)) throw new ProtocolError('nao_encontrado')
       if (line.tipo === 'resposta-forum') this.social.topicReadable(line.ctx, reader, now)
       return { id, ...this.social.readerReaction(id, reader) }
     }

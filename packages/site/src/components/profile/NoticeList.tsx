@@ -13,6 +13,7 @@ import { relativeTime, type Dictionary, type Ready } from '@/lib/i18n-base'
 import type { Page } from '@/lib/types'
 import type { Notification, NotificationType } from '@/lib/social/types'
 import { signedRead } from '@/lib/person/client'
+import { useMarkSeen } from './NoticeCount'
 import { noticesPath } from '@/lib/person/reads'
 import { notification, pageOf } from '@/lib/social/sanitize-social'
 
@@ -54,11 +55,13 @@ export default function NoticeList({ initial, myUid, myHandle, visto: seenFromSe
   const [seen] = useState(seenFromServer)
   const readPage = useCallback(async (cursor: string) => pageOf(await signedRead(noticesPath(myUid, Number(cursor))), notification), [myUid])
   const { itens: items, proximo: next, pendente: pending, failed, mais: more } = useMore(initial, { lista: 'notificacoes', de: myUid }, (n) => String(n.seq), person ? readPage : undefined)
+  const markSeen = useMarkSeen()
   const larger = initial.itens[0]?.seq ?? 0
   useEffect(() => {
-    if (larger > seen) void markNoticesSeenAction(larger)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [larger])
+    if (larger > seen) void markNoticesSeenAction(larger).then((saved) => {
+      if (person && saved) markSeen(larger)
+    })
+  }, [larger, seen, person, markSeen])
   const a = d.socAvisos
   const newItems = items.filter((n) => isNewItem(n, seen))
   const older = onlyUnread ? [] : items.filter((n) => !isNewItem(n, seen))

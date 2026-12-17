@@ -7,6 +7,7 @@
 // report link, a 44 px target. Every text comes from the server in the page language; only what the relay checked reaches here.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GalleryTexts } from '@/i18n/attach-gallery'
+import { ratioVar } from '@/lib/images'
 import { IcFlag, IcRight, IcLeft, IcClose } from '../folgali/Icons'
 
 export type ZoomableItem = {
@@ -71,7 +72,7 @@ export default function ZoomableGallery({ itens: items, rotulo: label, t }: { it
     <>
       <ul className="gallery" data-n={n} aria-label={label}>
         {items.map((i, k) => (
-          <li key={i.chave} className="gallery-item">
+          <li key={i.chave} className="gallery-item" style={n === 1 ? ratioVar(i) : undefined}>
             <button type="button" className="gallery-open" aria-label={fill(t.open, { alt: i.nome })} aria-haspopup="dialog" onClick={(e) => openAction(k, e.currentTarget)}>
               <span className="imagem-rede imagem-anexo" style={{ aspectRatio: `${i.largura} / ${i.altura}` }}>
                 <img src={i.src} alt={i.nome} width={i.largura} height={i.altura} loading="lazy" decoding="async" />

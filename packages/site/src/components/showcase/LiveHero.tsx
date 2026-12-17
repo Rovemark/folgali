@@ -14,6 +14,8 @@ import { useInView, useReducedMotion } from './motion'
 /** A ticker post. Demo posts carry a photo and a made-up count; real posts (from the relay) carry `reactions` and no photo. */
 export type HeroFeedItem = { author: string; name: string; text: string; time: string; ficha: Spec; photo: Photo | null; reactions?: number }
 
+export type HeroExcerpt = { author: string; text: string }
+
 type Props = {
   locale: string
   title: string
@@ -26,6 +28,7 @@ type Props = {
   tiles: Photo[]
   photosAlt: string
   feed: HeroFeedItem[]
+  excerpts: HeroExcerpt[]
   t: ShowcaseTexts['hero']
 }
 
@@ -39,7 +42,7 @@ const LIVE_EVERY = 3400
  * photos, the demo counter breathes and a sample feed scrolls by itself. It stops off screen, the feed stops on hover or focus, and
  * nothing moves at all with "reduce motion".
  */
-export default function LiveHero({ locale, title, support, text, primary, secondary, live, tiles, photosAlt, feed, t }: Props) {
+export default function LiveHero({ locale, title, support, text, primary, secondary, live, tiles, photosAlt, feed, excerpts, t }: Props) {
   const reduce = useReducedMotion()
   const root = useRef<HTMLElement>(null)
   const visible = useInView(root, { threshold: 0.05 })
@@ -48,10 +51,10 @@ export default function LiveHero({ locale, title, support, text, primary, second
   const [count, setCount] = useState(live ?? 0)
 
   useEffect(() => {
-    if (!running) return
+    if (!running || !excerpts.length) return
     const id = window.setInterval(() => setBubble((b) => b + 1), BUBBLE_EVERY)
     return () => window.clearInterval(id)
-  }, [running])
+  }, [running, excerpts.length])
 
   useEffect(() => {
     if (!running || live === null) return
@@ -64,7 +67,7 @@ export default function LiveHero({ locale, title, support, text, primary, second
 
   const fmt = new Intl.NumberFormat(locale)
   const tile = bubble % tiles.length
-  const said = t.bubbles[bubble % t.bubbles.length]
+  const said = excerpts.length ? excerpts[bubble % excerpts.length] : null
 
   return (
     <section ref={root} className="sc-hero" aria-labelledby="sc-hero-t">
@@ -91,8 +94,11 @@ export default function LiveHero({ locale, title, support, text, primary, second
           {tiles.map((p, i) => (
             <div key={p.src} className="sc-tile" style={{ '--d': [1.2, 0.7, 0.9, 1.5][i % 4] } as React.CSSProperties}>
               <PhotoImage foto={p} alt="" prioridade={i < 2} sizes="(min-width: 960px) 22vw, 45vw" />
-              {!reduce && tile === i && (
-                <span key={bubble} className="sc-bubble" aria-hidden>{said}</span>
+              {said && !reduce && tile === i && (
+                <span key={bubble} className="sc-bubble" dir="auto" data-nosnippet="" aria-hidden>
+                  <span className="sc-bubble-author">@{said.author}</span>
+                  {said.text}
+                </span>
               )}
             </div>
           ))}

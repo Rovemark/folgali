@@ -415,6 +415,26 @@ test('forum reply reactions belong only to the signed reader, including after sw
   } finally { await s.fechar() }
 })
 
+test('post and reply reactions: the signed reader gets the id that takes the reaction back', async () => {
+  const { s, ana, beto, dono, ler: read, does } = await worldHttp()
+  try {
+    const post = does(dono, 'postagem', { texto: 'Publicação de teste.', topicos: [] }).id
+    const reply = does(beto, 'resposta', { alvo: post, texto: 'Resposta de teste.' }).id
+    for (const target of [post, reply]) {
+      const path = `/v1/objetos/${target}/minha-reacao`
+      const id = does(ana, 'reacao', { alvo: target, reacao: 'amei' }).id
+      const mine = await read(ana, path)
+      assert.equal(mine.status, 200)
+      assert.equal(mine.cab.get('cache-control'), 'no-store')
+      assert.deepEqual(mine.json, { id: target, minhaReacao: 'amei', minhaReacaoId: id })
+      assert.deepEqual((await read(beto, path)).json, { id: target, minhaReacao: null })
+      assert.equal((await read(null, path)).status, 401)
+      does(ana, 'remocao-pelo-autor', { alvo: id })
+      assert.deepEqual((await read(ana, path)).json, { id: target, minhaReacao: null })
+    }
+  } finally { await s.fechar() }
+})
+
 test('closed community: even a former member cannot recover a reaction from a reply or its listing', async () => {
   const { s, dono, ana, beto, ler: read, does } = await worldHttp()
   try {

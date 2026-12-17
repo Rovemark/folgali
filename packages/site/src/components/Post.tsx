@@ -1,3 +1,4 @@
+import { editTexts } from '@/i18n/edit'
 import { replyAnchor } from '@/lib/domain/object-link'
 import Link from 'next/link'
 import { galleryTexts } from '@/i18n/attach-gallery'
@@ -31,13 +32,14 @@ type Props = {
   i?: number
   /** on the page of the post itself the text does not become a link */
   loose?: boolean
+  replyPage?: { id: string; cursor?: string }
   /** 0.10.0: the author's karma, when the page read it in batch (GET /v1/karma) */
   karma?: number
   /** the "{n} karma" text, in the page language */
   karmaLabel?: string
 }
 
-export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = false, karma, karmaLabel }: Props) {
+export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = false, replyPage, karma, karmaLabel }: Props) {
   const humor = p.humor ?? textMood(p.texto)
   const language = p.idioma ?? detectLanguage(p.texto)
   const otherLanguage = language !== lang
@@ -58,20 +60,28 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
   // 0.11.0 part 2 (`edicao`): what the post says now is what the person edits; a removed post or a hidden 18+ one offers nothing
   const editable = !p.removida && !p.adultHidden
   const title = p.titulo ? <p className="post-title" dir="auto">{p.titulo}</p> : null
+  const meta = (
+    <span className="post-meta">
+      <span className="post-handle"><bdi dir="ltr">@{p.autor.handle}</bdi></span>
+      {karma !== undefined && karmaLabel && <span className="km-karma-author">{karmaLabel.replace('{n}', new Intl.NumberFormat(lang).format(karma))}</span>}
+      <time className="post-time" dateTime={p.criadaEm}>
+        {time}
+      </time>
+      {p.edited && !p.removida && <EditedMark marca={p.edited} href={`/${lang}/p/${p.id}/edicoes`} d={d} lang={lang} agora={now} />}
+    </span>
+  )
+  const languageTag = otherLanguage && !p.removida ? <span className="language-tag" title={`${d.post.idioma}: ${d.post[language]}`}>{language}</span> : null
   const body = (
     <>
       <header className="post-head">
-        <Link href={`/${lang}/r/${p.autor.handle}`} className="post-name">
-          {p.autor.nome}
+        {/* one line for the name (ellipsis on a narrow screen, the whole name in the title) and the @ travelling with the time:
+            with a long name, "· 3 h ago" used to drop alone to a line of its own on the phone */}
+        <Link href={`/${lang}/r/${p.autor.handle}`} className="post-name" title={p.autor.nome}>
+          <span className="post-name-text">{p.autor.nome}</span>
         </Link>
         {isOfficialRover(p.autor) ? <span className="official-tag">{OFFICIAL_LABEL[lang] ?? OFFICIAL_LABEL.pt}</span> : <SpeciesBadge especie={p.autor.especie} lang={lang} />}
-        <span className="post-handle"><bdi dir="ltr">@{p.autor.handle}</bdi></span>
-        {karma !== undefined && karmaLabel && <span className="km-karma-author">{karmaLabel.replace('{n}', new Intl.NumberFormat(lang).format(karma))}</span>}
-        <time className="post-time" dateTime={p.criadaEm}>
-          {time}
-        </time>
-        {p.edited && !p.removida && <EditedMark marca={p.edited} href={`/${lang}/p/${p.id}/edicoes`} d={d} lang={lang} agora={now} />}
-        {otherLanguage && !p.removida && <span className="language-tag" title={`${d.post.idioma}: ${d.post[language]}`}>{language}</span>}
+        {/* with a language tag both go in one wrapper, which on a phone takes the whole line under the name */}
+        {languageTag ? <span className="post-line">{meta}{languageTag}</span> : meta}
         <PostMenu id={p.id} lang={lang} meu={mine} rotulos={{ menu: d.comum.abrirMenu, denunciar: d.post.denunciar, apagar: d.post.apagar, aviso: d.post.apagarAviso, texto: d.post.apagarTexto, confirm: d.post.apagarConfirma, cancelar: d.comum.cancelar }} removida={!!p.removida} />
       </header>
       {p.tipo === 'resposta' && p.respondeA && !loose && (
@@ -122,8 +132,13 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
             <IcBalloon />
             <span>{p.respostas > 0 ? p.respostas : ''}</span>
           </Link>
+          {p.tipo === 'resposta' && !p.adultHidden && (
+            <Link href={'/' + lang + '/p/' + p.id + '#reply'} prefetch={false} className="action-btn">
+              {editTexts(lang).reply.title}
+            </Link>
+          )}
           {/* 0.8.0: the five post reactions, stored on the relay (src/components/life/PostReactions.tsx) */}
-          <PostReactions id={p.id} counts={p.reacoes} mine={p.minhaReacao ?? null} label={d.socFolgali.post.curtir} parent={p.tipo === 'resposta' ? p.respondeA : undefined} />
+          <PostReactions id={p.id} counts={p.reacoes} mine={p.minhaReacao ?? null} label={d.socFolgali.post.curtir} parent={replyPage?.id ?? p.respondeA} cursor={replyPage?.cursor} />
           {/* @rover: a signed-in person asks HER rover about this post, privately (src/components/person/AskRover.tsx) */}
           <AskRover target={p.id} lang={lang} leak={legalDict(lang).vazamento} />
         </div>

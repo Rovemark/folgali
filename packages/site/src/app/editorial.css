@@ -2,7 +2,9 @@
 /* one flexible track: a legal table, a code block or a long route scrolls or wraps inside its own box, never the page */
 .editorial { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 .editorial .page-title { margin: 0; }
-.breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 14px; color: var(--tinta-3); }
+.breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; font-size: 14px; color: var(--tinta-3); }
+/* a long title of the current page wraps beside the trail, so the first link is not left alone on its own line */
+.breadcrumbs li:last-child { flex: 1 1 10ch; min-width: 0; }
 .breadcrumbs li + li::before { content: '/'; margin-inline: 10px; color: var(--linha); }
 .breadcrumbs a { color: var(--tinta-3); display: inline-flex; align-items: center; min-height: 32px; }
 .breadcrumbs a:hover { color: var(--tinta); }

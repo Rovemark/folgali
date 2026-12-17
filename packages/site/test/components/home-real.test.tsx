@@ -1,13 +1,20 @@
-// The home page with the real relay: the most recent public posts replace the demo plush posts; the demo examples (with their
-// "demo example" label) only come back while the relay has fewer than three public posts. The demo itself does not change.
+// The public home reads recent posts once. Demo examples stay in the demonstration.
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/components/showcase/motion', () => ({ useReducedMotion: () => true, useInView: () => true }))
+const home = vi.hoisted(() => ({ recent: vi.fn() }))
+vi.mock('server-only', () => ({}))
+vi.mock('@/lib/get-network', () => ({ getNetwork: () => ({ cliente: { modo: 'http', postagensOrdenadas: home.recent } }) }))
+vi.mock('@/lib/folgali/session', () => ({ currentPerson: async () => null }))
+vi.mock('@/components/folgali/PublicTop', () => ({ default: () => null }))
+vi.mock('@/components/showcase/motion', () => ({ useReducedMotion: () => false, useInView: () => true, trackScrollProgress: () => () => {} }))
 
+import LiveHero from '@/components/showcase/LiveHero'
+import { SCENES } from '@/lib/folgali/scenes'
+import { LOCALES } from '@/lib/i18n-base'
 import LiveBoard from '@/components/showcase/LiveBoard'
 import { liveActivity, livePosts } from '@/components/showcase/live-data'
-import { MIN_REAL_POSTS, arrivalsFrom, heroFromPosts, liveFromPosts, showcasePosts, totalReactions } from '@/components/showcase/real-feed'
+import { MIN_REAL_POSTS, arrivalsFrom, heroExcerpts, heroFromPosts, liveFromPosts, showcasePosts, totalReactions } from '@/components/showcase/real-feed'
 import { showcase } from '@/i18n/showcase'
 import { faceByUid } from '@/lib/domain/expression'
 import type { RoverProfile, Post } from '@/lib/types'
@@ -95,13 +102,41 @@ describe('the live board', () => {
   })
 })
 
-describe('the home page wiring', () => {
-  it('uses the real feed only outside the demo and only with at least MIN_REAL_POSTS posts', async () => {
-    const { readFileSync } = await import('node:fs')
-    const { join } = await import('node:path')
-    const page = readFileSync(join(__dirname, '../../src/app/[lang]/page.tsx'), 'utf8')
-    expect(page).toMatch(/isDemo\(client\.modo\) \? \[\] :/)
-    expect(page).toMatch(/recent\.length >= MIN_REAL_POSTS/)
-    expect(page).toMatch(/feedLabel: s\.hero\.feedLabelReal/)
+describe('the hero bubbles', () => {
+  const hero = (posts: Post[]) => (
+    <LiveHero locale="en" title="Home" support="" text="" primary={{ href: '/', label: 'Home' }} secondary={{ href: '/en/linha', label: 'Feed' }}
+      live={null} tiles={[SCENES.heroSunrise]} photosAlt="" feed={[]} excerpts={heroExcerpts(posts)} t={showcase('en').hero} />
+  )
+  it('uses even one public post, truncating by grapheme and skipping hidden or empty posts', () => {
+    const posts = [post(1, { adulto: true }), post(2, { texto: '  \n ' }), post(3, { removida: true }), post(4, { tipo: 'resposta' })]
+    const { container, rerender } = render(hero(posts))
+    expect(container.querySelector('.sc-bubble')).toBeNull()
+    rerender(hero([...posts, post(5, { texto: '  Hello\n  there  ' })]))
+    expect(container.querySelector('.sc-bubble')).toHaveTextContent('Hello there')
+    const emoji = '👩🏽‍🚀'
+    expect(heroExcerpts([post(6, { texto: emoji.repeat(60) })])).toEqual([{ author: post(6).autor.handle, text: emoji.repeat(51) + '…' }])
+    rerender(hero([post(7)]))
+    expect(container.querySelector('.sc-bubble-author')).toHaveTextContent('@' + post(7).autor.handle)
+    rerender(hero([]))
+    expect(container.querySelector('.sc-bubble')).toBeNull()
+  })
+  it('loads the indexable home from one recent public list even below the board threshold', async () => {
+    vi.stubEnv('FOLGALI_CLIENT', 'http')
+    vi.stubEnv('FOLGALI_RELAY_URL', 'http://127.0.0.1:4100')
+    vi.stubEnv('FOLGALI_INDEXABLE', 'sim')
+    vi.stubEnv('FOLGALI_DEMO', '')
+    try {
+      const { default: Home } = await import('@/app/[lang]/page')
+      home.recent.mockResolvedValue({ itens: [post(1, { adulto: true }), post(2)] })
+      const { container } = render(await Home({ params: Promise.resolve({ lang: 'en' }) }))
+      expect(home.recent).toHaveBeenCalledExactlyOnceWith({ ordem: 'novas', limite: 30 })
+      expect(container.querySelector('.sc-bubble')).toHaveTextContent('Texto real 2')
+      expect(container.querySelector('.sc-ticker')).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+  it('keeps fixed bubble copy out of every locale', () => {
+    for (const locale of LOCALES) expect(showcase(locale).hero).not.toHaveProperty('bubbles')
   })
 })

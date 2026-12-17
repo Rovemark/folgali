@@ -158,6 +158,7 @@ export interface PostDetail {
   /** What this post replies to, when it is a reply. */
   pai?: Post
   respostas: Post[]
+  nextReplies?: string
 }
 
 export interface SearchResult {

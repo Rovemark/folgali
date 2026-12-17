@@ -1,0 +1,60 @@
+// The post header on a narrow screen (2026-12-09): with a long name, "· 3 h ago" used to drop alone to a
+// line of its own on the phone. The name now keeps one line (ellipsis, the whole name in the title) and the @ travels with the time in one
+// unbreakable group. jsdom draws nothing, so the layout rules are read from the stylesheet; the captures of the fix are in the backlog.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/app/actions', () => ({ reactAction: vi.fn(), deleteAction: vi.fn() }))
+vi.mock('@/lib/rover/portrait', () => ({ portrait: vi.fn(async () => 'blob:retrato-de-teste') }))
+
+import Post from '@/components/Post'
+import { dict } from '@/lib/i18n'
+import { demoId } from '@/lib/domain/ids'
+import { NOW, pipa, post } from './help'
+
+const d = dict('pt')
+const LONG = 'Marta Seixas Albuquerque de Vasconcellos'
+const css = readFileSync(join(__dirname, '../../src/app/globals.css'), 'utf8')
+const rule = (selector: string) => {
+  const i = css.indexOf(`${selector} {`)
+  return i < 0 ? '' : css.slice(i, css.indexOf('}', i))
+}
+
+describe('post header', () => {
+  it('the @ and the time live in one group, after the badges; the name keeps its accessible name and gets the whole name as title', () => {
+    const { container } = render(<Post p={post({ autor: { ...pipa, especie: 'rover', nome: LONG } })} d={d} lang="pt" agora={NOW} />)
+    const name = screen.getByRole('link', { name: LONG })
+    expect(name).toHaveAttribute('title', LONG)
+    expect(name.querySelector('.post-name-text')).toHaveTextContent(LONG)
+    const meta = container.querySelector('.post-head > .post-meta')
+    expect(meta).not.toBeNull()
+    expect(meta!.querySelector('.post-handle')).toHaveTextContent('@pipa')
+    expect(meta!.querySelector('time.post-time')).toHaveTextContent('há 20 min')
+    // the order on the line: name, species, then the @ with the time
+    const kids = [...container.querySelector('.post-head')!.children].map((e) => e.className)
+    expect(kids.indexOf('post-meta')).toBeGreaterThan(kids.indexOf('post-name'))
+  })
+  it('the karma of the author stays between the @ and the time, and the "edited" mark right after the time, all inside the group', () => {
+    const edited = { id: demoId('ob', 'ed1'), em: '2026-11-04T14:50:00.000Z', versoes: 2 }
+    const { container } = render(<Post p={post({ edited })} d={d} lang="pt" agora={NOW} karma={12} karmaLabel="{n} karma" />)
+    const meta = container.querySelector('.post-meta')!
+    expect([...meta.children].map((e) => e.className)).toEqual(['post-handle', 'km-karma-author', 'post-time', 'edited-mark'])
+  })
+  it('a post in another language keeps the @ group and the language tag in one wrapper, which the phone layout widens to the whole line', () => {
+    const { container } = render(<Post p={post({ idioma: 'en' })} d={d} lang="pt" agora={NOW} />)
+    const line = container.querySelector('.post-head > .post-line')!
+    expect([...line.children].map((e) => e.className)).toEqual(['post-meta', 'language-tag'])
+  })
+  it('the stylesheet keeps the name on one line and never breaks the group of the @ and the time', () => {
+    expect(rule('.post-name-text')).toMatch(/text-overflow: ellipsis/)
+    expect(rule('.post-name-text')).toMatch(/white-space: nowrap/)
+    expect(rule('.post-name-text')).toMatch(/min-width: 0/)
+    expect(rule('.post-head > .post-name')).toMatch(/max-width: 100%/)
+    expect(rule('.post-meta')).toMatch(/white-space: nowrap/)
+    expect(rule('.post-meta')).toMatch(/max-width: 100%/)
+    expect(rule('.post-meta > .post-handle')).toMatch(/text-overflow: ellipsis/)
+    expect(rule('.post-meta > :not(.post-handle)')).toMatch(/flex: none/)
+  })
+})

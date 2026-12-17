@@ -15,6 +15,11 @@ import { canSeeAdult, gateAdult } from '@/lib/adult'
 import { imageUrl } from '@/lib/images'
 import { MOMENT_PAGE_SIZE, captionFor, collectMoments, momentImage } from '@/lib/moments'
 import { load } from '@/lib/social/load'
+import { issuersReady } from '@/lib/folgali/issuers'
+import { currentPerson } from '@/lib/folgali/session'
+import { personTexts } from '@/i18n/person'
+import { editTexts } from '@/i18n/edit'
+import { attachTexts } from '@/i18n/attach'
 import { galleryTexts } from '@/i18n/attach-gallery'
 import type { NetworkClient } from '@/lib/network-client'
 import type { Post } from '@/lib/types'
@@ -64,7 +69,7 @@ function toVisible(p: Post, lang: Ready, now: Date): VisibleMoment | null {
   if (!image || !src) return null
   const alt = imageName(image, galleryTexts(lang).genericAlt.replace('{nome}', p.autor.nome))
   return {
-    chave: p.id, autor: p.autor.uid, nome: p.autor.nome, ficha: p.autor.rosto, quando: relativeTime(p.criadaEm, dict(lang), now),
+    counts: p.reacoes, chave: p.id, autor: p.autor.uid, nome: p.autor.nome, ficha: p.autor.rosto, quando: relativeTime(p.criadaEm, dict(lang), now),
     cartao: { src, alt, largura: image.largura, altura: image.altura }, legenda: captionFor(p.texto, image.alt) ?? '', ring: ringOf(p.autor.uid),
   }
 }
@@ -90,9 +95,14 @@ async function realMoments(lang: Ready, client: NetworkClient, now: Date, initia
       </div>
     )
   }
+  const login = issuersReady() !== null
+  const reply = editTexts(lang).reply
+  const writer = login && await currentPerson()
+    ? { t: personTexts(lang), at: attachTexts(lang), leak: legalDict(lang).vazamento, rt: reply }
+    : undefined
   return (
     <div className="fullscreen">
-      <MomentsViewer itens={items} initial={initial} lang={lang} t={d.socFolgali.momentos} />
+      <MomentsViewer itens={items} initial={initial} lang={lang} t={d.socFolgali.momentos} writer={writer} invite={login ? reply.inviteLink : undefined} />
     </div>
   )
 }

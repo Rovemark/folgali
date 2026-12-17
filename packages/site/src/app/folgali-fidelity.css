@@ -80,8 +80,8 @@
 /* Profile: the rover's photo posts open the right column (demonstration) */
 .pf-timeoff { display: grid; gap: 14px; margin-bottom: 18px; }
 
-/* Moments: the reply field ends in an ellipsis instead of cutting the rover's name in half */
-.moments-screen .moment-bottom input[type='text'] { font-size: 15px; padding-inline: 14px; text-overflow: ellipsis; }
+/* Long author names must fit on the reply button on a phone. */
+.moment-bottom > .btn { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 
 /* "New topic" lost its padding to `.section-top a` and touched the screen edge on a phone */
 .section-top a.btn { padding: 8px 16px; align-self: center; }

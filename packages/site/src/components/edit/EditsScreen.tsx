@@ -25,7 +25,7 @@ export default function EditsScreen({ h, d, lang, agora: now, canAdult, volta: b
   const t = editTexts(lang).history
   const adult = legalDict(lang).adulto
   const backLink = (
-    <p style={{ marginBottom: 6 }}>
+    <p style={{ marginBottom: 14 }}>
       <Link href={h ? backFromHistory(h, lang) : back} className="btn btn-calm btn-small">
         <IcArrow width={20} height={20} />
         {t.back}

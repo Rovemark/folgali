@@ -59,7 +59,7 @@ export default function Reactions({ id, reacoes: reactions, minha: mine, rotulos
         return
       }
       await requireProfile()
-      const already = await writeAsPerson(id, next.minha, current.minha, true, current.reactionId)
+      const already = await writeAsPerson(id, next.minha, current.minha, current.reactionId)
       setSaved(already ? { ...current, minha: type } : next)
     } catch (e) {
       if (e instanceof PersonError && e.code === 'nao_e_membro' && labels.memberOnly) return notify(labels.memberOnly)

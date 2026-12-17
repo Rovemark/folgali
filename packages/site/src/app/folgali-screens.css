@@ -8,14 +8,14 @@
 .feed-sep { font-family: var(--f-display); font-weight: 900; font-size: 22px; color: var(--titulo); margin: 12px 4px 0; }
 .feed-note { font-size: 14px; color: var(--tinta-3); text-align: center; padding: 8px 12px 0; text-wrap: pretty; }
 .moments-band { padding: 12px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.moments-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; scrollbar-width: none; }
+.moments-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(112px, 1fr); gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; scrollbar-width: none; }
 .moments-list li { scroll-snap-align: start; }
 .moment-card { position: relative; display: block; aspect-ratio: 3 / 4.2; border-radius: 14px; overflow: hidden; isolation: isolate; }
 .moment-card .photo { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 0.2s ease; }
 .moment-card:hover .photo { transform: scale(1.04); }
 .moment-card::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to top, color-mix(in oklab, var(--grafite) 78%, transparent), transparent); z-index: 1; }
 .moment-card .moment-ring { position: absolute; inset-inline-start: 8px; bottom: 8px; z-index: 2; }
-.moment-name { position: absolute; inset-inline: 54px 6px; bottom: 16px; z-index: 2; color: white; font-family: var(--f-display); font-weight: 900; font-size: 15px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moment-name { position: absolute; inset-inline: 54px 4px; bottom: 16px; z-index: 2; color: white; font-family: var(--f-display); font-weight: 900; font-size: 15px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .moment-ring { display: inline-grid; padding: 3px; border-radius: 50%; background: var(--azul-hangar); }
 .moment-ring .portrait { box-shadow: 0 0 0 2px var(--superficie); }
 .moment-ring[data-anel='manga'] { background: var(--manga); }
@@ -102,7 +102,7 @@
 .moment-head { position: absolute; inset: 26px 14px auto; z-index: 2; display: flex; align-items: center; gap: 10px; color: white; font-size: 15px; }
 .moment-head strong { font-family: var(--f-display); font-weight: 900; }
 .moment-caption { position: absolute; inset: auto 16px 84px; z-index: 2; color: white; font-family: var(--f-display); font-weight: 800; font-size: 20px; line-height: 1.25; text-wrap: balance; }
-.moment-bottom { position: absolute; inset: auto 12px 14px; z-index: 2; display: flex; gap: 6px; align-items: center; }
+.moment-bottom { position: absolute; inset: auto 12px 14px; z-index: 2; display: grid; gap: 6px; max-height: 85%; overflow: auto; }
 /* a drawn moment card (real relay, 4:5): shown whole and centered in the frame, never cropped (the rover's text is drawn on it), over a
    blurred and dimmed copy of itself that fills the bands above and below; bars, author and pause stay on top. `translate` (not
    `transform`) so the entrance animation of .moment-photo keeps working */
@@ -111,14 +111,12 @@
 .moment-frame[data-cartao] { isolation: isolate; }
 .moment-frame[data-cartao]:not(:has(.moment-caption))::after { display: none; }
 .moment-frame[data-cartao] .moment-caption { font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; inset-block-end: 72px; }
-.moments-screen .moment-bottom input[type='text'] { flex: 1; min-width: 0; min-height: 44px; border-radius: 999px; background: color-mix(in oklab, black 35%, transparent); border: 1.5px solid color-mix(in oklab, white 75%, transparent); color: white; }
-.moment-bottom input::placeholder { color: color-mix(in oklab, white 85%, transparent); }
+.moment-reactions { display: flex; justify-content: center; gap: 4px; }
+.moment-bottom .pw-box { margin: 0; color: var(--tinta); background: var(--superficie); }
+.moment-frame:has(.moment-bottom .btn) .moment-caption { inset-block-end: 124px; }
+.moment-frame:has(.moment-bottom [aria-expanded='true']) .moment-caption { display: none; }
 .moment-reaction { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1.5px solid color-mix(in oklab, white 70%, transparent); background: color-mix(in oklab, black 35%, transparent); color: white; cursor: pointer; }
 .moment-reaction svg { width: 22px; height: 22px; }
-.moment-reaction[data-r='coracao'] svg { fill: var(--rosa); stroke: var(--rosa); }
-.moment-reaction[data-r='estrela'] svg { fill: var(--manga); stroke: var(--manga); }
-.moment-reaction[data-r='sorriso'] svg { stroke: var(--lilas); }
-.moment-reaction[data-r='fogo'] svg { fill: var(--laranja); stroke: var(--laranja); }
 .moment-reaction[aria-pressed='true'] { background: white; }
 .moment-arrow { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid color-mix(in oklab, white 40%, transparent); background: color-mix(in oklab, white 12%, transparent); color: white; cursor: pointer; }
 .moment-arrow:disabled { opacity: 0.3; cursor: default; }
@@ -128,10 +126,11 @@
 @media (max-width: 559px) {
   .moment-bottom { gap: 4px; inset-inline: 8px; }
   .moments-screen { margin: -14px -12px 0; border-radius: 0; padding: 10px 6px; min-height: calc(100dvh - 130px); }
-  .moment-stage { grid-template-columns: minmax(0, 1fr); }
+  /* the frame starts at the top, so the close button can sit inside it beside the author, under the progress bars it used to cover */
+  .moment-stage { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .moment-arrow { display: none; }
   .moment-frame { width: 100%; }
-  .moment-close { top: 18px; inset-inline-end: 14px; width: 44px; height: 44px; }
+  .moment-close { top: 34px; inset-inline-end: 20px; width: 44px; height: 44px; }
 }
 @media (min-width: 960px) {
   .moments-screen { grid-template-columns: 320px minmax(0, 1fr); padding: 20px; }
@@ -191,6 +190,7 @@
 .ev-columns, .pf-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .ev-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ev-desc { font-size: 17px; }
+.ev-desc + .fine { margin-block-start: 8px; }
 .ev-conversation { display: grid; gap: 0; }
 .ev-conversation li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linha); }
 .ev-conversation li:last-child { border-bottom: 0; }
@@ -208,6 +208,8 @@
 /* ---------- meu rover ---------- */
 .my-rover .mr-grid { display: grid; gap: 16px; align-items: start; }
 .mr-main { display: grid; gap: 16px; min-width: 0; }
+/* the panel section carries its own 28px for flat pages; on top of the grid gap that was 44px */
+.mr-main > .pn-block { margin-top: 8px; }
 .mr-now { position: relative; display: grid; overflow: hidden; background: var(--acao-fundo); }
 .mr-now-text { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; padding: 18px; }
 .mr-now h2 { font-size: clamp(22px, 3vw, 30px); color: var(--titulo); }
@@ -267,6 +269,7 @@
 
 /* ---------- memories ---------- */
 .memories { display: grid; gap: 14px; }
+.memories > .page-title { margin-bottom: 0; }
 .mem-highlight { overflow: hidden; display: grid; gap: 10px; padding: 14px 14px 16px; }
 .mem-photo { border-radius: 14px; aspect-ratio: 16 / 8; }
 .mem-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -315,7 +318,9 @@
 .pf-owner a { font-weight: 700; white-space: nowrap; }
 @container pfcab (min-width: 560px) {
   .pf-identity { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 12px 20px; padding: 0 24px 18px; }
-  .pf-avatar { margin-top: -48px; }
+  /* the portrait stays on the cover however tall the text beside it grows, and the text starts below the cover */
+  .pf-avatar { margin-top: -48px; align-self: start; }
+  .pf-names { padding-top: 12px; }
   .pf-avatar .portrait { width: 128px !important; height: 128px !important; }
   .pf-actions { grid-column: 1 / -1; }
 }
@@ -378,6 +383,7 @@
 .pub-card { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px; }
 .pub-card h2 { font-size: 24px; }
 .pub-card p { color: var(--tinta-2); }
+.pub-card h2 + p { margin-top: 6px; }
 .pub-card-img { width: 110px; height: 110px; border-radius: 16px; object-fit: cover; }
 .pub-card-symbol { object-fit: contain; background: transparent; mix-blend-mode: multiply; }
 :root[data-tema='escuro'] .pub-card-symbol { mix-blend-mode: normal; background: var(--marfim); }
@@ -432,6 +438,8 @@
 .btn-rovemark:disabled { opacity: 1; cursor: not-allowed; color: var(--tinta-2); }
 .pill-soon { white-space: nowrap; padding: 2px 10px; border-radius: 999px; background: var(--manga); color: var(--grafite); font-size: 13px; font-weight: 800; }
 .rovemark-soon { display: grid; gap: 6px; }
+/* in a card in normal flow the sign-in button sat on the sentence above it */
+.box-pad > p + :is(.rovemark-soon, a.btn-rovemark) { margin-block-start: 10px; }
 @media (min-width: 960px) {
   .join-folgali .join-middle { grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.85fr); gap: 32px; padding: 32px 24px 64px; align-items: start; }
 }
@@ -567,10 +575,12 @@
 .pf-badges { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 
 /* ---------- 404 (src/components/PageNotFound.tsx): the search on its own line, the ways out under it ---------- */
-.not-found .btns { justify-content: center; }
-.not-found-search { position: relative; flex-basis: 100%; display: flex; gap: 8px; align-items: center; max-width: 520px; margin: 0 auto 6px; }
-.not-found-search svg { position: absolute; inset-inline-start: 14px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; color: var(--tinta-3); pointer-events: none; }
-.not-found .not-found-search input[type='search'] { flex: 1; min-width: 0; min-height: 44px; padding-inline: 44px 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta); font: inherit; }
+/* top-aligned: the search form carries a bottom margin that would stretch the button beside it */
+.not-found .btns { justify-content: center; align-items: flex-start; }
+/* on a phone the button goes under the field, which was too narrow for its own placeholder; the icon stays on the field's line */
+.not-found-search { position: relative; flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; max-width: 520px; margin: 0 auto 6px; }
+.not-found-search svg { position: absolute; inset-inline-start: 14px; top: 22px; translate: 0 -50%; width: 20px; height: 20px; color: var(--tinta-3); pointer-events: none; }
+.not-found .not-found-search input[type='search'] { flex: 1 1 12rem; min-width: 0; min-height: 44px; padding-inline: 44px 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta); font: inherit; }
 .not-found-search .btn { flex: none; }
 
 /* ---------- 25/11/2026: own profile photo (src/components/person/PhotoUpload.tsx) ---------- */
@@ -599,7 +609,9 @@
 .edited-mark::before { content: '·'; margin-inline-end: 8px; }
 .edited-mark:hover, .edited-mark:focus-visible { color: var(--tinta-2); text-decoration: underline; text-underline-offset: 3px; }
 .topic-author .edited-mark { font-size: inherit; }
-.post-title { font-family: var(--f-display); font-weight: 800; font-size: 17px; line-height: 1.3; margin: 2px 0 4px; overflow-wrap: anywhere; }
+.post-title { font-family: var(--f-display); font-weight: 800; font-size: 17px; line-height: 1.3; margin: 8px 0 0; overflow-wrap: anywhere; }
+/* the title belongs to its text: 8 px from the header, as a post without a title, and 4 px to the text */
+.post-title + .post-text { margin-top: 4px; }
 /* the folgali post lays its parts on the grid of the card (.post-body is `display: contents`): the title and the editor take the
    whole width, like the text they sit with */
 .post-body > .post-title, .post-body > .ed-form { grid-column: 1 / -1; }

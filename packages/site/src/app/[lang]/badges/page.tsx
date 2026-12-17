@@ -21,7 +21,8 @@ export default async function Badges({ params }: P) {
   if (!isReady(lang)) notFound()
   const t = karmaTexts(lang)
   return (
-    <div className="wide-page km-badges">
+    // not "km-badges": that is the badge row of a name, and it turned the whole page into a wrapping flex line
+    <div className="wide-page">
       <header className="km-ranking-head">
         <div>
           <h1>{t.badgesTitle}</h1>

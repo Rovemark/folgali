@@ -6,7 +6,7 @@
 //   - width and height go on the <img> and the aspect ratio is reserved before loading: the page does not jump;
 //   - loads on demand (`loading="lazy"`).
 import type { GalleryTexts } from '@/i18n/attach-gallery'
-import { imageUrl, type NetworkImage as TImage } from '@/lib/images'
+import { imageUrl, ratioVar, type NetworkImage as TImage } from '@/lib/images'
 import ZoomableGallery, { type ZoomableItem } from './media/ZoomableGallery'
 
 type Props = {
@@ -71,7 +71,7 @@ export function ImageGallery({ imagens: images, rotulo: label, t, autor: author,
     return (
       <ul className="gallery" data-n={valid.length} aria-label={label}>
         {valid.map((i, k) => (
-          <li key={`${i.hash}-${k}`}>
+          <li key={`${i.hash}-${k}`} style={valid.length === 1 ? ratioVar(i) : undefined}>
             <NetworkImage imagem={i} />
           </li>
         ))}

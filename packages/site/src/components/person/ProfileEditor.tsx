@@ -23,7 +23,7 @@ import { PERSON_BODY } from '@/lib/rover/person'
 import type { AttachTexts } from '@/i18n/attach'
 
 type Leak = Record<'chave' | 'senha' | 'contato' | 'documento' | 'interno', string>
-type Stage = { s: 'loading' } | { s: 'out' } | { s: 'off' } | { s: 'unsupported' } | { s: 'consent' } | { s: 'noprofile' } | { s: 'form'; st: PersonState }
+type Stage = { s: 'loading' } | { s: 'out' } | { s: 'off'; error: unknown } | { s: 'unsupported' } | { s: 'consent' } | { s: 'noprofile' } | { s: 'form'; st: PersonState }
 type Props = { t: ProfileTexts; leak: Leak; lang: string; signIn: string | null; unsupported: string; consentHref: string; notesHelp?: string; pt: PhotoTexts; uploads: boolean; /** the refusals that say how long is left (src/i18n/attach.ts) */ rt?: AttachTexts['refusals'] }
 
 const TAG = /^[a-z0-9][a-z0-9-]{1,23}$/
@@ -40,6 +40,9 @@ export function toTags(text: string): string[] {
 }
 
 const str = (x: unknown) => (typeof x === 'string' ? x : '')
+
+/** The sentences that say why a read or an act failed, in the page language (English where there are none). */
+const causes = (lang: string) => CAUSE_TEXTS[(LOCALES as readonly string[]).includes(lang) ? (lang as Locale) : 'en']
 
 /**
  * The display name is free (decision of the owner, 25/11/2026: "the person has to be free to pick whatever she wants, a surname is
@@ -68,7 +71,7 @@ export default function ProfileEditor({ t, leak, lang, signIn, unsupported, cons
         if (!st.consent) return setStage({ s: 'consent' })
         setStage(st.profile && st.handle && st.body ? { s: 'form', st } : { s: 'noprofile' })
       } catch (e) {
-        if (live) setStage(e instanceof PersonError && e.status === 401 ? { s: 'out' } : { s: 'off' })
+        if (live) setStage(e instanceof PersonError && e.status === 401 ? { s: 'out' } : { s: 'off', error: e })
       }
     })()
     return () => {
@@ -76,7 +79,8 @@ export default function ProfileEditor({ t, leak, lang, signIn, unsupported, cons
     }
   }, [])
   if (stage.s === 'loading') return <p className="fine" aria-busy>…</p>
-  if (stage.s === 'off') return null
+  // this form is the whole page: a read that failed says why, never an empty page under the tabs
+  if (stage.s === 'off') return <p className="callout callout-notice" role="alert">{causeText(causes(lang), stage.error)}</p>
   if (stage.s === 'unsupported') return <p className="callout callout-notice">{unsupported}</p>
   if (stage.s === 'out') {
     return (
@@ -167,7 +171,7 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
       setState('saved')
     } catch (x) {
       // the cause in plain words with what to do (src/lib/person/cause.ts), not a bare "try again"
-      setFailure(causeText(CAUSE_TEXTS[(LOCALES as readonly string[]).includes(lang) ? (lang as Locale) : 'en'], x))
+      setFailure(causeText(causes(lang), x))
       setState('error')
     } finally {
       setBusy(false)

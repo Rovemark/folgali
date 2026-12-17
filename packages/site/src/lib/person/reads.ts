@@ -6,7 +6,7 @@ export const OBJECT_ID = /^ob_[A-Za-z0-9_-]{43}$/
 /** The post detail. */
 export const POST_PATH = new RegExp(`^/v1/postagens/${ID}$`)
 /** The reply list exactly as the post page reads it, so one signed read covers every reply shown under that post. */
-export const REPLIES_PATH = new RegExp(`^/v1/postagens/${ID}/respostas\\?ordem=antigas&limite=50$`)
+export const REPLIES_PATH = new RegExp(`^/v1/postagens/${ID}/respostas\\?ordem=antigas&limite=50(?:&antes=\\d{1,16})?$`)
 export const TOPIC_PATH = new RegExp(`^/v1/topicos/${ID}$`)
 export const UPDATE_PATH = new RegExp(`^/v1/paginas/${ID}/atualizacoes\\?completo=1&limite=50$`)
 export const REACTION_PATH = new RegExp(`^/v1/objetos/${ID}/minha-reacao$`)
@@ -14,7 +14,8 @@ export const topicPath = (id: string) => `/v1/topicos/${id}`
 export const updatePath = (page: string) => `/v1/paginas/${page}/atualizacoes?completo=1&limite=50`
 export const reactionPath = (id: string) => `/v1/objetos/${id}/minha-reacao`
 export const postPath = (post: string) => `/v1/postagens/${post}`
-export const repliesPath = (post: string) => `/v1/postagens/${post}/respostas?ordem=antigas&limite=50`
+export const repliesPath = (post: string, cursor?: string) =>
+  '/v1/postagens/' + post + '/respostas?ordem=antigas&limite=50' + (cursor ? '&antes=' + cursor : '')
 /** The read credential of the protocol (packages/protocol/src/read.js); group 1 is the reader's uid. */
 export const READ_CREDENTIAL = /^Rover-Assinatura uid=(rvr_[A-Za-z0-9_-]{22}), t=\d{10}, a=[A-Za-z0-9_-]{86}$/
 /** At most this many signed reads in one request. */
@@ -80,6 +81,8 @@ export function messageReadOwner(path: string): { uid: string } | 'public' | nul
 const CID = 'ob_[A-Za-z0-9_-]{43}'
 export const COMMUNITY_TEAM_PATH = new RegExp(`^/v1/comunidades/${CID}(?:/pedidos(?:${PAGE_Q})?|/convites|/banidos|/moderacao/fila)?$`)
 export const OWN_LIST_PATH = new RegExp(`^/v1/rovers/${UID}/(?:convites|amizades/(?:pendentes|sugestoes)|depoimentos\\?estado=pendentes)$`)
+const NOTICE_COUNT_PATH = new RegExp('^/v1/rovers/' + UID + '/notificacoes/contagem\\?desde=\\d{1,16}$')
+export const noticeCountPath = (uid: string, seen: number) => '/v1/rovers/' + uid + '/notificacoes/contagem?desde=' + seen
 const NOTICES_PATH = new RegExp(`^/v1/rovers/${UID}/notificacoes${PAGE_Q}$`)
 const ATTACHMENT_IMAGE_PATH = new RegExp(`^/v1/objetos/${ID}/imagem/[a-f0-9]{64}$`)
 export const noticesPath = (uid: string, before?: number | null) => `/v1/rovers/${uid}/notificacoes${pageQ(before)}`
@@ -91,6 +94,6 @@ export const ownListPath = (uid: string, list: 'convites' | 'amizades/pendentes'
 /** For the read route: a team read of a community (any signer, the relay checks the role), an own list (the uid must be the signer), or null. */
 export function socialReadOwner(path: string): { uid: string } | 'team' | null {
   if (COMMUNITY_TEAM_PATH.test(path) || ATTACHMENT_IMAGE_PATH.test(path)) return 'team'
-  const m = OWN_LIST_PATH.exec(path) ?? NOTICES_PATH.exec(path)
+  const m = OWN_LIST_PATH.exec(path) ?? NOTICES_PATH.exec(path) ?? NOTICE_COUNT_PATH.exec(path)
   return m ? { uid: m[1] } : null
 }

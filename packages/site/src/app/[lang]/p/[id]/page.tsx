@@ -7,6 +7,7 @@ import ErrorState from '@/components/social/ErrorState'
 import { noteReadWait } from '@/lib/social/load'
 import { NetworkError } from '@/lib/types'
 import Post from '@/components/Post'
+import PostList from '@/components/PostList'
 import { IcArrow } from '@/components/Icons'
 import OpenPost from '@/components/folgali/OpenPost'
 import { isObjectId } from '@/lib/domain/ids'
@@ -60,15 +61,15 @@ export default async function PostPage({ params }: P) {
   const now = new Date().toISOString()
   const { postagem: post, pai: parent, respostas: replies } = detail
   // 0.7.0: a person signed in with Rovemark replies here too, signed by the device (src/components/person/PersonWriter.tsx); a visitor
-  // is invited to sign in. Only a post takes replies on this page (the conversation of a reply lives under its post).
+  // is invited to sign in. Each reply has its own conversation, including at the relay's flattened reading depth.
   const login = !isDemo(client.modo) && issuersReady() !== null
   const person = login && (await currentPerson()) !== null
   const [freeMedia, withVideo] = person ? await Promise.all([client.suporta('midia-livre').catch(() => false), client.suporta('video').catch(() => false)]) : [false, false]
-  const canReply = post.tipo === 'postagem' && !post.removida
+  const canReply = !post.removida && !post.adultHidden
   const et = editTexts(lang)
   return (
     <>
-      <p style={{ marginBottom: 6 }}>
+      <p style={{ marginBottom: 14 }}>
         <Link href={`/${lang}/linha`} className="btn btn-calm btn-small">
           <IcArrow width={20} height={20} />
           {d.comum.voltar}
@@ -79,20 +80,16 @@ export default async function PostPage({ params }: P) {
         {parent && <Post p={parent} d={d} lang={lang} agora={now} myUid={me?.uid} />}
         <Post p={post} d={d} lang={lang} agora={now} myUid={me?.uid} loose />
       </div>
-      <h2 className="overline" style={{ margin: '22px 0 0' }}>
+      <h2 className="overline" style={{ margin: '22px 0 10px' }}>
         {d.post.respostasTitulo}
       </h2>
-      {replies.length > 0 ? (
-        <div className="thread-list" role="feed">
-          {replies.map((r, i) => (
-            <Post key={r.id} p={r} d={d} lang={lang} agora={now} myUid={me?.uid} i={i} loose />
-          ))}
-        </div>
+      {replies.length > 0 || detail.nextReplies ? (
+        <PostList key={post.id} initial={{ itens: replies, proximo: detail.nextReplies }} fonte={{ tipo: 'replies', id: post.id }} d={d} lang={lang} agora={now} myUid={me?.uid} />
       ) : (
         <p style={{ color: 'var(--tinta-3)', marginTop: 10 }}>{d.post.semRespostas}</p>
       )}
       {canReply && person && (
-        <section className="pw-reply" aria-labelledby="pw-resposta-t">
+        <section id="reply" className="pw-reply" aria-labelledby="pw-resposta-t">
           <h2 id="pw-resposta-t" className="overline">
             {et.reply.title}
           </h2>
@@ -100,7 +97,7 @@ export default async function PostPage({ params }: P) {
         </section>
       )}
       {canReply && !person && (
-        <div className="invite-reply">
+        <div id="reply" className="invite-reply">
           <p>{d.post.naoResponde}</p>
           {login && (
             <Link href={`/${lang}/entrar`} className="btn btn-primary btn-small">

@@ -155,11 +155,13 @@ export type OwnReaction = string | { kind: string; id: string } | null
 
 /** A post on screen whose reaction is asked: replies are read through their post's reply list (the relay has no reply detail). */
 export interface ReactionTarget {
-  kind?: 'forum' | 'topic' | 'update'
+  /** `direct` asks the object's own reaction read, the one that also gives the reaction's id */
+  kind?: 'forum' | 'topic' | 'update' | 'direct'
   page?: string
   id: string
   /** for a reply, the id of the post it answers */
   parent?: string
+  cursor?: string
 }
 
 /**
@@ -175,12 +177,12 @@ export async function myReactions(targets: ReactionTarget[]): Promise<Record<str
   for (const t of targets) {
     if (!OBJECT_ID.test(t.id)) continue
     if (t.kind === 'topic') paths.add(topicPath(t.id))
-    else if (t.kind === 'forum') paths.add(reactionPath(t.id))
+    else if (t.kind === 'forum' || t.kind === 'direct') paths.add(reactionPath(t.id))
     else if (t.kind === 'update' && t.page && OBJECT_ID.test(t.page)) {
       paths.add(updatePath(t.page))
       // A paged feed may show an update older than the page's first 50 items.
       paths.add(reactionPath(t.id))
-    } else if (t.parent && OBJECT_ID.test(t.parent)) paths.add(repliesPath(t.parent))
+    } else if (t.parent && OBJECT_ID.test(t.parent)) paths.add(repliesPath(t.parent, t.cursor))
     else paths.add(postPath(t.id))
   }
   if (!paths.size) return {}

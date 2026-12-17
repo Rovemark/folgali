@@ -5,6 +5,8 @@
 // checked hash. Never a third-party address, never an address that came ready-made from outside. Whoever serves `/midia/...` is the site's
 // own route, which fetches from the network client (fake or relay).
 
+import type { CSSProperties } from 'react'
+
 export const IMAGE_FORMATS = ['jpeg', 'png', 'webp'] as const
 export type ImageFormat = (typeof IMAGE_FORMATS)[number]
 
@@ -34,6 +36,12 @@ export interface NetworkImage {
    */
   alt: string
 }
+
+/**
+ * Width over height, as the custom property the gallery sizes a lone picture with (media.css): the same 520 px cap on its height and
+ * on its width keeps the box on the picture, without gray bars beside it.
+ */
+export const ratioVar = (i: { largura: number; altura: number }) => ({ '--ratio': i.largura / i.altura }) as CSSProperties
 
 /** The image address on the site itself, or null if the hash or the format is not valid. */
 export function imageUrl(i: Pick<NetworkImage, 'hash' | 'formato'>): string | null {

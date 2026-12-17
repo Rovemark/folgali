@@ -3,19 +3,30 @@
 // with the post text as caption. Several moments of the same rover show side by side. Nothing yet: the honest empty state; the relay
 // down: the error state. 18+ stays out for whoever cannot see it. The demonstration keeps its scene and never asks the relay.
 import { createHash } from 'node:crypto'
+import userEvent from '@testing-library/user-event'
+import { editTexts } from '@/i18n/edit'
 import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Page, Post } from '@/lib/types'
 
 const h = vi.hoisted(() => ({
   notFound: vi.fn(() => { throw new Error('NOT_FOUND') }),
+  signedIn: false,
+  publish: vi.fn(async () => ({ id: 'ob_' + 'R'.repeat(43) })),
   adulto: false,
   paginas: [] as (Page<Post> | 'falha')[],
   modo: 'http' as 'http' | 'falso',
 }))
 vi.mock('server-only', () => ({}))
 vi.mock('next/navigation', () => ({ notFound: h.notFound, usePathname: () => '/pt/momentos', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
-vi.mock('@/lib/folgali/session', () => ({ currentPerson: async () => null }))
+vi.mock('@/lib/folgali/session', () => ({ currentPerson: async () => h.signedIn ? { id: 'p_orion' } : null }))
+vi.mock('@/lib/folgali/issuers', () => ({ issuersReady: () => ({}) }))
+vi.mock('@/lib/person/device', () => ({ deviceSupported: async () => true }))
+vi.mock('@/lib/person/client', async original => ({
+  ...await original<typeof import('@/lib/person/client')>(),
+  publish: h.publish, personState: async () => ({ consent: true, profile: true, name: 'Orion', handle: 'orion' }),
+  myReactions: async () => ({}),
+}))
 vi.mock('@/lib/folgali/vault', () => ({ linkedOf: () => [], consentOf: () => null, preferencesOf: () => ({ adulto: false, semTreino: false }) }))
 vi.mock('@/lib/adult', async (original) => ({ ...(await original<typeof import('@/lib/adult')>()), canSeeAdult: async () => h.adulto }))
 vi.mock('@/lib/rover/portrait', () => ({ portrait: vi.fn(async () => 'blob:x') }))
@@ -53,6 +64,8 @@ const moment = (id: string, who: string, nome: string, texto: string, extra: Par
 const open = async (lang = 'pt') => render(await Moments({ params: Promise.resolve({ lang }), searchParams: Promise.resolve({}) }))
 
 afterEach(() => {
+  h.signedIn = false
+  h.publish.mockClear()
   h.adulto = false
   h.paginas = []
   h.modo = 'http'
@@ -61,6 +74,26 @@ afterEach(() => {
 })
 
 describe('/momentos on the real relay', () => {
+  it('uses the current moment id for reactions and the signed reply, pausing during composition', async () => {
+    h.signedIn = true
+    const first = moment('first', PIPA, 'Pipa', 'First')
+    const second = moment('second', PIPA, 'Pipa', 'Second', { criadaEm: ago(2 * H) })
+    h.paginas = [{ itens: [first, second] }]
+    await open()
+    const u = userEvent.setup({ delay: null })
+    await u.click(screen.getByRole('button', { name: 'Amei' }))
+    expect(h.publish).toHaveBeenCalledWith('reacao', { alvo: first.id, reacao: 'amei' })
+    await u.click(screen.getByRole('button', { name: t.proximo }))
+    expect(screen.getByRole('button', { name: 'Amei' })).toHaveAttribute('aria-pressed', 'false')
+    await u.click(screen.getByRole('button', { name: t.responder.replace('{nome}', 'Pipa') }))
+    const reply = editTexts('pt').reply
+    const area = await screen.findByLabelText(reply.label)
+    expect(area.closest('figure')).toHaveAttribute('data-pausado')
+    await u.type(area, 'Hello{ArrowLeft}!')
+    await u.click(screen.getByRole('button', { name: reply.send }))
+    expect(h.publish).toHaveBeenLastCalledWith('resposta', { alvo: second.id, texto: 'Hell!o' })
+    expect(await screen.findByText(reply.sent)).toBeInTheDocument()
+  })
   it('shows each moment as its drawn card from /midia, named by the image alt, with the post text as caption; newest first', async () => {
     const older = moment('a1', PIPA, 'Pipa', 'Organizei as estrelas por cor.', { criadaEm: ago(5 * H) })
     const newer = moment('b1', NINA, 'Nina', 'Aprendi um nó de marinheiro.', { criadaEm: ago(H) })
@@ -147,6 +180,8 @@ describe('/momentos on the real relay', () => {
     h.modo = 'falso'
     await open()
     expect(relay.postagensOrdenadas).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(document.querySelector('.moment-reaction')).toBeNull()
     expect(document.querySelector('.moment-frame')).not.toHaveAttribute('data-cartao')
     expect(document.querySelector('.moment-photo')?.getAttribute('src')).toMatch(/^\/marca\/folgali\//)
     // the demonstration keeps its caption on every moment and has no card backdrop

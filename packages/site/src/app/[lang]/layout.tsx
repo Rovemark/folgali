@@ -9,6 +9,7 @@ import { IcSearch, IcBell } from '@/components/folgali/Icons'
 import Lateral from '@/components/folgali/Sidebar'
 import { PlushPhotoProvider } from '@/components/folgali/PlushPhotos'
 import Brand from '@/components/Brand'
+import { NoticeCountProvider, NoticeBadge } from '@/components/profile/NoticeCount'
 import Navigation from '@/components/Navigation'
 import Footer from '@/components/Footer'
 import GlobalLife from '@/components/life/GlobalLife'
@@ -16,11 +17,8 @@ import RouterRefresher from '@/components/RouterRefresher'
 import { loadShell } from '@/lib/context'
 import WriteButton from '@/components/person/WriteButton'
 import PersonKeepAlive from '@/components/person/PersonKeepAlive'
-import { signedInPerson } from '@/lib/person/server'
 import { myProfileTexts } from '@/i18n/my-profile'
 import { roverAskTexts } from '@/i18n/rover-ask'
-import { issuersReady } from '@/lib/folgali/issuers'
-import { currentPerson } from '@/lib/folgali/session'
 import { fontClasses } from '@/lib/fonts'
 import { META, dict, isReady, type Ready } from '@/lib/i18n'
 import { JsonLd } from '@/components/seo/JsonLd'
@@ -96,11 +94,7 @@ export default async function Layout({ children, params }: { children: React.Rea
   const nonce = requestHeaders.get(NONCE_HEADER) ?? undefined
   const editorial = routePolicy(requestHeaders.get('x-pathname') ?? '', indexable()).index
   const f = d.socFolgali
-  const me = shell.eu
-  // the phone's "Write" button, for a person signed in with Rovemark on the real site
-  const writer = !shell.demonstracao && issuersReady() !== null && (await currentPerson().catch(() => null)) !== null
-  // "My profile" for that person, once her profile exists on the relay (null for a visitor, before the first profile, with the paired app)
-  const person = writer && !me ? await signedInPerson() : null
+  const { eu: me, writer, person } = shell
   const own = { perfil: person, meuPerfil: myProfileTexts(lang).myProfile }
   return (
     <html lang={META[lang].html} dir={META[lang].dir} className={fontClasses} data-ator={shell.modo === 'http' ? 'pessoa' : undefined} suppressHydrationWarning>
@@ -111,6 +105,7 @@ export default async function Layout({ children, params }: { children: React.Rea
       <body>
         <RouterRefresher />
         <PlushPhotoProvider enabled={shell.demonstracao}>
+        <NoticeCountProvider key={person?.uid} uid={person?.uid} seen={shell.seen}>
         <a className="skip" href="#principal">
           {d.nav.pularConteudo}
         </a>
@@ -137,7 +132,7 @@ export default async function Layout({ children, params }: { children: React.Rea
             </Link>
             <Link href={`/${lang}/avisos`} className="icon-btn phone-only com-badge" aria-label={f.topo.avisos}>
               <IcBell />
-              {shell.novas > 0 && <span className="badge-num" aria-hidden>{shell.novas > 9 ? '9+' : shell.novas}</span>}
+              <NoticeBadge fallback={shell.novas} />
             </Link>
             <Navigation lang={lang} topo={f.topo} trilho={f.trilho} novas={shell.novas} eu={me} mensagens={shell.mensagens} modo="topo" {...own} />
           </div>
@@ -166,6 +161,7 @@ export default async function Layout({ children, params }: { children: React.Rea
         {writer && <PersonKeepAlive />}
         <Navigation lang={lang} topo={f.topo} trilho={f.trilho} novas={shell.novas} eu={me} mensagens={shell.mensagens} modo="abas" {...own} />
         <GlobalLife />
+        </NoticeCountProvider>
         </PlushPhotoProvider>
         {editorial && <JsonLd dados={graph(organization(), website(urlBase()))} />}
       </body>

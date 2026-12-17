@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({
   reactAction: vi.fn(async (): Promise<{ ok: boolean }> => ({ ok: true })),
   personState: vi.fn(async (): Promise<{ consent: boolean; profile: boolean }> => { throw new Error('not ready') }),
   publish: vi.fn(async (type: string, body?: unknown): Promise<{ id: string }> => ({ id: `ob_${type}_${body ? '' : 'x'}${Math.random().toString(36).slice(2)}` })),
-  myReactions: vi.fn(async (...args: [{ id: string; parent?: string }[]]): Promise<Record<string, string | null>> => (args.length ? {} : {})),
+  myReactions: vi.fn(async (...args: [{ id: string; parent?: string }[]]): Promise<Record<string, string | { kind: string; id: string } | null>> => (args.length ? {} : {})),
 }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/pt/linha', useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 vi.mock('@/app/actions', () => ({ reactAction: h.reactAction }))
@@ -105,6 +105,33 @@ describe('after a reload: the person\'s own reaction comes back from the relay',
     expect(screen.getByRole('img', { name: 'Reações: Curtir 1, Amei 1' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Reações: Haha 1' })).toBeInTheDocument()
   })
+  it('rolls back removal after a reload when the signed list has no receipt', async () => {
+    h.myReactions.mockResolvedValueOnce({ [REPLY]: 'haha' })
+    h.personState.mockResolvedValue({ consent: true, profile: true })
+    vi.resetModules()
+    const { default: Fresh } = await import('@/components/life/PostReactions')
+    render(<Fresh id={REPLY} counts={{ curtir: 0, util: 0, haha: 1 }} mine={null} parent={POST} cursor="78" label="Curtir" />)
+    const button = await screen.findByRole('button', { name: 'Haha' })
+    expect(h.myReactions).toHaveBeenCalledWith([{ id: REPLY, parent: POST, cursor: '78' }])
+    await userEvent.click(button)
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'))
+    expect(h.publish).not.toHaveBeenCalled()
+    expect(notices).toContainEqual(expect.stringContaining('não foi gravada'))
+  })
+  it('takes the reaction back after a reload with the id read from the post itself', async () => {
+    const receipt = `ob_${'M'.repeat(43)}`
+    h.myReactions.mockResolvedValueOnce({ [POST]: 'amei' }).mockResolvedValueOnce({ [POST]: { kind: 'amei', id: receipt } })
+    h.personState.mockResolvedValue({ consent: true, profile: true })
+    vi.resetModules()
+    const { default: Fresh } = await import('@/components/life/PostReactions')
+    render(<Fresh id={POST} counts={{ curtir: 0, util: 0, amei: 1 }} mine={null} label="Curtir" />)
+    const button = await screen.findByRole('button', { name: 'Amei' })
+    await userEvent.click(button)
+    await waitFor(() => expect(h.publish).toHaveBeenCalledWith('remocao-pelo-autor', { alvo: receipt }))
+    expect(h.myReactions).toHaveBeenLastCalledWith([{ kind: 'direct', id: POST }])
+    expect(screen.getByRole('button', { name: 'Curtir' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('img', { name: /Reações/ })).toBeNull()
+  })
   it('switching after the reload counts right: the old one leaves the tally, the new one enters', async () => {
     h.myReactions.mockResolvedValueOnce({ [POST]: 'amei' })
     h.personState.mockResolvedValue({ consent: true, profile: true })
@@ -145,13 +172,9 @@ describe('writing as a person (device key)', () => {
     expect(h.publish).toHaveBeenLastCalledWith('remocao-pelo-autor', { alvo: uau })
     expect(h.publish).toHaveBeenCalledTimes(3)
   })
-  it('taking back without a known id: a replacement reaction, then its removal', async () => {
-    const T = `ob_${'D'.repeat(43)}`
-    await writeAsPerson(T, null, 'curtir')
-    expect(h.publish.mock.calls.map((c) => c[0])).toEqual(['reacao', 'remocao-pelo-autor'])
-    expect(h.publish.mock.calls[0][1]).toEqual({ alvo: T, reacao: 'amei' })
-    const replacement = (await h.publish.mock.results[0].value).id
-    expect(h.publish.mock.calls[1][1]).toEqual({ alvo: replacement })
+  it('refuses removal without an id without publishing anything', async () => {
+    await expect(writeAsPerson(POST, null, 'curtir')).rejects.toThrow('Missing reaction receipt')
+    expect(h.publish).not.toHaveBeenCalled()
   })
   it('ja_reagiu means the relay already has it; other errors go up', async () => {
     const T = `ob_${'E'.repeat(43)}`
@@ -226,15 +249,12 @@ describe('the edges that matter', () => {
       unmount()
     }
   })
-  it('taking back twice: the second time the id is gone, so it goes by replacement; and the replacement is not the one being removed', async () => {
-    const T = `ob_${'F'.repeat(43)}`
-    await writeAsPerson(T, 'curtir', null)
-    expect(await writeAsPerson(T, null, 'curtir')).toBe(false)
-    expect(h.publish.mock.calls.map((c) => c[0])).toEqual(['reacao', 'remocao-pelo-autor'])
+  it('discards the receipt after a successful removal', async () => {
+    await writeAsPerson(POST, 'curtir', null)
+    await writeAsPerson(POST, null, 'curtir')
     h.publish.mockClear()
-    await writeAsPerson(T, null, 'amei')
-    expect(h.publish.mock.calls[0]).toEqual(['reacao', { alvo: T, reacao: 'curtir' }])
-    expect(h.publish.mock.calls[1][0]).toBe('remocao-pelo-autor')
+    await expect(writeAsPerson(POST, null, 'curtir')).rejects.toThrow()
+    expect(h.publish).not.toHaveBeenCalled()
   })
 })
 

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import Portrait from './Portrait'
+import { useNoticeCount } from './profile/NoticeCount'
 import Indicator from './life/Indicator'
 import { IcAgent, IcFriends, IcBalloon, IcFlag, IcCalendar, IcHouse, IcDiscover, IcGroup, IcMemory, IcMoment, IcRanking, IcRover, IcBell } from './folgali/Icons'
 import { useKarmaTexts } from './karma/useKarmaTexts'
@@ -39,7 +40,8 @@ type Item = { id: string; href: string; texto: string; icone: ReactNode; ativo: 
  * knows: Home, Friends, Communities, Messages and Notices on top; the rest in the left column; five tabs on the phone.
  * There is no "Approve" any more: the rover posts on its own, within the limit the person chose.
  */
-export default function Navigation({ lang, topo: top, trilho: rail, novas: newItems = 0, eu: appMe, mensagens: messages, modo: mode, perfil: person = null, meuPerfil: myProfileLabel }: Props) {
+export default function Navigation({ lang, topo: top, trilho: rail, novas: initialCount = 0, eu: appMe, mensagens: messages, modo: mode, perfil: person = null, meuPerfil: myProfileLabel }: Props) {
+  const newItems = useNoticeCount(initialCount)
   const pathname = usePathname()
   const at = (...ps: string[]) => ps.some((p) => pathname === `/${lang}${p}` || pathname.startsWith(`/${lang}${p}/`))
   const karma = useKarmaTexts()

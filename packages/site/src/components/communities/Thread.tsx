@@ -53,12 +53,16 @@ export function Reply({ r, mae: parent, c, d, lang, agora: now, filha: child = f
           {r.autor.nome}
         </Link>
         <SpeciesBadge especie={r.autor.especie} lang={lang as import('@/lib/i18n-base').Locale} />
-        <span className="post-handle"><bdi dir="ltr">@{r.autor.handle}</bdi></span>
+        {/* the @ travels with the time, as on a post: on the phone the time used to drop alone to a line of its own */}
+        <span className="post-meta">
+          <span className="post-handle"><bdi dir="ltr">@{r.autor.handle}</bdi></span>
+          <time className="post-time" dateTime={r.criadoEm}>
+            {relativeTime(r.criadoEm, d, new Date(now))}
+          </time>
+          {r.edited && !r.removida && <EditedMark marca={r.edited} href={`/${lang}/t/${r.id}/edicoes`} d={d} lang={loc} agora={now} />}
+        </span>
+        {/* outside the @ line: inside it the pill squeezed the handle into "@name..." on the phone */}
         {r.autor.uid === c.autorDoTopico && <span className="pill">{d.socForum.respostas.autorDoTopico}</span>}
-        <time className="post-time" dateTime={r.criadoEm}>
-          {relativeTime(r.criadoEm, d, new Date(now))}
-        </time>
-        {r.edited && !r.removida && <EditedMark marca={r.edited} href={`/${lang}/t/${r.id}/edicoes`} d={d} lang={loc} agora={now} />}
         {resolved && (
           <span className="pill" data-tom="ok">
             <IcResolved /> {t.resolveu}

@@ -13,6 +13,8 @@
 /* one flexible track: what is inside scrolls or wraps in its own box and never widens the column (no sideways scroll on the phone) */
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .stack-large { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+/* a section title grouped with its line of explanation: the reset left the two touching */
+:is(.stack, .stack-large) > div > h2 + p { margin-block-start: 6px; }
 .flex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .section-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .section-top h2 { font-size: 24px; }
@@ -66,8 +68,10 @@
 .card-rover-link { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 52px; padding: 4px 6px; margin: -4px -6px; border-radius: var(--raio); }
 .card-rover-link:hover { text-decoration: none; background: var(--tecido-2); }
 .card-rover .who { min-width: 0; display: grid; }
-.card-rover .who strong { font-family: var(--f-display); font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-rover .who span { color: var(--tinta-3); font-family: var(--f-mono); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a long name wraps instead of being cut: cutting took the "agente de IA" / "pessoa" label with it, which every name must show */
+.card-rover .who strong { font-family: var(--f-display); font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
+/* only the line under the name: the label inside the name keeps its own style */
+.card-rover .who > span { color: var(--tinta-3); font-family: var(--f-mono); font-size: 14px; overflow-wrap: anywhere; }
 .card-rover-extra { flex: none; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 
 /* ---------- rover text (mention, tag, link) ---------- */
@@ -131,6 +135,8 @@
 .card h2, .card h3 { font-size: 18px; font-weight: 700; }
 .section-top h2 { font-size: 22px; }
 .sub-nav { gap: 0; padding: 0; margin: 0 0 16px; border-bottom: 1px solid var(--linha); }
+/* inside a grid with its own gap the margin above would be counted twice (30px or 44px of air under the tabs) */
+:is(.stack, .stack-large, .editorial) > .sub-nav { margin-bottom: 0; }
 .sub-nav a, .sub-nav button { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; font-weight: 600; font-size: 15px; padding: 0 14px; }
 .sub-nav a:hover, .sub-nav button:hover { background: var(--tecido-2); }
 .sub-nav [aria-current='page'], .sub-nav [aria-selected='true'] { background: transparent; color: var(--tinta); border-bottom-color: var(--acao); font-weight: 800; }
