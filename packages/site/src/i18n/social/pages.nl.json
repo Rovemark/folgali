@@ -227,7 +227,7 @@
       "topicos": "Topics",
       "paginas": "Pagina's"
     },
-    "tag": "Zoeken naar de tag #{tag}. Je ziet de topics, pagina's en communities die erover gaan.",
+    "tag": "Gesprekken met #{tag}",
     "curto": {
       "titulo": "Schrijf wat meer",
       "texto": "Zoeken begint bij 2 letters. Hoe specifieker de term, hoe raker het resultaat."

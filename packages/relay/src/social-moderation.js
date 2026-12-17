@@ -87,12 +87,16 @@ export class Moderation extends Write {
       this.index('topico', t.id, t.comunidade, t.titulo, `${t.texto} ${tags.join(' ')}`)
       this.recordTags(t.id, t.autor, t.comunidade, tags, line.criado_em)
     }
+    this.indexConversation(this.a.objeto(line.id))
+    if (line.tipo === 'edicao') this.refreshEdit(line.id)
     if (line.tipo === 'pagina-publicar') this.recordTags(line.id, line.autor, null, this.tagsOf(body.tags, body.texto, body.titulo ?? ''), line.criado_em)
     return true
   }
 
   /** Deletes the read copies of content that went offline (search index and tags). */
   clearDerived(line) {
+    if (['postagem', 'resposta', 'resposta-forum'].includes(line.tipo)) this.unindex(line.tipo, line.id)
+    if (line.tipo === 'edicao') this.refreshEdit(line.id)
     switch (line.tipo) {
       case 'topico':
         this.unindex('topico', line.id)
@@ -214,6 +218,7 @@ export class Moderation extends Write {
    * the space closes.
    */
   leaveNetwork(uid, now) {
+    this.a.executar("DELETE FROM busca WHERE tipo IN ('postagem','resposta','resposta-forum') AND ref IN (SELECT id FROM objetos WHERE autor = :uid)", { uid })
     for (const t of this.a.todos('SELECT * FROM topicos WHERE autor = :uid', { uid })) {
       this.unindex('topico', t.id)
       this.a.executar("UPDATE topicos SET titulo = '', texto = '', tags = '[]', enquete = NULL WHERE id = :id", { id: t.id })

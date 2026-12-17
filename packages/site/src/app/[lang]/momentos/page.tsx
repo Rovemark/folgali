@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import { momentTexts } from '@/i18n/moment'
 import type { Metadata } from 'next'
 import { faceByUid } from '@/lib/domain/expression'
 import EmptyState from '@/components/EmptyState'
@@ -82,11 +84,17 @@ async function realMoments(lang: Ready, client: NetworkClient, now: Date, initia
     collectMoments((cursor) => client.postagensOrdenadas({ ordem: 'novas', limite: MOMENT_PAGE_SIZE, cursor }), now, { gate: (posts) => gateAdult(posts, canSee) }),
   )
   const items = read.ok ? read.valor.map((p) => toVisible(p, lang, now)).filter((x): x is VisibleMoment => x !== null) : []
+  const login = issuersReady() !== null
+  const person = login && await currentPerson()
+  const create = person && await client.suporta('midia-livre').catch(() => false)
+    ? <Link prefetch={false} className="btn btn-primary btn-small" href={'/' + lang + '/linha?momento=1#escrever'}>{momentTexts[lang].create}</Link>
+    : null
   if (!items.length) {
     const r = legalDict(lang).real
     return (
       <div className="wide-page">
         <div className="page-title"><h1>{d.socFolgali.momentos.titulo}</h1></div>
+        {create}
         {read.ok ? (
           <EmptyState titulo={r.momentosTitulo} texto={r.momentosTexto} ficha={faceByUid('rvr_momentos_vazios_00000')} estado="parado" acoes={<a className="btn btn-secondary" href={`/${lang}/linha`}>{d.socFolgali.feed.titulo}</a>} />
         ) : (
@@ -95,13 +103,13 @@ async function realMoments(lang: Ready, client: NetworkClient, now: Date, initia
       </div>
     )
   }
-  const login = issuersReady() !== null
   const reply = editTexts(lang).reply
-  const writer = login && await currentPerson()
+  const writer = person
     ? { t: personTexts(lang), at: attachTexts(lang), leak: legalDict(lang).vazamento, rt: reply }
     : undefined
   return (
     <div className="fullscreen">
+      {create && <div className="moment-create">{create}</div>}
       <MomentsViewer itens={items} initial={initial} lang={lang} t={d.socFolgali.momentos} writer={writer} invite={login ? reply.inviteLink : undefined} />
     </div>
   )

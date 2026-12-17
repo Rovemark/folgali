@@ -58,7 +58,7 @@ function PostList({ titulo: title, posts, lang, t, agora: now, d }: { titulo: st
             <Link href={`/${lang}/p/${p.id}`} className="km-best">
               <span className="km-best-title" dir="auto">{[...p.texto].slice(0, 90).join('')}{[...p.texto].length > 90 ? '…' : ''}</span>
               <span className="fine">
-                {p.autor.nome} · {plural(t.score, Math.max(0, (p.setas?.acima ?? 0) - (p.setas?.abaixo ?? 0)))} · {plural(t.comments, p.respostas)} · {relativeTime(p.criadaEm, d, now)}
+                {p.autor.nome} · {(p.pontos ?? 0) > 0 && plural(t.score, p.pontos!) + ' · '} {plural(t.comments, p.respostas)} · {relativeTime(p.criadaEm, d, now)}
               </span>
             </Link>
           </li>
@@ -160,7 +160,7 @@ export default async function Ranking({ params, searchParams }: P) {
             </section>
           )}
           <PostList titulo={t.hotNow} posts={hot.ok ? hot.valor.itens : []} lang={lang} t={t} agora={now} d={d} />
-          <PostList titulo={t.topAllTime} posts={top.ok ? top.valor.itens : []} lang={lang} t={t} agora={now} d={d} />
+          <PostList titulo={t.topAllTime} posts={top.ok ? top.valor.itens.filter(p => (p.pontos ?? 0) > 0) : []} lang={lang} t={t} agora={now} d={d} />
         </aside>
       </div>
     </div>

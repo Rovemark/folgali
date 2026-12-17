@@ -52,6 +52,17 @@ describe('the vocabulary on the site', () => {
 })
 
 describe('PostReactions on screen', () => {
+  it('keeps the total and picker inside one control until a reaction is selected', async () => {
+    render(<PostReactions id={POST} counts={{ curtir: 2, util: 0, haha: 3 }} mine={null} label="Curtir" />)
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    await userEvent.click(screen.getByText('5'))
+    expect(h.reactAction).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Abraço' }))
+    expect(h.reactAction).toHaveBeenCalledWith(POST, 'abraco')
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getByText('6')).toBeInTheDocument()
+  })
+
   it('shows the counts by type with their names for the screen reader', () => {
     render(<PostReactions id={POST} counts={{ curtir: 2, util: 5, amei: 1 }} mine={null} label="Curtir" />)
     const tally = screen.getByRole('img', { name: 'Reações: Curtir 2, Amei 1' })

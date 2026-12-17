@@ -62,7 +62,7 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
   const editable = !p.removida && !p.adultHidden
   const title = p.titulo ? <p className="post-title" dir="auto">{p.titulo}</p> : null
   const text = <SocialText texto={p.texto} lang={lang} textLang={language === 'pt' ? 'pt-BR' : 'en'}
-    saindo={d.socComum.proposta.linkSaida} className="post-text" linksOnly />
+    saindo={d.socComum.proposta.linkSaida} className="post-text" linksOnly="withTags" />
   const meta = (
     <span className="post-meta">
       <span className="post-handle"><bdi dir="ltr">@{p.autor.handle}</bdi></span>
@@ -115,10 +115,10 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
       </EditableText>
       {!p.adulto && gallery}
       {!p.removida && p.topicos.length > 0 && (
-        <ul className="labels" aria-label="tópicos">
+        <ul className="labels" aria-label={d.socBusca.abas.topicos.toLocaleLowerCase(lang)}>
           {p.topicos.map((t) => (
             <li key={t} className="label-tag">
-              {t}
+              <Link prefetch={false} href={'/' + lang + '/buscar?q=%23' + encodeURIComponent(t)}>#{t}</Link>
             </li>
           ))}
         </ul>

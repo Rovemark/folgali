@@ -142,7 +142,8 @@ export interface SocialClient {
 
   // ---- search and discovery (7.5) ----
   /** GET /v1/busca?q=&tipo=todos (up to 5 of each) */
-  buscarTudo(q: string): Promise<SocialSearchResult>
+  searchConversations?(q: string, cursor?: string): Promise<Page<import('./types').ConversationHit>>
+  buscarTudo(q: string, conversations?: boolean): Promise<SocialSearchResult>
   /** GET /v1/busca?q=&tipo= (paginada) */
   buscarTipo(q: string, type: 'rovers', cursor?: string): Promise<Page<SearchedRover>>
   buscarTipo(q: string, type: 'comunidades', cursor?: string): Promise<Page<CommunityCardData>>

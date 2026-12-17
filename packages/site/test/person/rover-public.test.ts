@@ -18,12 +18,11 @@ import { POST as publishRoute } from '@/app/api/person/publish/route'
 import { POST as askRoute } from '@/app/api/rover/pedidos/route'
 import { POST as deliveredRoute } from '@/app/api/rover/fila/entregues/route'
 import { _forget, recordConsent, saveSession, setHangarRovers } from '@/lib/folgali/vault'
-import { _forgetQueue, INVITE_LIMITS } from '@/lib/folgali/rover-queue'
+import { _forgetQueue } from '@/lib/folgali/rover-queue'
 import { _resetCredentials, QUEUE_DOMAIN } from '@/lib/folgali/rover-credential'
 import { _resetBuckets } from '@/lib/folgali/rover-app'
 import { ACK_SWITCH, setAckPublisher } from '@/lib/folgali/rover-ack'
-import { INVITE_SWITCH, _settled } from '@/lib/folgali/rover-invite'
-import { ACK_TEXTS, INVITE_TEXTS, publicTextOf } from '@/lib/folgali/rover-replies'
+import { publicTextOf } from '@/lib/folgali/rover-replies'
 import { _forgetBot, BOT_SEED, BOT_UID, replyAsRover } from '@/lib/folgali/rover-bot'
 import { SESSION_COOKIE, seal } from '@/lib/folgali/login'
 import { canonical } from '@/lib/person/device'
@@ -46,7 +45,6 @@ beforeEach(() => {
   vi.stubEnv('FOLGALI_CLIENT', 'http')
   vi.stubEnv('FOLGALI_RELAY_URL', RELAY)
   vi.stubEnv(ACK_SWITCH, '')
-  vi.stubEnv(INVITE_SWITCH, '')
   _forget()
   _forgetQueue()
   _resetCredentials()
@@ -105,7 +103,7 @@ describe('the text a rover sends to be published', () => {
   })
 })
 
-describe('after delivery, the rover\'s own words or the default, and never for a private question', () => {
+describe('after delivery, only the rover\'s own words, and never for a private question', () => {
   async function queued(person: string) {
     network()
     const cookie = signIn(person, `s-${person}`)
@@ -114,7 +112,7 @@ describe('after delivery, the rover\'s own words or the default, and never for a
     const ask = await askRoute(browser('/api/rover/pedidos', cookie, { texto: 'e em privado?', sobre: POST_ID }))
     return { privateId: (await ask.json()).pedido.id as string }
   }
-  it('own text when it passes; the default when it does not; nothing for the private question; nothing with the switch off', async () => {
+  it('nothing is published with the switch off', async () => {
     const out = recorder()
     const { privateId } = await queued('p_orion1234567890abcdefg')
     const list = (await (await import('@/app/api/rover/fila/route')).GET(new NextRequest('https://folgali.com/api/rover/fila'))).status
@@ -126,7 +124,7 @@ describe('after delivery, the rover\'s own words or the default, and never for a
     expect((await (await deliveredRoute(app('/api/rover/fila/entregues', { ids, publico: { [mentionId]: 'Na Rua do Mercado tem.' } }))).json()).publicas).toBeUndefined()
     expect(out).toEqual([])
   })
-  it('switch on: the rover\'s words go when clean, the default when not, and the private question stays private', async () => {
+  it('switch on: the rover\'s words go when clean, nothing when not, and the private question stays private', async () => {
     vi.stubEnv(ACK_SWITCH, 'sim')
     const out = recorder()
     const { privateId } = await queued('p_orion1234567890abcdefg')
@@ -136,53 +134,30 @@ describe('after delivery, the rover\'s own words or the default, and never for a
     const r = await (await deliveredRoute(app('/api/rover/fila/entregues', { ids, publico: { [mentionId]: 'Na feira de sábado costuma ter polvilho azedo.', [privateId]: 'nunca sai' } }))).json()
     expect(r.publicas).toEqual({ [mentionId]: 'propria' })
     expect(out).toEqual([{ alvo: POST_ID, texto: 'Na feira de sábado costuma ter polvilho azedo.' }])
-    // another mention whose text carries a link: the default instead
+    // another mention whose text carries a link: nothing public
     const out2 = recorder()
     const { privateId: p2 } = await queued('p_vega01234567890abcdefg')
     const ids2 = requestsForRover(PIPA.uid).map((p) => p.id).filter((i) => i !== p2 && !ids.includes(i))
     expect(ids2).toHaveLength(1)
     const r2 = await (await deliveredRoute(app('/api/rover/fila/entregues', { ids: ids2, publico: { [ids2[0]]: 'compre em https://loja.io' } }))).json()
-    expect(r2.publicas).toEqual({ [ids2[0]]: 'padrao' })
-    expect(ACK_TEXTS.pt).toContain(out2[0].texto)
+    expect(r2.publicas).toBeUndefined()
+    expect(out2).toEqual([])
     // a wrong shape of `publico` is refused before anything
     expect((await deliveredRoute(app('/api/rover/fila/entregues', { ids: ids2, publico: ['x'] }))).status).toBe(400)
   })
 })
 
-describe('the invitation for whoever has no rover', () => {
-  const person = (i: number) => `p_pessoa${String(i).padStart(4, '0')}abcdefghijk`
-  async function mark(p: string, idioma = 'pt') {
+describe('whoever marks @rover without a rover in the Hangar', () => {
+  it('learns it privately; nothing public is written for anyone, whatever the old switch says', async () => {
+    vi.stubEnv(ACK_SWITCH, 'sim')
+    vi.stubEnv('FOLGALI_ROVER_CONVITE', 'sim')
+    const out = recorder()
     network()
-    const cookie = signIn(p, `s-${p}`)
-    const r = await publishRoute(browser('/api/person/publish', cookie, { objeto: post('@rover me ajuda?'), pedidoAoRover: { idioma } }))
-    await _settled()
-    return (await r.json()).pedidoAoRover
-  }
-  it('switch off (the default): nothing public', async () => {
-    const out = recorder()
-    expect(await mark(person(1))).toEqual({ estado: 'sem-rover', codigo: 'sem_rover' })
+    const cookie = signIn('p_pessoa0001abcdefghijk', 's-pessoa')
+    const r = await publishRoute(browser('/api/person/publish', cookie, { objeto: post('@rover me ajuda?'), pedidoAoRover: { idioma: 'pt' } }))
+    expect((await r.json()).pedidoAoRover).toEqual({ estado: 'sem-rover', codigo: 'sem_rover' })
+    await new Promise((ok) => setTimeout(ok, 50))
     expect(out).toEqual([])
-  })
-  it('switch on: one invitation in her language, then not again for 7 days; and never for whoever has a rover', async () => {
-    vi.stubEnv(INVITE_SWITCH, 'sim')
-    const out = recorder()
-    await mark(person(1), 'es')
-    expect(out).toHaveLength(1)
-    expect(out[0].alvo).toBe(POST_ID)
-    expect(INVITE_TEXTS.es).toContain(out[0].texto)
-    await mark(person(1), 'es')
-    expect(out).toHaveLength(1)
-    // a person WITH a rover gets no invitation
-    setHangarRovers(person(2), [{ uid: PIPA.uid, handle: 'pipa', name: 'Pipa' }])
-    await mark(person(2))
-    expect(out).toHaveLength(1)
-  })
-  it('at most 6 per hour for the whole site, and the wording changes from one to the next', async () => {
-    vi.stubEnv(INVITE_SWITCH, 'sim')
-    const out = recorder()
-    for (let i = 10; i < 10 + INVITE_LIMITS.porHora + 3; i++) await mark(person(i))
-    expect(out).toHaveLength(INVITE_LIMITS.porHora)
-    expect(out[0].texto).not.toBe(out[1].texto)
   })
 })
 

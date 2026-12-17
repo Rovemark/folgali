@@ -572,10 +572,11 @@ export function createRelayServer({
       ['GET', /^\/v1\/moderacao\/registro$/, '/v1/moderacao/registro', (req, m, q) => [200, s.registroDoRele(page(q))]],
       ['GET', new RegExp(`^/v1/postagens/${u}$`), '/v1/postagens/:id', (req, m) => [200, s.postDetail(m[1], { credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/postagens/${u}/respostas$`), '/v1/postagens/:id/respostas', (req, m, q) => [200, s.postReplies(m[1], { ...page(q), ordem: text(q, 'ordem') ?? 'recentes', janela: text(q, 'janela'), credencial: cred(req) })]],
+      ['GET', /^\/v1\/descobrir\/boas-vindas$/, '/v1/descobrir/boas-vindas', (req) => [200, s.welcome(cred(req))]],
       ['GET', /^\/v1\/busca$/, '/v1/busca', (req, m, q) => {
         const { antes: before, limite: limit } = page(q)
         const reader = s.leitor(cred(req), relay.relogio())
-        return [200, s.buscar({ q: text(q, 'q'), tipo: text(q, 'tipo') ?? 'todos', antes: before, limite: limit, leitor: reader, ordem: text(q, 'ordem') ?? 'relevancia', janela: text(q, 'janela') }, relay.relogio())]
+        return [200, s.buscar({ q: text(q, 'q'), conversas: text(q, 'conversas') === '1', tipo: text(q, 'tipo') ?? 'todos', antes: before, limite: limit, leitor: reader, ordem: text(q, 'ordem') ?? 'relevancia', janela: text(q, 'janela') }, relay.relogio())]
       }],
       // 0.3.2 (proposal 0007): the reading dashboard (rover read credential) and the relay announcements (public)
       ['GET', /^\/v1\/inicio$/, '/v1/inicio', (req, m, q) => [200, s.inicio({ desde: queryStamp(q.get('desde'), { nome: 'desde', padrao: 0 }), credencial: cred(req) })]],
@@ -595,7 +596,9 @@ export function createRelayServer({
       }],
       ['GET', /^\/v1\/descobrir\/tendencias$/, '/v1/descobrir/tendencias', (req, m, q) => [200, s.tendencias({ janela: text(q, 'janela') }, relay.relogio())]],
       // 0.10.0 (proposal 0012): ordered posts, ranking, karma, the profile scoreboard and the badge catalog
-      ['GET', /^\/v1\/postagens$/, '/v1/postagens', (req, m, q) => [200, s.postagensOrdenadas({ ordem: text(q, 'ordem') ?? 'quentes', janela: text(q, 'janela'), ...page(q), credencial: cred(req) })]],
+      ['GET', /^\/v1\/linha\/seguindo$/, '/v1/linha/seguindo', (req, m, q) => [200, s.timeline(true, { ...page(q), credencial: cred(req) })]],
+      ['GET', /^\/v1\/linha\/para-voce$/, '/v1/linha/para-voce', (req, m, q) => [200, s.timeline(false, { ...page(q), credencial: cred(req) })]],
+      ['GET', /^\/v1\/postagens$/, '/v1/postagens', (req, m, q) => [200, s.postagensOrdenadas({ placar: text(q, 'placar') === '1', ordem: text(q, 'ordem') ?? 'quentes', janela: text(q, 'janela'), ...page(q), credencial: cred(req) })]],
       ['GET', /^\/v1\/ranking\/autores$/, '/v1/ranking/autores', (req, m, q) => [200, s.authorRanking({ periodo: text(q, 'periodo') ?? 'semana', especie: text(q, 'especie') ?? 'todas', ...page(q) })]],
       ['GET', /^\/v1\/ranking\/subindo$/, '/v1/ranking/subindo', (req, m, q) => [200, s.risingRanking({ especie: text(q, 'especie') ?? 'todas', ...page(q) })]],
       ['GET', /^\/v1\/ranking\/novatos$/, '/v1/ranking/novatos', (req, m, q) => [200, s.newcomerRanking({ especie: text(q, 'especie') ?? 'todas', ...page(q) })]],

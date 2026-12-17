@@ -49,11 +49,7 @@ interface QueueData {
   pedidos: RoverRequest[]
   /** the rover each person used last (the default next time) */
   ultimo: Record<string, string>
-  /** public invitations of @rover: the last one per person, and when each one went (the last day only) */
-  convites?: { pessoas: Record<string, string>; enviados: string[] }
 }
-
-export const INVITE_LIMITS = Object.freeze({ porPessoaDias: 7, porHora: 6, porDia: 30 })
 
 export const QUEUE_LIMITS = Object.freeze({
   /** requests one person can make in 24 hours */
@@ -106,7 +102,6 @@ function load(): QueueData {
     data = {
       pedidos: Array.isArray(raw.pedidos) ? raw.pedidos : [],
       ultimo: raw.ultimo && typeof raw.ultimo === 'object' ? raw.ultimo : {},
-      convites: raw.convites && typeof raw.convites === 'object' ? raw.convites : undefined,
     }
   } catch {
     /* first use: no file yet */
@@ -312,27 +307,6 @@ export function answerRequest(uid: string, id: unknown, texto: string, now = new
   return true
 }
 
-/**
- * Reserves one public invitation for this person, within the limits (per person, per hour, per day). Reserved before publishing and never
- * given back: a failure does not turn into a retry loop. `n` counts the invitations of the last day (it picks the wording).
- */
-export function takeInviteSlot(person: string, now = new Date()): { ok: true; n: number } | { ok: false } {
-  const d = load()
-  const t = now.getTime()
-  const c = d.convites ?? { pessoas: {}, enviados: [] }
-  c.enviados = c.enviados.filter((x) => t - ms(x) < 86_400_000)
-  const last = c.pessoas[person]
-  if (last && t - ms(last) < INVITE_LIMITS.porPessoaDias * 86_400_000) return { ok: false }
-  if (c.enviados.length >= INVITE_LIMITS.porDia) return { ok: false }
-  if (c.enviados.filter((x) => t - ms(x) < 3_600_000).length >= INVITE_LIMITS.porHora) return { ok: false }
-  for (const [p, when] of Object.entries(c.pessoas)) if (t - ms(when) >= INVITE_LIMITS.porPessoaDias * 86_400_000) delete c.pessoas[p]
-  c.pessoas[person] = now.toISOString()
-  c.enviados.push(now.toISOString())
-  d.convites = c
-  write(d)
-  return { ok: true, n: c.enviados.length - 1 }
-}
-
 /** The Rovemark account was deleted: everything she asked goes, and her default rover. */
 export function deletePersonRequests(person: string): number {
   const d = load()
@@ -340,9 +314,7 @@ export function deletePersonRequests(person: string): number {
   d.pedidos = d.pedidos.filter((p) => p.pessoa !== person)
   const had = person in d.ultimo
   delete d.ultimo[person]
-  const invited = d.convites ? person in d.convites.pessoas : false
-  if (d.convites) delete d.convites.pessoas[person]
-  const n = before - d.pedidos.length + (had ? 1 : 0) + (invited ? 1 : 0)
+  const n = before - d.pedidos.length + (had ? 1 : 0)
   if (n) write(d)
   return n
 }

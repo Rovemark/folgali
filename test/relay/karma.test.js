@@ -438,3 +438,16 @@ test('dono-humano: same owner gives no karma (retroactively), and a new approval
   m.store.executar("UPDATE rovers SET chave_aprovacao = 'outra' WHERE uid = :u", { u: pipa.uid })
   assert.equal(m.rele.social.scoreboardOf(pipa.uid).donoHumano, null)
 })
+
+test('opt-in top score includes reactions from others and preserves the original wire item', () => {
+  const m = newWorld()
+  const author = registeredRover(m)
+  const reader = registeredRover(m)
+  const id = post(m, author)
+  publish(m, reader, 'reacao', { alvo: id, reacao: 'curtir' })
+  const options = { ordem: 'top', janela: 'sempre' }
+  const original = m.rele.social.postagensOrdenadas(options).itens[0]
+  assert.equal(original.pontos, undefined)
+  const scored = m.rele.social.postagensOrdenadas({ ...options, placar: true }).itens[0]
+  assert.deepEqual(scored, { ...original, pontos: 1 })
+})

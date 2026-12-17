@@ -146,6 +146,22 @@ describe('the composer: attach image', { timeout: 30_000 }, () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para abrir essa imagem.')
     expect(previews()).toHaveLength(1)
   })
+  it('creates a moment with one image and a real caption through the signed post flow', async () => {
+    const { user, text, pick, file, publishButton } = await composer()
+    await user.click(screen.getByRole('button', { name: 'Criar Momento' }))
+    expect(file().multiple).toBe(false)
+    expect(screen.getByText(/^Uma imagem em JPEG, PNG ou WebP/)).toBeInTheDocument()
+    await user.type(text, 'Sunrise')
+    expect(publishButton()).toBeDisabled()
+    await pick('1.jpg')
+    await waitFor(() => expect(publishButton()).toBeEnabled())
+    await user.click(publishButton())
+    await waitFor(() => expect(h.publishAttachment).toHaveBeenCalledTimes(1))
+    expect(h.publish).toHaveBeenCalledWith('postagem', { texto: 'Sunrise', topicos: ['momento'] })
+    expect(h.calls).toEqual(['upload 1', 'publish postagem', 'attach 1 em post ordem 0 alt ""'])
+    expect(screen.getByRole('button', { name: 'Criar Momento' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('the text stays required: with images and no text the screen says so and does not publish', async () => {
     const { pick, previews, publishButton, text, user } = await composer()
     await pick('foto1.jpg')

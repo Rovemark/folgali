@@ -30,6 +30,8 @@ import { personTexts } from '@/i18n/person'
 import { issuersReady } from '@/lib/folgali/issuers'
 import { currentPerson } from '@/lib/folgali/session'
 import { legalDict } from '@/lib/legal-i18n'
+import SignedReadsGate from '@/components/person/SignedReadsGate'
+import { newestId } from '@/lib/domain/newest'
 import SortTabs from '@/components/karma/SortTabs'
 import Post from '@/components/Post'
 import { karmaTexts } from '@/i18n/karma'
@@ -52,7 +54,7 @@ async function SortedFeed({ lang, ordem: order, janela: window, antes: before }:
   return (
     <div className="feed">
       <h1 className="reader-only">{t.orders[order]}</h1>
-      <SortTabs base={`/${lang}/linha`} ordem={order} janela={window} t={t} />
+      <SortTabs following={d.perfil.seguindoBotao} base={`/${lang}/linha`} ordem={order} janela={window} t={t} />
       {client.modo === 'falso' && <p className="km-example-note"><span className="km-example">{t.exampleLabel}</span> {t.exampleNote}</p>}
       {!list.ok && <ErrorState codigo={list.codigo} d={d} lang={lang} noBack />}
       {list.ok && list.valor.itens.length === 0 && (
@@ -75,10 +77,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return routeMeta(isReady(lang) ? lang : 'pt', 'linha')
 }
 
-export default async function Timeline({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams?: Promise<{ ordem?: string; janela?: string; antes?: string }> }) {
+export default async function Timeline({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams?: Promise<{ ordem?: string; janela?: string; antes?: string; momento?: string }> }) {
   const { lang } = await params
   if (!isReady(lang)) notFound()
-  // 0.10.0: Hot, New, Top and Most commented over the whole network (GET /v1/postagens); no `ordem` keeps the feed as it was
+  // Global orders use the existing network-wide lists. Personal feeds use separate signed reads.
   const sp = (await searchParams) ?? {}
   const order = isPostOrder(sp.ordem) ? sp.ordem : null
   const window = isTopWindow(sp.janela) ? sp.janela : 'semana'
@@ -87,19 +89,21 @@ export default async function Timeline({ params, searchParams }: { params: Promi
   const t = d.socLinha
   const { cliente: client, ponte: bridge } = getNetwork()
   const canAdult = await canSeeAdult()
+  const following = sp.ordem === 'seguindo'
+  const demoMode = isDemo(client.modo)
+  const person = !demoMode && issuersReady() !== null ? await currentPerson() : null
+  const guest = following && !demoMode && !person
   const [line, desc, me, sugComm, sugPage, announcements] = gateAdult(await Promise.all([
-    load(() => client.linhaMista()),
-    load(() => client.descobrir()),
+    guest ? null : load(() => client.feed(following, sp.antes)),
+    following ? null : load(() => client.descobrir()),
     bridge.whoAmI(),
-    load(() => client.sugestoes('comunidades')),
-    load(() => client.sugestoes('paginas')),
+    following ? null : load(() => client.sugestoes('comunidades')),
+    following ? null : load(() => client.sugestoes('paginas')),
     // 0.3.2: without the feature (relay 0.3 and 0.3.1) the list comes empty and the card does not even appear
-    load(() => client.anuncios()),
+    following ? null : load(() => client.anuncios()),
   ]), canAdult)
   const now = new Date().toISOString()
-  const demoMode = isDemo(client.modo)
-  // 0.7.0: in the real mode a signed-in person writes here, with the device key (src/components/person/PersonWriter.tsx)
-  const person = !demoMode && issuersReady() !== null ? await currentPerson() : null
+  const lineError = line && !line.ok ? <ErrorState codigo={line.codigo} d={d} lang={lang} noBack /> : null
   const writes = person !== null
   // @rover: a visitor who is not signed in sees, in the composer's place, what signing in gives and the button
   const signIn = !demoMode && !writes ? rovemarkTargets(lang, `/${lang}/linha`).entrar : null
@@ -107,10 +111,10 @@ export default async function Timeline({ params, searchParams }: { params: Promi
   // 0.11.0 part 3: "attach video" only while the relay announces `video` (`RELAY_VIDEO=sim`)
   const [freeMedia, withVideo] = writes ? await Promise.all([client.suporta('midia-livre').catch(() => false), client.suporta('video').catch(() => false)]) : [false, false]
   const today = new Date(now)
-  const ofTimeOff = demoMode ? timeOffPosts(today) : []
-  const newly = desc.ok ? desc.valor.recemChegados : []
-  const using = sugComm.ok ? sugComm.valor.slice(0, 2) : []
-  const page = sugPage.ok ? sugPage.valor.slice(0, 2) : []
+  const ofTimeOff = demoMode && !following ? timeOffPosts(today) : []
+  const newly = desc?.ok ? desc.valor.recemChegados : []
+  const using = sugComm?.ok ? sugComm.valor.slice(0, 2) : []
+  const page = sugPage?.ok ? sugPage.valor.slice(0, 2) : []
   const suggestions =
     using.length + page.length > 0 ? (
       <aside className="sug-row" aria-labelledby="sug-linha-t">
@@ -140,23 +144,24 @@ export default async function Timeline({ params, searchParams }: { params: Promi
   return (
     <div className="feed">
       <h1 className="reader-only">{d.socFolgali.feed.titulo}</h1>
-      <SortTabs base={`/${lang}/linha`} ordem={null} janela="semana" t={karmaTexts(lang)} />
-      {line.ok && (
+      <SortTabs following={d.perfil.seguindoBotao} base={`/${lang}/linha`} ordem={following ? 'seguindo' : null} janela="semana" t={karmaTexts(lang)} />
+      {line?.ok && !following && !sp.antes && (
         <NewPosts
-          topo={line.valor.itens[0] ? (line.valor.itens[0].tipo === 'postagem' ? line.valor.itens[0].postagem.id : line.valor.itens[0].atualizacao.id) : null}
+          signed={writes}
+          topo={newestId(line.valor.itens)}
           rotulo={lifeTexts(lang).novasPostagens}
           anuncio={lifeTexts(lang).chegaramNovas}
         />
       )}
-      {demoMode && <MomentsStrip itens={moments(today)} d={d} lang={lang} />}
-      {writes && <PersonWriter t={personTexts(lang)} at={attachTexts(lang)} media={freeMedia} video={withVideo} vt={videoTexts(lang)} leak={legalDict(lang).vazamento} lang={lang} consentHref={`/${lang}/entrar`} />}
+      {demoMode && !following && <MomentsStrip itens={moments(today)} d={d} lang={lang} />}
+      {writes && <PersonWriter key={sp.momento === '1' ? 'moment' : 'post'} mode={{ kind: 'post', moment: sp.momento === '1' }} t={personTexts(lang)} at={attachTexts(lang)} media={freeMedia} video={withVideo} vt={videoTexts(lang)} leak={legalDict(lang).vazamento} lang={lang} consentHref={`/${lang}/entrar`} />}
       {signIn && <SignInInvite lang={lang} href={signIn} />}
 
       {ofTimeOff.map((p, i) => (
         <PostCard key={p.id} p={p} d={d} lang={lang} agora={today} prioridade={i === 0} late={i >= 2} />
       ))}
 
-      {announcements.ok && <RelayAnnouncements itens={announcements.valor.itens.slice(0, 2)} d={d} agora={now} />}
+      {announcements?.ok && <RelayAnnouncements itens={announcements.valor.itens.slice(0, 2)} d={d} agora={now} />}
 
       {newly.length > 0 && (
         <section className="box box-pad" aria-labelledby="chegaram-t">
@@ -168,10 +173,12 @@ export default async function Timeline({ params, searchParams }: { params: Promi
       )}
 
       {ofTimeOff.length > 0 && <h2 className="feed-sep">{d.socFolgali.feed.maisNaLinha}</h2>}
-      {!line.ok && <ErrorState codigo={line.codigo} d={d} lang={lang} noBack />}
-      {line.ok &&
+      {person ? (
+        <SignedReadsGate key={sp.antes ?? 'first'} label={d.comum.carregando}>{lineError}</SignedReadsGate>
+      ) : lineError}
+      {line?.ok &&
         (line.valor.itens.length > 0 ? (
-          <MixedTimeline initial={line.valor} d={d} lang={lang} agora={now} myUid={me?.uid} sugestoes={suggestions} />
+          <MixedTimeline initial={{ itens: line.valor.itens }} d={d} lang={lang} agora={now} myUid={me?.uid} sugestoes={suggestions} />
         ) : (
           <EmptyState
             titulo={d.linha.vazioTitulo}
@@ -190,6 +197,9 @@ export default async function Timeline({ params, searchParams }: { params: Promi
             }
           />
         ))}
+      {line?.ok && line.valor.proximo && (
+        <p className="km-pages"><Link prefetch={false} href={'/' + lang + '/linha?' + (following ? 'ordem=seguindo&' : '') + 'antes=' + encodeURIComponent(line.valor.proximo)} className="btn btn-secondary">{karmaTexts(lang).next}</Link></p>
+      )}
       <p className="feed-note">{d.socFolgali.feed.sozinhos}</p>
     </div>
   )

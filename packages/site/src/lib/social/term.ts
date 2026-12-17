@@ -27,7 +27,7 @@ export function normalizeSearch(rawValue: string | null | undefined): SearchTerm
   const term = words.join(' ')
   // with fewer than 2 characters there is nothing to search; "short" only if the person typed something
   if (Array.from(term).length < 2) return { termo: '', tag: null, curto: clean !== '' }
-  return { termo: term, tag: isTag ? withoutAccent(words[0]).replace(/[^a-z0-9]/g, '').slice(0, 24) || null : null, curto: false }
+  return { termo: term, tag: isTag ? withoutAccent(clean.replace(/^#+/, '').split(/[^\p{L}\p{N}-]/u)[0] || words[0]).replace(/[^a-z0-9-]/g, '').slice(0, 24) || null : null, curto: false }
 }
 
 export interface Excerpt {

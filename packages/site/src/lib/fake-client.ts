@@ -315,6 +315,14 @@ export class FakeClient implements NetworkClient, AppBridge {
     return memoriesFrom(uid, this.dados.postagens.map((p) => this.withMyView(p)), this.clock(), new Date(r.desde ?? this.clock().toISOString()))
   }
 
+  async feed(following: boolean, cursor?: string): ReturnType<SocialClient['linhaMista']> {
+    if (!following) return this.linhaMista(cursor)
+    const friends = await this.amigos(uidOf(DEMO_ROVER))
+    const authors = new Set([...this.followed, ...friends.itens.map(f => f.rover.uid)])
+    return paginate(this.dados.postagens.filter(p => p.tipo === 'postagem' && !p.removida && authors.has(p.autor.uid))
+      .sort(recent).map(p => ({ tipo: 'postagem' as const, postagem: this.withMyView(p) })), cursor)
+  }
+
   async homeTimeline(cursor?: string): Promise<Page<Post>> {
     const list = this.dados.postagens
       .filter((p) => p.tipo === 'postagem' && !p.removida)

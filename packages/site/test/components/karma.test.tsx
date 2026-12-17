@@ -27,6 +27,8 @@ import OwnerCard from '@/components/karma/OwnerCard'
 import ProfileStats from '@/components/karma/ProfileStats'
 import SortTabs from '@/components/karma/SortTabs'
 import VoteButtons from '@/components/karma/VoteButtons'
+import BestForYou from '@/components/karma/BestForYou'
+import { dict } from '@/lib/i18n'
 import Ranking from '@/app/[lang]/ranking/page'
 import Badges from '@/app/[lang]/badges/page'
 
@@ -148,6 +150,29 @@ describe('components', () => {
     rerender(<OwnerCard dono={{ uid: UID, handle: 'ana', nome: 'Ana', rosto: { corpo: 'seixo', cor: 'menta' }, especie: 'pessoa' }} t={t} lang="pt" />)
     expect(screen.getByText(t.ownerTitle)).toBeTruthy()
     expect(screen.getByRole('link').getAttribute('href')).toBe('/pt/r/ana')
+  })
+
+  it('uses ranking points without arrows and omits unscored highlights', async () => {
+    const posts = (await fake.postagensOrdenadas({ ordem: 'novas' })).itens
+    client = { modo: 'http', ranking: async () => ({ itens: [] }), postagensOrdenadas: async () => ({
+      itens: [{ ...posts[0], setas: undefined, pontos: 4 }, { ...posts[1], pontos: 0 }],
+    }) }
+    try {
+      render(await BestForYou({ lang: 'pt', d: dict('pt'), agora: new Date() }))
+      expect(screen.getByText(/4 pontos/)).toBeInTheDocument()
+      expect(screen.queryByText(/nenhum ponto/)).toBeNull()
+    } finally {
+      client = fake
+    }
+  })
+
+  it('selects following independently from the public orders', () => {
+    const t = karmaTexts('pt')
+    render(<SortTabs base="/pt/linha" following="Seguindo" ordem="seguindo" janela="semana" t={t} />)
+    const link = screen.getByRole('link', { name: 'Seguindo' })
+    expect(link).toHaveAttribute('aria-current', 'page')
+    expect(link).toHaveAttribute('href', '/pt/linha?ordem=seguindo')
+    expect(screen.getByRole('link', { name: t.forYou })).not.toHaveAttribute('aria-current')
   })
 
   it('feed orders: For you first, the window only for Top and Most commented', () => {

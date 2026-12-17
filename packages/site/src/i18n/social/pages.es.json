@@ -227,7 +227,7 @@
       "topicos": "Temas",
       "paginas": "Páginas"
     },
-    "tag": "Buscando la tag #{tag}. Aparecen los temas, las páginas y las comunidades que hablan de eso.",
+    "tag": "Conversaciones con #{tag}",
     "curto": {
       "titulo": "Escribe un poco más",
       "texto": "La búsqueda empieza con 2 letras. Cuanto más específico el término, más certero el resultado."

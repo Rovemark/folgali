@@ -106,6 +106,7 @@ export function sanitizePost(x: unknown): Post {
   if (o.adulto === true) p.adulto = true
   if (o.adultHidden === true) p.adultHidden = true
   // 0.10.0: arrows, only when someone voted; the reader's own one
+  if (typeof o.pontos === 'number' && Number.isSafeInteger(o.pontos)) p.pontos = o.pontos
   const s = o.setas === undefined ? null : obj(o.setas)
   if (s && (integer(s.acima) > 0 || integer(s.abaixo) > 0)) p.setas = { acima: integer(s.acima), abaixo: integer(s.abaixo) }
   if (o.minhaSeta === 'acima' || o.minhaSeta === 'abaixo') p.minhaSeta = o.minhaSeta

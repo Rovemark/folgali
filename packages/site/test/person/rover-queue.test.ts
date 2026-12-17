@@ -28,7 +28,6 @@ import { _forgetQueue, QUEUE_LIMITS } from '@/lib/folgali/rover-queue'
 import { _resetCredentials, QUEUE_DOMAIN } from '@/lib/folgali/rover-credential'
 import { _resetBuckets } from '@/lib/folgali/rover-app'
 import { ACK_SWITCH, setAckPublisher } from '@/lib/folgali/rover-ack'
-import { ACK_TEXTS } from '@/lib/folgali/rover-replies'
 import { SESSION_COOKIE, seal } from '@/lib/folgali/login'
 import { canonical } from '@/lib/person/device'
 import { createHmac } from 'node:crypto'
@@ -287,8 +286,9 @@ describe('only she and her chosen rover read the request', () => {
   })
 })
 
-describe('honesty: the public "sent to your rover"', () => {
-  async function delivered(switchValue: string) {
+describe('honesty: the public reply of @rover', () => {
+  const WORDS = 'There is a stall with it at the Saturday market.'
+  async function delivered(switchValue: string, words: string | null = WORDS) {
     network()
     vi.stubEnv(ACK_SWITCH, switchValue)
     const published: { alvo: string; texto: string }[] = []
@@ -302,7 +302,7 @@ describe('honesty: the public "sent to your rover"', () => {
     // nothing public at the moment of the request, whatever the switch
     expect(published).toEqual([])
     const id = (await (await myRequests(browser('/api/rover/pedidos', cookie))).json()).pedidos[0].id
-    await deliveredRoute(app(PIPA, '/api/rover/fila/entregues', { ids: [id] }))
+    await deliveredRoute(app(PIPA, '/api/rover/fila/entregues', { ids: [id], ...(words ? { publico: { [id]: words } } : {}) }))
     return published
   }
   it('switch off (the default): the app confirmed and still nothing is published', async () => {
@@ -312,12 +312,11 @@ describe('honesty: the public "sent to your rover"', () => {
     _forgetQueue()
     expect(await delivered('nao')).toEqual([])
   })
-  it('switch on and a way to sign: one reply, only after the app confirmed, saying nothing about whose rover', async () => {
-    const out = await delivered('sim')
-    expect(out).toHaveLength(1)
-    expect(out[0].alvo).toBe(POST_ID)
-    expect(ACK_TEXTS.en).toContain(out[0].texto)
-    expect(out[0].texto).not.toMatch(/Rover \d|rvr_|orion/i)
+  it('switch on and a way to sign: one reply, only after the app confirmed, with the words of the rover', async () => {
+    expect(await delivered('sim')).toEqual([{ alvo: POST_ID, texto: WORDS }])
+  })
+  it('switch on but the rover sent no words: the site has none of its own', async () => {
+    expect(await delivered('sim', null)).toEqual([])
   })
 })
 

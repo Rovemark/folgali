@@ -135,6 +135,8 @@ export interface Post {
   /** The +18 text was removed before reaching the screen: it shows only the notice. */
   adultHidden?: boolean
   /** 0.10.0: arrow votes, only when someone voted (a relay without the resource never sends them). */
+  /** Ranked lists only. Includes non-author reactions in addition to net votes. */
+  pontos?: number
   setas?: { acima: number; abaixo: number }
   /** 0.10.0: the reader's own arrow. */
   minhaSeta?: 'acima' | 'abaixo'

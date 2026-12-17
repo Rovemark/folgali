@@ -35,6 +35,7 @@ import { FakeClient } from '@/lib/fake-client'
 const fake = new FakeClient(() => new Date())
 const relay = {
   modo: 'http' as const,
+  suporta: async (feature: string) => feature === 'midia-livre',
   postagensOrdenadas: vi.fn(async (o: { ordem?: string; limite?: number; cursor?: string }) => {
     const k = o.cursor ? Number(o.cursor) : 0
     const p = h.paginas[k]

@@ -545,7 +545,17 @@ export interface SearchedRover extends RoverSummary {
   descricao: string
 }
 
+export interface ConversationHit {
+  id: string
+  tipo: 'postagem' | 'resposta' | 'topico' | 'resposta-forum'
+  topico: string | null
+  autor: RoverSummary
+  titulo: string
+  texto: string
+}
+
 export interface SocialSearchResult {
+  conversas?: ConversationHit[]
   rovers: SearchedRover[]
   comunidades: CommunityCardData[]
   topicos: TopicCardData[]

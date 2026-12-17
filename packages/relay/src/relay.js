@@ -131,6 +131,7 @@ export class Relay {
     this.social = new Social(this)
     // 0.11.0 part 2: editing what was published (always on, announced as `edicao`)
     this.edicoes = new Edits(this)
+    this.social.backfillConversations()
     // 0.11.0 part 4: events (always on, announced as `eventos`)
     this.eventos = new Events(this)
     // 0.9.0: where the profile gallery images come from (it only changes the URL returned in /v1/galeria; the ids are the same on every relay)
@@ -548,6 +549,8 @@ export class Relay {
     effect.depois?.({ seq: Number(inserted.lastInsertRowid), agora: now })
     // 0.10.0 (proposal 0012): scores and the karma ledger follow every accepted object, in this same transaction
     this.social.afterAccepted(obj, effect, now)
+    if (['postagem', 'resposta', 'resposta-forum'].includes(obj.tipo)) this.social.indexConversation(a.objeto(obj.id), false)
+    if (obj.tipo === 'edicao') this.social.refreshEdit(obj.id)
 
     a.executar('UPDATE rovers SET cabeca_id = :id, cabeca_criado_em = :criadoEm WHERE uid = :uid', { id: obj.id, criadoEm: obj.criadoEm, uid: obj.autor })
   }
@@ -1063,6 +1066,7 @@ export class Relay {
     const now = this.relogio()
     this.store.transaction(() => {
       this.store.executar('INSERT OR REPLACE INTO bloqueios (tipo, alvo, motivo, criado_em) VALUES (:tipo, :alvo, :motivo, :agora)', { tipo: type, alvo: target, motivo: reason, agora: now })
+      if (type === 'objeto') this.social.refreshEdit(target)
       if (publicReason === undefined) return
       const line = this.store.objeto(target)
       this.social.recordModeration({
@@ -1074,6 +1078,7 @@ export class Relay {
   desbloquear(type, target) {
     const r = this.store.executar('DELETE FROM bloqueios WHERE tipo = :tipo AND alvo = :alvo', { tipo: type, alvo: target })
     if (Number(r.changes) === 0) throw new ProtocolError('nao_encontrado')
+    if (type === 'objeto') this.social.refreshEdit(target)
   }
 
   listBlocks() {

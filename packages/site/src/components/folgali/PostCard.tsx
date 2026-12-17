@@ -45,7 +45,7 @@ export default function PostCard({ p, d, lang, agora: now, prioridade: priority 
         </div>
         <div className="fb-post-actions">
           {/* 0.10.0: arrows; the demonstration posts carry example counts (src/lib/karma/demo.ts) */}
-          <VoteButtons id={p.id} counts={exampleArrows(p.id)} />
+          <VoteButtons id={p.id} counts={exampleArrows(p.id)} compact />
           <LikeButton rotulo={t.curtir} ajuda={t.demonstracaoCurtir} />
           <Link href={`${href}#comentarios`} className="fb-action">
             <IcComment />

@@ -27,7 +27,10 @@ import { ATTACH_ALT_MAX, ATTACH_MAX, altProblem, checkPickedFile, prepareFile, t
 import { formatWait, refusalText, waitOf, type Counted } from '@/lib/person/refusal'
 import { causeText } from '@/lib/person/cause'
 import { CAUSE_TEXTS } from '@/i18n/person-causes'
-import { LOCALES, type Locale } from '@/lib/i18n-base'
+import { MOMENT_TOPIC } from '@/lib/moments'
+import { momentTexts } from '@/i18n/moment'
+import FirstConnections from './FirstConnections'
+import { isLocale, LOCALES, type Locale } from '@/lib/i18n-base'
 import { VIDEO_MIME, formatDuration, formatMegabytes, prepareVideo, type CleanVideo, type VideoRefusal } from '@/lib/person/video'
 import { drawPoster } from '@/lib/person/video-poster'
 import { insertRover, mentionAtCaret, mentionsRover, ROVER_HANDLE } from '@/lib/rover-mention'
@@ -49,7 +52,7 @@ type Stage = { s: 'loading' } | { s: 'unsupported' } | { s: 'consent' } | { s: '
 
 /** What the box writes: a post (the default), a reply to a post, or a reply in a forum topic (`em`: the reply it answers, or null). */
 export type WriteMode =
-  | { kind: 'post' }
+  | { kind: 'post'; moment?: boolean }
   | { kind: 'reply'; alvo: string }
   | { kind: 'forum'; topico: string; em: string | null; comunidade: string; acesso: 'aberta' | 'moderada' | 'fechada' }
 
@@ -74,6 +77,7 @@ type Props = {
 
 export default function PersonWriter({ t, leak, lang, consentHref, at, media = false, mode = { kind: 'post' }, rt, video = false, vt }: Props) {
   const id = useId()
+  const [welcome, setWelcome] = useState(false)
   const [stage, setStage] = useState<Stage>({ s: 'loading' })
 
   useEffect(() => {
@@ -110,8 +114,14 @@ export default function PersonWriter({ t, leak, lang, consentHref, at, media = f
     if (stage.code === 'atestado_revogado') return <p className="callout callout-notice pw-box">{t.errors.revoked}</p>
     return null
   }
-  if (stage.s === 'profile') return <FirstProfile t={t} at={at} lang={lang} leak={leak} id={id} onDone={(st, name) => setStage({ s: 'compose', st, nome: name })} />
-  return <Composer t={t} at={at} leak={leak} id={id} lang={lang} st={stage.st} nome={stage.nome} media={media} mode={mode} rt={rt} vt={video ? vt : undefined} />
+  if (stage.s === 'profile') return <FirstProfile t={t} at={at} lang={lang} leak={leak} id={id} onDone={(st, name) => {
+    setWelcome(true)
+    setStage({ s: 'compose', st, nome: name })
+  }} />
+  return <>
+    {welcome && isLocale(lang) && <FirstConnections lang={lang} uid={stage.st.uid} onClose={() => setWelcome(false)} />}
+    <Composer t={t} at={at} leak={leak} id={id} lang={lang} st={stage.st} nome={stage.nome} media={media} mode={mode} rt={rt} vt={video ? vt : undefined} />
+  </>
 }
 
 /**
@@ -219,10 +229,10 @@ export function progressLabel(p: Progress, c: AttachTexts['composer'], vc?: Vide
 }
 
 /** The type and body of what the box publishes, by mode. */
-function writeOf(mode: WriteMode, text: string): [string, Record<string, unknown>] {
+function writeOf(mode: WriteMode, text: string, moment: boolean): [string, Record<string, unknown>] {
   if (mode.kind === 'reply') return ['resposta', { alvo: mode.alvo, texto: text }]
   if (mode.kind === 'forum') return ['resposta-forum', { topico: mode.topico, em: mode.em, cita: null, texto: text }]
-  return ['postagem', { texto: text, topicos: [] }]
+  return ['postagem', { texto: text, topicos: moment ? [MOMENT_TOPIC] : [] }]
 }
 
 const previewOf = (p: Prepared) => URL.createObjectURL(new Blob([p.bytes as BlobPart], { type: 'image/jpeg' }))
@@ -290,6 +300,9 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
   const rtx = mode.kind !== 'post' ? rt : undefined
   const replying = rtx !== undefined
   const max = MAX_TEXT[mode.kind]
+  const mt = momentTexts[isLocale(lang) ? lang : 'pt']
+  const [moment, setMoment] = useState(mode.kind === 'post' && media && !!mode.moment)
+  const imageLimit = moment ? 1 : ATTACH_MAX
   const [joinOffer, setJoinOffer] = useState(false)
   const [text, setText] = useState('')
   const [images, setImages] = useState<Picked[]>([])
@@ -297,7 +310,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
   const [progress, setProgress] = useState<Progress>(null)
   const [error, setError] = useState<string | null>(null)
   const [pickError, setPickError] = useState<string | null>(null)
-  const [done, setDone] = useState<'published' | 'recovered' | 'recoveredVideo' | 'joinPending' | null>(null)
+  const [done, setDone] = useState<'published' | 'moment' | 'recovered' | 'recoveredVideo' | 'joinPending' | null>(null)
   const [partial, setPartial] = useState<{ post: string; total: number; missing: Missing[] } | null>(null)
   const [clip, setClip] = useState<PickedVideo | null>(null)
   const [partialVideo, setPartialVideo] = useState<MissingVideo | null>(null)
@@ -316,7 +329,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
   const leaks = useMemo(() => (text ? findLeaks(text).length > 0 : false), [text])
   const altStops = [...images.map((i) => i.alt), ...(clip ? [clip.alt] : [])].some((alt) => altProblem(alt) !== null || findLeaks(alt).length > 0)
   const videoRefusalText = (x: unknown) => (vt ? videoRefusal(x, vt.refusals, at.refusals, lang) : null) ?? refusal(x, 'images')
-  const ok = text.trim().length > 0 && text.length <= max && !leaks && !altStops
+  const ok = (!moment || (images.length === 1 && !clip)) && text.trim().length > 0 && text.length <= max && !leaks && !altStops
   const refusal = (x: unknown, counted: Counted) => message(t, x, { t: at.refusals, lang, counted })
 
   // the phone's "Write" button lands on #escrever: the cursor goes straight into the box
@@ -403,7 +416,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
     setDone(null)
     setBusy(true)
     setProgress({ step: 'prepare' })
-    const room = ATTACH_MAX - images.length
+    const room = imageLimit - images.length
     let problem: keyof AttachTexts['composer']['errors'] | null = files.length > room ? 'tooMany' : null
     const added: Picked[] = []
     for (const file of files.slice(0, room)) {
@@ -421,7 +434,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
         problem = x instanceof Error && x.message === 'too_big' ? 'tooHeavy' : 'broken'
       }
     }
-    setImages((cur) => [...cur, ...added].slice(0, ATTACH_MAX))
+    setImages((cur) => [...cur, ...added].slice(0, imageLimit))
     setProgress(null)
     setBusy(false)
     if (problem) setPickError(c.errors[problem])
@@ -484,7 +497,8 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
     // the rover choice goes to this site only, and only when the text marks @rover
     const roverAsk = marksRover && myRovers ? { roverAsk: { rover: roverPick || undefined, idioma: lang } } : null
     try {
-      const out = roverAsk ? await publish(...writeOf(mode, text.trim()), roverAsk) : await publish(...writeOf(mode, text.trim()))
+      const payload = writeOf(mode, text.trim(), moment)
+      const out = roverAsk ? await publish(...payload, roverAsk) : await publish(...payload)
       post = out.id
       setRoverResult(out.pedidoAoRover ?? null)
     } catch (x) {
@@ -521,7 +535,11 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
     setBusy(false)
     if (videoMissing) setPartialVideo(videoMissing)
     else if (missing.length) setPartial({ post, total: sending.length, missing })
-    else setDone('published')
+    else if (moment) {
+      setDone('moment')
+      setMoment(false)
+      router.refresh()
+    } else setDone('published')
     // a reply shows up in the conversation right away (the site forgot its short read cache when she published)
     if (replying) router.refresh()
   }
@@ -579,7 +597,11 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
     setBusy(false)
     if (still.length) return setPartial({ ...partial, missing: still })
     setPartial(null)
-    setDone('recovered')
+    if (moment) {
+      setDone('moment')
+      setMoment(false)
+      router.refresh()
+    } else setDone('recovered')
   }
 
   /** "Try again" for the video that did not get attached: the same post; after an hour the relay forgot the upload, so it goes again. */
@@ -632,17 +654,27 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
   }
 
   const progressText = progressLabel(progress, c, vc)
-  const full = images.length >= ATTACH_MAX
+  const full = images.length >= imageLimit
   const needsText = (images.length > 0 || clip !== null) && text.trim().length === 0
   // images OR one video: choosing one hides the other's button
   const offerImages = media && clip === null
-  const offerVideo = vc !== undefined && images.length === 0 && clip === null
+  const offerVideo = !moment && vc !== undefined && images.length === 0 && clip === null
   const pct = progress?.step === 'video' ? progress.pct : null
   // checking a picked file is not sending: the button keeps saying "Publish"
   const sendingNow = busy && progress?.step !== 'prepare' && progress?.step !== 'checkVideo'
 
   return (
     <form className="box box-pad pw-box form-proposal compact" onSubmit={send} id={mode.kind === 'post' ? 'escrever' : undefined}>
+      {mode.kind === 'post' && media && !clip && images.length <= 1 && (
+        <div className="pw-moment">
+          <button type="button" className="btn btn-secondary btn-small" aria-pressed={moment}
+            disabled={busy || !!partial} onClick={() => { setMoment(!moment); setDone(null) }}>
+            <IcCamera width={18} height={18} /> {mt.create}
+          </button>
+          <Link href={'/' + lang + '/momentos'} prefetch={false}>{mt.view}</Link>
+          {moment && <p className="fine">{mt.help}</p>}
+        </div>
+      )}
       <div className="field">
         <label htmlFor={`${id}-t`}>{rtx ? rtx.label : t.composerLabel}</label>
         <textarea
@@ -792,7 +824,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
         <div className={`pw-attach${offerVideo ? ' pw-attach-double' : ''}`}>
           {offerImages && (
             <label className="btn btn-secondary btn-small pw-attach-button" data-desligado={full || busy || undefined}>
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={pick} className="reader-only" disabled={full || busy} aria-describedby={`${id}-ah`} />
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple={!moment} onChange={pick} className="reader-only" disabled={full || busy} aria-describedby={`${id}-ah`} />
               <IcCamera width={20} height={20} />
               {c.attach}
             </label>
@@ -806,7 +838,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
           )}
           {offerImages && (
             <p id={`${id}-ah`} className="fine pw-attach-help">
-              {c.attachHelp}
+              {moment ? mt.photoHelp : c.attachHelp}
             </p>
           )}
           {offerVideo && vc && (
@@ -823,7 +855,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
       )}
       <div className="pw-foot">
         <span className="fine">{fill(t.writingAs, { nome: name, handle: st.handle ?? '' })}</span>
-        <button type="submit" className="btn btn-primary btn-small" disabled={!ok || busy} aria-busy={busy}>
+        <button type="submit" className="btn btn-primary btn-small" disabled={!ok || busy || !!partial || !!partialVideo} aria-busy={busy}>
           {rtx ? (sendingNow ? rtx.sending : rtx.send) : sendingNow ? t.publishing : t.publish}
         </button>
       </div>
@@ -919,7 +951,9 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt }
       )}
       {done && (
         <p className="callout callout-ok" role="status">
-          {done === 'joinPending' && rtx ? (
+          {done === 'moment' ? (
+            <>{t.published} <Link prefetch={false} href={'/' + lang + '/momentos'}>{mt.view}</Link></>
+          ) : done === 'joinPending' && rtx ? (
             rtx.joinPending
           ) : rtx ? (
             done === 'recoveredVideo' && vc ? vc.recovered : done === 'recovered' ? c.recovered : rtx.sent

@@ -539,8 +539,48 @@ export class Karma extends Home {
     return rest
   }
 
+  // The line holds posts and page updates. It keeps a chronological cursor even for discovery:
+  // ranking happens inside the page, so a new reply or a change in affinity cannot move items across pages.
+  timeline(following, { antes = null, limite = DEFAULT_PAGE, credencial = null } = {}) {
+    this.rele._sync()
+    const now = this.agora()
+    const uid = this.leitor(credencial, now)
+    if (following && !uid) throw new ProtocolError('leitura_nao_autorizada')
+    // Close: she follows or befriended the author of a post; she follows the page of an update.
+    const close = `(CASE WHEN o.tipo = 'postagem' THEN
+      EXISTS (SELECT 1 FROM objetos f WHERE f.tipo = 'seguir' AND f.autor = :uid AND f.alvo = o.autor AND f.removido_em IS NULL)
+      OR EXISTS (SELECT 1 FROM amizades a WHERE a.estado = 'ativa' AND a.par =
+        CASE WHEN :uid < o.autor THEN :uid || '|' || o.autor ELSE o.autor || '|' || :uid END)
+      ELSE EXISTS (SELECT 1 FROM pagina_seguidores ps WHERE ps.pagina = o.ctx AND ps.uid = :uid) END)`
+    const page = this.lista(
+      `SELECT o.*, ${close} AS connected FROM objetos o JOIN rovers r ON r.uid = o.autor
+       WHERE o.tipo IN ('postagem','pagina-publicar') AND o.removido_em IS NULL AND o.oculto_em IS NULL AND ${ROVER_VISIBLE}
+         AND o.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')
+         AND (o.tipo = 'postagem' OR EXISTS (SELECT 1 FROM paginas pg WHERE pg.id = o.ctx AND pg.encerrada_em IS NULL
+           AND pg.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')))
+         AND (:antes IS NULL OR o.seq < :antes)
+         AND ${following ? close : `(o.tipo = 'pagina-publicar' OR r.listado = 1 OR o.autor = :uid OR ${close})`}
+         AND NOT EXISTS (SELECT 1 FROM relacoes b WHERE
+           (b.autor = :uid AND b.alvo = o.autor AND b.tipo IN ('bloqueio','silencio'))
+           OR (b.autor = o.autor AND b.alvo = :uid AND b.tipo = 'bloqueio'))
+       ORDER BY o.seq DESC LIMIT :limite`,
+      { ...this.visibilityParams(now), uid, antes }, limite, l => l)
+    const seen = new Map()
+    const entries = page.itens.map((row, index) => {
+      const post = row.tipo === 'postagem'
+      const item = post ? this._postItem(row, uid, now) : this.fullItem(row, uid, now)
+      const source = post ? row.autor : row.ctx
+      const repeats = seen.get(source) ?? 0
+      seen.set(source, repeats + 1)
+      const score = 12 * row.connected + Math.min(6, item.contagens.respostas) - 8 * repeats - index / 2
+      return { item, score }
+    })
+    if (!following) entries.sort((a, b) => b.score - a.score)
+    return { itens: entries.map(e => e.item), proximo: page.proximo }
+  }
+
   /** GET /v1/postagens?ordem=quentes|novas|top|comentadas&janela=dia|semana|mes|sempre */
-  postagensOrdenadas({ ordem: order = 'quentes', janela: window = null, antes: before = null, limite: limit = DEFAULT_PAGE, credencial: credential = null } = {}) {
+  postagensOrdenadas({ placar = false, ordem: order = 'quentes', janela: window = null, antes: before = null, limite: limit = DEFAULT_PAGE, credencial: credential = null } = {}) {
     this.rele._sync()
     const now = this.agora()
     const reader = this.leitor(credential, now)
@@ -567,6 +607,10 @@ export class Karma extends Home {
     const page = this._page(ids, before, limit, (id) => id)
     // the ids are up to KARMA.cacheS old: what was removed meanwhile is dropped here
     const items = page.itens.map((id) => this.a.objeto(id)).filter((l) => l && l.removido_em === null && l.oculto_em === null && !this.a.bloqueado('objeto', l.id) && this.roverVisible(l.autor, now))
-    return { itens: items.map((l) => this._postItem(l, reader, now)), proximo: page.proximo }
+    return { itens: items.map((l) => {
+      const item = this._postItem(l, reader, now)
+      if (placar) item.pontos = this.a.um('SELECT pontos FROM placar WHERE id = :id', { id: l.id })?.pontos ?? 0
+      return item
+    }), proximo: page.proximo }
   }
 }

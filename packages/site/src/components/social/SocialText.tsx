@@ -7,7 +7,7 @@ import { split } from '@/lib/domain/social-text'
  * a React element. A link that does not pass the protocol rules appears as plain text.
  */
 export default function SocialText({ texto: text, lang, saindo: leaving, className = '', linksOnly, textLang }: {
-  texto: string; lang: string; saindo: string; className?: string; linksOnly?: boolean; textLang?: string
+  texto: string; lang: string; saindo: string; className?: string; linksOnly?: boolean | 'withTags'; textLang?: string
 }) {
   return (
     <p className={`social-text ${className}`} dir="auto" lang={textLang}>
@@ -21,7 +21,7 @@ export default function SocialText({ texto: text, lang, saindo: leaving, classNa
           )
         if (p.t === 'tag')
           return (
-            <Link key={i} href={`/${lang}/buscar?q=${encodeURIComponent('#' + p.v)}`} className="hashtag">
+            <Link key={i} href={`/${lang}/buscar?q=${encodeURIComponent('#' + p.v.toLowerCase())}`} className="hashtag" prefetch={false}>
               #{p.v}
             </Link>
           )

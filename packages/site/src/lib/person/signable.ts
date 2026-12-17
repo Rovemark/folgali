@@ -5,7 +5,13 @@ const UID = 'rvr_[A-Za-z0-9_-]{22}'
 const QUERY = '(?:\\?[A-Za-z0-9=&_.%-]{1,200})?'
 
 /** The relay paths a page may read as the person: a community and its lists, a topic and its lists, the edits of an object, her own communities. */
+export const FEED_PATH = /^\/v1\/linha\/(?:seguindo|para-voce)(?:\?antes=\d{1,16})?$/
+export function feedPath(following: boolean, before?: string) {
+  return '/v1/linha/' + (following ? 'seguindo' : 'para-voce') + (before && /^\d{1,16}$/.test(before) ? '?antes=' + before : '')
+}
+
 export const SIGNABLE: readonly RegExp[] = [
+  FEED_PATH,
   new RegExp(`^/v1/comunidades/${OB}(?:/(?:membros|topicos|eventos|moderacao/registro)${QUERY})?$`),
   new RegExp(`^/v1/topicos/${OB}(?:/(?:respostas|historico)${QUERY})?$`),
   new RegExp(`^/v1/objetos/${OB}(?:/edicoes)?$`),

@@ -71,8 +71,10 @@
 /* 0.8.0: the five reactions on a post of the relay (Postagem.tsx): the picker button and the counts by type, in the post's action row */
 .post-reactions { display: inline-flex; align-items: center; gap: 6px; }
 .post-reactions .life-react-btn { min-height: 44px; padding-inline: 10px; }
-.post-reactions-types { display: inline-flex; align-items: center; gap: 8px; color: var(--tinta-2); font-size: 14px; font-variant-numeric: tabular-nums; }
-.post-reactions-type { display: inline-flex; align-items: center; gap: 3px; }
+.reaction-expand { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding-inline: 5px; min-width: 30px; min-height: 38px; font-variant-numeric: tabular-nums; }
+.reaction-expand svg { pointer-events: none; }
+.reaction-count { position: absolute; inset-inline-end: 0; bottom: 0; font-weight: 800; font-size: 12px; background: var(--superficie); color: var(--tinta); border-radius: 1em; padding-inline: 4px; }
+.reaction-count:empty { display: none; }
 .life-react-btn { width: 100%; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .life-react-icon { position: relative; display: inline-grid; place-items: center; }
 .life-react-btn[data-r='curtir'] { color: var(--acao); }

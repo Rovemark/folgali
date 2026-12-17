@@ -684,3 +684,19 @@
 .pf-visual-pecas a { text-decoration: underline; }
 .pf-colecao li:target { outline: 2px solid var(--acento, currentColor); scroll-margin-top: 85px; }
 .pf-colecao-movimento { justify-self: start; font: inherit; cursor: pointer; }
+
+.welcome { display: grid; gap: 12px; }
+.welcome-row { display: flex; align-items: center; gap: 10px; }
+.welcome-row :is(a, h2) { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.welcome-row small { display: block; color: var(--tinta); text-align: start; }
+.welcome-row button { max-width: 48%; white-space: normal; }
+
+.pw-moment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.pw-moment .btn[aria-pressed="true"] { background: var(--acao); color: var(--acao-tinta); }
+.pw-moment p { flex-basis: 100%; margin: 0; }
+.moment-create { margin-block-end: 18px; }
+/* "Create Moment" sits above the viewer: the viewer gives up that height, so the reply button and the reactions stay on screen */
+.fullscreen:has(.moment-create) .moments-screen { min-height: calc(100dvh - 182px); }
+.fullscreen:has(.moment-create) .moment-frame { max-height: calc(100dvh - 260px); }
+@media (max-width: 559px) { .moment-create { margin-block-end: 22px; } }
+@media (min-width: 960px) { .fullscreen:has(.moment-create) .moment-frame { max-height: calc(100dvh - 212px); } }

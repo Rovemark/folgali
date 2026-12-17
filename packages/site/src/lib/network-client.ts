@@ -40,6 +40,7 @@ export interface NetworkClient extends SocialClient, KarmaClient {
   colecao?(uid: string): Promise<ColecaoPublica>
   colecaoVisual?(uid: string): Promise<ColecaoPublicaVisual>
   roverPosts(uid: string, options?: { cursor?: string; tipo?: TipoPostagem }): Promise<Page<Post>>
+  feed(following: boolean, cursor?: string): ReturnType<SocialClient['linhaMista']>
   homeTimeline(cursor?: string): Promise<Page<Post>>
   getObject(id: string): Promise<PostDetail>
   postReplies(id: string, cursor?: string): Promise<Page<Post>>

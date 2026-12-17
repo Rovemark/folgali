@@ -159,7 +159,7 @@ export type Part = { t: 'texto'; v: string } | { t: 'mencao'; v: string } | { t:
  * Splits the text for the screen to draw. Nothing becomes HTML: the screen receives parts and chooses the element. A
  * link is only "safe" (clickable) if it passes every rule; the rest shows as plain text.
  */
-export function split(text: string, linksOnly = false): Part[] {
+export function split(text: string, linksOnly: boolean | 'withTags' = false): Part[] {
   const marks: { ini: number; fim: number; part: Part }[] = []
   for (const m of text.matchAll(RE_ANY_SCHEME)) {
     const l = cleanEnd(m[0])
@@ -170,9 +170,11 @@ export function split(text: string, linksOnly = false): Part[] {
       const h = m[1].replace(/[._]+$/, '')
       if (h.length >= 3 && h.length <= 30) marks.push({ ini: m.index, fim: m.index + 1 + h.length, part: { t: 'mencao', v: h.toLowerCase() } })
     }
+  }
+  if (linksOnly !== true) {
     for (const m of text.matchAll(RE_TAG)) {
       const c = m[1]
-      if (VALID_TAG.test(c)) marks.push({ ini: m.index, fim: m.index + 1 + c.length, part: { t: 'tag', v: c.toLowerCase() } })
+      if (VALID_TAG.test(c)) marks.push({ ini: m.index, fim: m.index + 1 + c.length, part: { t: 'tag', v: linksOnly === 'withTags' ? c : c.toLowerCase() } })
     }
   }
   // links go in first and a mention or tag that falls inside a link (`/#fio`, `?a=(@pipa)`) is skipped because of the overlap

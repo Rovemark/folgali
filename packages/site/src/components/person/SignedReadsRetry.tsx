@@ -2,13 +2,14 @@
 // The browser keeps the device key and signs exact relay paths. The existing signed-in session
 // carries the short render grants on the server. Nothing is added to the browser's stored data.
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { signReadCredential, storedDevice } from '@/lib/person/device'
 import { SIGNED_READS_MAX, isSignable, type SignedRead } from '@/lib/person/signable'
 
-export default function SignedReadsRetry({ paths, cover = false, label }: { paths: string[]; cover?: boolean; label: string }) {
+export default function SignedReadsRetry({ paths, cover = false, label, children }: { paths: string[]; cover?: boolean; label: string; children?: ReactNode }) {
   const router = useRouter()
-  const [working, setWorking] = useState(cover)
+  const [refreshing, startRefresh] = useTransition()
+  const [working, setWorking] = useState(cover || !!children)
   const tried = useRef(new Set<string>())
   const key = paths.filter(isSignable).slice(0, SIGNED_READS_MAX).sort().join('\n')
   useEffect(() => {
@@ -30,13 +31,13 @@ export default function SignedReadsRetry({ paths, cover = false, label }: { path
       })
       if (response.ok && (await response.json()).refresh === true && live) {
         if (cover) location.reload()
-        else router.refresh()
+        else startRefresh(() => router.refresh())
       }
     }
     void prepare().catch(() => {}).finally(() => { if (live) setWorking(false) })
     return () => { live = false }
   }, [key, router, cover])
-  if (!cover || !working) return null
+  if ((!cover && !children) || (!working && !refreshing)) return children ?? null
   return (
     <div className="signed-reads-cover" role="status" aria-live="polite">
       <span className="signed-reads-dot" aria-hidden />

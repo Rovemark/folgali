@@ -8,6 +8,7 @@ import { RoverList } from '@/components/RoverList'
 import CommunityCardMini from '@/components/pages/CommunityCardMini'
 import PageCard from '@/components/pages/PageCard'
 import TopicCardMini from '@/components/pages/TopicCardMini'
+import ConversationResults from '@/components/pages/ConversationResults'
 import SearchList from '@/components/pages/SearchList'
 import RoverResult from '@/components/pages/RoverResult'
 import ErrorState from '@/components/social/ErrorState'
@@ -23,7 +24,7 @@ import FolgaResults from '@/components/folgali/FolgaResults'
 import { searchFolga } from '@/lib/folgali/demo'
 import { isDemo } from '@/lib/site'
 
-type P = { params: Promise<{ lang: string }>; searchParams: Promise<{ q?: string | string[]; tipo?: string; ordem?: string; janela?: string }> }
+type P = { params: Promise<{ lang: string }>; searchParams: Promise<{ q?: string | string[]; tipo?: string; ordem?: string; janela?: string; antes?: string }> }
 
 const TYPES: readonly SearchType[] = ['rovers', 'comunidades', 'topicos', 'paginas']
 
@@ -43,6 +44,9 @@ export default async function Search({ params, searchParams }: P) {
   const b = normalizeSearch(rawValue)
   const type = (TYPES as readonly string[]).includes(sp.tipo ?? '') ? (sp.tipo as SearchType) : null
   const { cliente: client, ponte: bridge } = getNetwork()
+  const conversations = client.searchConversations && (sp.tipo === 'conversas' || (!sp.tipo && b.tag))
+  const term = b.tag ? '#' + b.tag : b.termo
+  const conversationsHref = '/' + lang + '/buscar?q=' + encodeURIComponent(term) + '&tipo=conversas'
   const now = new Date().toISOString()
   const me = await bridge.whoAmI()
   const has = b.termo !== ''
@@ -55,10 +59,11 @@ export default async function Search({ params, searchParams }: P) {
   const orderHref = (o: string, j?: string) => `${typeHref('topicos')}${o === 'relevancia' ? '' : `&ordem=${o}`}${j ? `&janela=${j}` : ''}`
 
   // what will appear
-  const [all, list, help] = gateAdult(await Promise.all([
-    has && !type ? load(() => client.buscarTudo(b.termo)) : null,
+  const [all, list, help, hits] = gateAdult(await Promise.all([
+    has && !type && !conversations ? load(() => client.buscarTudo(client.searchConversations ? term : b.termo, true)) : null,
     has && type ? load(() => (type === 'topicos' ? client.buscarTipo(b.termo, 'topicos', undefined, { ordem: order, janela: window }) : client.buscarTipo(b.termo, type))) : null,
     !has ? Promise.all([load(() => client.tendencias('7d')), load(() => client.descobrir())]) : null,
+    has && conversations ? load(() => client.searchConversations!(term, sp.antes)) : null,
   ]), await canSeeAdult())
 
   return (
@@ -72,6 +77,7 @@ export default async function Search({ params, searchParams }: P) {
           {t.rotulo}
         </label>
         <input id="q" name="q" type="search" inputMode="search" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={100} placeholder={t.placeholder} defaultValue={rawValue ?? ''} />
+        {conversations && <input type="hidden" name="tipo" value="conversas" />}
         {type && <input type="hidden" name="tipo" value={type} />}
         <button className="btn btn-primary" type="submit">
           {t.botao}
@@ -80,9 +86,10 @@ export default async function Search({ params, searchParams }: P) {
 
       {has && (
         <nav className="sub-nav" aria-label={t.abasRotulo}>
-          <Link href={typeHref(null)} aria-current={!type ? 'page' : undefined}>
+          <Link href={typeHref(null) + (b.tag ? '&tipo=todos' : '')} aria-current={!type && !conversations ? 'page' : undefined}>
             {t.abas.tudo}
           </Link>
+          {client.searchConversations && <Link prefetch={false} href={conversationsHref} aria-current={conversations ? 'page' : undefined}>{d.socForum.lista.titulo}</Link>}
           {TYPES.map((x) => (
             <Link key={x} href={typeHref(x)} aria-current={type === x ? 'page' : undefined}>
               {t.abas[x]}
@@ -133,6 +140,11 @@ export default async function Search({ params, searchParams }: P) {
 
       {!has && !b.curto && help && <Home d={d} lang={lang} ajuda={help} person={client.modo === 'http'} meUid={me?.uid} />}
 
+      {hits && !hits.ok && <ErrorState codigo={hits.codigo} d={d} lang={lang} noBack />}
+      {hits?.ok && (hits.valor.itens.length
+        ? <ConversationResults items={hits.valor.itens} d={d} lang={lang} term={b.termo} />
+        : <NoResult d={d} lang={lang} termo={term} />)}
+      {hits?.ok && hits.valor.proximo && <Link className="btn btn-secondary" prefetch={false} href={conversationsHref + '&antes=' + encodeURIComponent(hits.valor.proximo)}>{d.comum.carregarMais}</Link>}
       {all && !all.ok && <ErrorState codigo={all.codigo} d={d} lang={lang} noBack />}
       {all?.ok && <AllResults r={all.valor} d={d} lang={lang} agora={now} termo={b.termo} tag={!!b.tag} typeHref={typeHref} folga={timeOff} />}
 
@@ -176,15 +188,16 @@ function NoResult({ d, lang, termo: term }: { d: Dictionary; lang: Ready; termo:
   )
 }
 
-type All = { rovers: import('@/lib/social/types').SearchedRover[]; comunidades: import('@/lib/social/types').CommunityCardData[]; topicos: import('@/lib/social/types').TopicCardData[]; paginas: import('@/lib/social/types').PageCardData[] }
+type All = { conversas?: import('@/lib/social/types').ConversationHit[]; rovers: import('@/lib/social/types').SearchedRover[]; comunidades: import('@/lib/social/types').CommunityCardData[]; topicos: import('@/lib/social/types').TopicCardData[]; paginas: import('@/lib/social/types').PageCardData[] }
 
-function AllResults({ r, d, lang, agora: now, termo: term, tag, typeHref, folga: timeOff }: { r: All; d: Dictionary; lang: Ready; agora: string; termo: string; tag: boolean; typeHref: (t: SearchType) => string; folga: ReturnType<typeof searchFolga> }) {
+function AllResults({ r, d, lang, agora: now, termo: term, tag, typeHref, folga: timeOff }: { r: All; d: Dictionary; lang: Ready; agora: string; termo: string; tag: boolean; typeHref: (t: SearchType | null) => string; folga: ReturnType<typeof searchFolga> }) {
   const t = d.socBusca
-  const total = r.rovers.length + r.comunidades.length + r.topicos.length + r.paginas.length + timeOff.posts.length + timeOff.events.length
+  const total = (r.conversas?.length ?? 0) + r.rovers.length + r.comunidades.length + r.topicos.length + r.paginas.length + timeOff.posts.length + timeOff.events.length
   if (total === 0) return <NoResult d={d} lang={lang} termo={term} />
   const order: SearchType[] = tag ? ['topicos', 'paginas', 'comunidades', 'rovers'] : ['rovers', 'comunidades', 'topicos', 'paginas']
   return (
     <div className="stack-large" aria-live="polite">
+      {!!r.conversas?.length && <ConversationResults items={r.conversas} d={d} lang={lang} term={term} more={typeHref(null) + '&tipo=conversas'} />}
       {order.map((tp) => {
         const items = r[tp]
         if (items.length === 0) return null

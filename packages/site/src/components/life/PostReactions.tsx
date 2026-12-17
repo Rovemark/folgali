@@ -171,10 +171,9 @@ export default function PostReactions({ id, counts, mine: fromServer, label, par
       <div className="post-reactions">
         <React rotulo={label} />
         {tally.length > 0 && (
-          <span className="post-reactions-types" role="img" aria-label={fmt(tv.porTipo, { lista: tallyLabel })}>
+          <span className="reader-only" role="img" aria-label={fmt(tv.porTipo, { lista: tallyLabel })}>
             {tally.map(([r, n]) => (
               <span key={r} className="post-reactions-type" data-r={r} aria-hidden>
-                <ReactionIcon r={r} tamanho={18} />
                 <span>{n}</span>
               </span>
             ))}

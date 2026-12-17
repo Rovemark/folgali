@@ -536,6 +536,7 @@ export function record(x: unknown): ModerationLog {
 export function topicCardItem(x: unknown): TopicCardData {
   const o = obj(x)
   const t: TopicCardData = {
+    ...(o.adulto === true ? { adulto: true } : {}),
     id: idObj(o.id), comunidade: idObj(o.comunidade), categoria: o.categoria === null || o.categoria === undefined ? null : short(o.categoria, 30), titulo: short(o.titulo, 120),
     trecho: txtOpt(o.trecho, 300), autor: roverSummary(o.autor), criadoEm: instant(o.criadoEm), atividadeEm: instant(o.atividadeEm ?? o.criadoEm), respostas: integer(o.respostas),
     fixado: boolean(o.fixado), trancado: boolean(o.trancado), resolvido: boolean(o.resolvido), tags: tags(o.tags, 5), enquete: typeof o.enquete === 'boolean' ? o.enquete : o.enquete !== null && o.enquete !== undefined, editado: boolean(o.editado),
@@ -741,10 +742,20 @@ function noticeName(x: unknown, field: 'nome' | 'titulo', max: number): string |
   return t === '' ? null : t
 }
 
+export function conversationHit(x: unknown): import('./types').ConversationHit {
+  const o = obj(x)
+  const tipo = o.tipo
+  if (tipo !== 'postagem' && tipo !== 'resposta' && tipo !== 'topico' && tipo !== 'resposta-forum') throw STRANGE()
+  return { id: idObj(o.id), tipo, topico: tipo === 'resposta-forum' ? idObj(o.topico) : null,
+    autor: roverSummary(o.autor), titulo: txt(o.titulo, 200), texto: txt(o.texto, 12000),
+    ...(o.adulto === true ? { adulto: true } : {}) }
+}
+
 export function searchResult(x: unknown): SocialSearchResult {
   const o = obj(x)
   return {
     rovers: list(o.rovers ?? [], 5).map(searchedRover), comunidades: list(o.comunidades ?? [], 5).map(communityCardItem),
+    ...(o.conversas ? { conversas: list(o.conversas, 5).map(conversationHit) } : {}),
     topicos: list(o.topicos ?? [], 5).map(topicCardItem), paginas: list(o.paginas ?? [], 5).map(pageCardItem),
   }
 }

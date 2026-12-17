@@ -5,13 +5,14 @@ import { POST_ORDERS, TOP_WINDOWS, type PostOrder, type TopWindow } from '@/lib/
 import ScrollingChips from './ScrollingChips'
 
 /** `ordem: null` is the default feed (the "For you" chip, the first one). */
-export default function SortTabs({ base, ordem: order, janela: window, t }: { base: string; ordem: PostOrder | null; janela: TopWindow; t: KarmaTexts }) {
+export default function SortTabs({ base, ordem: order, janela: window, t, following }: { following?: string; base: string; ordem: PostOrder | 'seguindo' | null; janela: TopWindow; t: KarmaTexts }) {
   const sep = base.includes('?') ? '&' : '?'
   const href = (o: PostOrder, j?: TopWindow) => `${base}${sep}ordem=${o}${j && (o === 'top' || o === 'comentadas') ? `&janela=${j}` : ''}`
   return (
     <div className="km-order">
       <ScrollingChips className="km-order-tabs" label={t.ordersLabel} current={order ?? ''}>
         <Link href={base} className="km-chip" aria-current={order === null ? 'page' : undefined} scroll={false}>{t.forYou}</Link>
+        {following && <Link href={base + sep + 'ordem=seguindo'} prefetch={false} className="km-chip" aria-current={order === 'seguindo' ? 'page' : undefined} scroll={false}>{following}</Link>}
         {POST_ORDERS.map((o) => (
           <Link key={o} href={href(o, window)} className="km-chip" aria-current={o === order ? 'page' : undefined} scroll={false}>
             {t.orders[o]}

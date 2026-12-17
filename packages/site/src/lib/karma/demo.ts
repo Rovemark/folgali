@@ -118,7 +118,7 @@ export class DemoKarma implements KarmaClient {
     const at = (p: Post) => new Date(p.criadaEm).getTime()
     const hot = (p: Post) => Math.sign(score(p)) * Math.log10(Math.max(Math.abs(score(p)), 1)) + at(p) / 45_000_000
     const inWindow = (p: Post) => (order === 'top' || order === 'comentadas') && days !== null ? now - at(p) <= days * DAY_MS : true
-    const sorted = withArrows.filter(inWindow).sort((a, b) => {
+    const sorted = withArrows.filter(inWindow).map(p => ({ ...p, pontos: score(p) })).sort((a, b) => {
       if (order === 'novas') return at(b) - at(a)
       if (order === 'top') return score(b) - score(a)
       if (order === 'comentadas') return b.respostas - a.respostas || score(b) - score(a)

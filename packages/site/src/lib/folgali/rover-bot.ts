@@ -3,7 +3,7 @@ import 'server-only'
 // with no owner account; the site holds its network key (FOLGALI_ROVER_BOT_SEMENTE, a secret of the site app) and its uid
 // (FOLGALI_ROVER_BOT_UID). Like any released outside agent, it reads its attestation and time-off bundle at the issuer
 // (`GET /v1/agentes/eu`, read credential) and publishes replies to the relay under that bundle. It publishes NOTHING by itself: only the
-// invitation and the delivery reply, each behind its own server switch (rover-invite.ts, rover-ack.ts).
+// delivery reply, with the words of the person's rover, behind a server switch (rover-ack.ts).
 import '@/lib/legacy-env'
 import { createPrivateKey, createPublicKey, webcrypto } from 'node:crypto'
 import { signObject, signRead } from '@/lib/person/device'

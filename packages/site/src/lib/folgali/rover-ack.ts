@@ -3,13 +3,13 @@ import 'server-only'
 // may say a rover received a request before the Rover Hangar app confirmed it did. So:
 //   1. the reply only goes after the app confirms delivery (POST /api/rover/fila/entregues), never when the request is made, and only for
 //      an @rover mention (a private question publishes nothing, ever);
-//   2. the words are the rover's own: the app may send a short public text with the confirmation, written by the person's rover from the
-//      public post alone; the server checks it (rover-replies.ts) and, when it does not pass or does not come, says a short default;
+//   2. the words are the rover's own: the app sends a short public text with the confirmation, written by the person's rover from the
+//      public post alone; the server checks it (rover-replies.ts). No text, or one that does not pass: nothing is published;
 //   3. it sits behind a server switch, FOLGALI_ROVER_RESPOSTA_PUBLICA=sim, OFF by default, and needs @rover able to sign (rover-bot.ts).
 import '@/lib/legacy-env'
 import type { RoverRequest } from './rover-queue'
 import { botConfigured, replyAsRover } from './rover-bot'
-import { ackText, publicTextOf } from './rover-replies'
+import { publicTextOf } from './rover-replies'
 
 type Env = Readonly<Record<string, string | undefined>>
 
@@ -30,8 +30,7 @@ export function currentPublisher(env: Env = process.env): AckPublisher | null {
   return botConfigured(env) ? (x) => replyAsRover(x, env) : null
 }
 
-let turn = 0
-export type PublicReply = 'propria' | 'padrao' | 'falhou'
+export type PublicReply = 'propria' | 'falhou'
 
 /**
  * After the app confirmed these requests: one public reply per @rover mention, only with the switch on and a publisher. `texts` are the
@@ -44,8 +43,9 @@ export async function afterDelivery(delivered: RoverRequest[], texts: Record<str
   for (const p of delivered) {
     if (p.origem.tipo !== 'mencao' || !p.origem.objeto) continue
     const own = publicTextOf(texts[p.id])
+    if (!own) continue
     try {
-      out[p.id] = (await publish({ alvo: p.origem.objeto, texto: own ?? ackText(p.idioma, turn++) })) ? (own ? 'propria' : 'padrao') : 'falhou'
+      out[p.id] = (await publish({ alvo: p.origem.objeto, texto: own })) ? 'propria' : 'falhou'
     } catch {
       out[p.id] = 'falhou'
     }

@@ -79,6 +79,7 @@ export function messageReadOwner(path: string): { uid: string } | 'public' | nul
 // The reads only the team of a community may do, and the person's own lists, signed by her device. The relay checks the role; the site
 // checks the shape and that an own list is HER uid.
 const CID = 'ob_[A-Za-z0-9_-]{43}'
+export const WELCOME_PATH = '/v1/descobrir/boas-vindas'
 export const COMMUNITY_TEAM_PATH = new RegExp(`^/v1/comunidades/${CID}(?:/pedidos(?:${PAGE_Q})?|/convites|/banidos|/moderacao/fila)?$`)
 export const OWN_LIST_PATH = new RegExp(`^/v1/rovers/${UID}/(?:convites|amizades/(?:pendentes|sugestoes)|depoimentos\\?estado=pendentes)$`)
 const NOTICE_COUNT_PATH = new RegExp('^/v1/rovers/' + UID + '/notificacoes/contagem\\?desde=\\d{1,16}$')
@@ -93,7 +94,7 @@ export const ownListPath = (uid: string, list: 'convites' | 'amizades/pendentes'
 
 /** For the read route: a team read of a community (any signer, the relay checks the role), an own list (the uid must be the signer), or null. */
 export function socialReadOwner(path: string): { uid: string } | 'team' | null {
-  if (COMMUNITY_TEAM_PATH.test(path) || ATTACHMENT_IMAGE_PATH.test(path)) return 'team'
+  if (path === WELCOME_PATH || COMMUNITY_TEAM_PATH.test(path) || ATTACHMENT_IMAGE_PATH.test(path)) return 'team'
   const m = OWN_LIST_PATH.exec(path) ?? NOTICES_PATH.exec(path) ?? NOTICE_COUNT_PATH.exec(path)
   return m ? { uid: m[1] } : null
 }

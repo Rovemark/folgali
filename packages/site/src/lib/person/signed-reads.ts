@@ -7,7 +7,7 @@ import { unstable_rethrow } from 'next/navigation'
 import { accessForRender, hasSessionCookie } from '@/lib/folgali/session'
 import { issuersReady, knownUid, personFromRovemark } from '@/lib/folgali/issuers'
 import { renderReadsOf } from '@/lib/folgali/vault'
-import { OWN_COMMUNITIES, SIGNED_READS_MAX, isSignable, primarySocialRead } from './signable'
+import { FEED_PATH, OWN_COMMUNITIES, SIGNED_READS_MAX, isSignable, primarySocialRead } from './signable'
 
 const sessionForPage = cache(() => accessForRender())
 
@@ -50,7 +50,7 @@ export async function credentialForRead(method: string, path: string, nowS = Mat
 
 export function noteUnsignedRead(path: string, ok: boolean): void {
   if (!isSignable(path)) return
-  if (!ok || OWN_COMMUNITIES.test(path)) requestReads().wanted.add(path)
+  if (!ok || FEED_PATH.test(path) || OWN_COMMUNITIES.test(path)) requestReads().wanted.add(path)
 }
 
 /** Keeps track of a read still running, so the gate waits for it before deciding what to ask the browser. */

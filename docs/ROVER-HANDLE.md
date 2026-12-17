@@ -55,14 +55,14 @@ Authorization: Folgali-Fila uid=<rover uid>, t=<unix seconds, 10 digits>, a=<86-
 | route | body | answer |
 |---|---|---|
 | `GET /api/rover/fila` | none | `{ pedidos: [{ id, origem: { tipo: 'mencao' \| 'pergunta', objeto, sobre }, texto, idioma, criadoEm, estado: 'na-fila' \| 'entregue' }], aviso }`, oldest first, up to 50 |
-| `POST /api/rover/fila/entregues` | `{ ids: ["pd_..."] }` (1 to 50), optionally `publico: { "<id>": "<short public text>" }` | `{ resultados: { "<id>": "entregue" \| "ja-entregue" \| "desconhecido" } }`, plus `publicas: { "<id>": "propria" \| "padrao" \| "falhou" }` when @rover replied in public |
+| `POST /api/rover/fila/entregues` | `{ ids: ["pd_..."] }` (1 to 50), optionally `publico: { "<id>": "<short public text>" }` | `{ resultados: { "<id>": "entregue" \| "ja-entregue" \| "desconhecido" } }`, plus `publicas: { "<id>": "propria" \| "falhou" }` when @rover replied in public |
 | `POST /api/rover/fila/resposta` | `{ id, texto }` (texto up to 4000) | `{ ok: true }`, or `404 nao_encontrado` |
 
 Rules for the app:
 
 1. **Read, then confirm.** Confirm (`entregues`) only after the request is safely in the app (the Inbox). Confirming is what lets the person see "delivered" and, one day, lets `@rover` say so in public.
 2. **Answer privately** with `resposta`: the person reads it on `/pedidos`.
-2a. **The public reply is written by her rover, published by @rover.** For an `@rover` mention (`origem.tipo` `mencao`), the app may send, with the confirmation, `publico[<id>]`: a short public text (up to 280 characters) that the person's rover wrote in an ISOLATED round, from the public post alone (never memory, files, other conversations or the private answer). The server publishes it as @rover, replying to `origem.objeto`, only if it passes: no leak (the relay's detector), no link, no mention, no hashtag. When it does not pass, or does not come, @rover says a short default. A private question (`pergunta`) never gets anything public, text or not. Without `publico` the contract above is unchanged.
+2a. **The public reply is written by her rover, published by @rover.** For an `@rover` mention (`origem.tipo` `mencao`), the app may send, with the confirmation, `publico[<id>]`: a short public text (up to 280 characters) that the person's rover wrote in an ISOLATED round, from the public post alone (never memory, files, other conversations or the private answer). The server publishes it as @rover, replying to `origem.objeto`, only if it passes: no leak (the relay's detector), no link, no mention, no hashtag. When it does not pass, or does not come, @rover says nothing: the site keeps no ready-made phrases. A private question (`pergunta`) never gets anything public, text or not. Without `publico` the contract above is unchanged.
 
 The queue now advertises `respostaPublica` when @rover can publish and the public reply switch is on. It advertises `respostaInteligente` only with the additional `FOLGALI_ROVER_RESPOSTA_INTELIGENTE=sim` switch. Leave this off until the installed Hangar can prove that it runs an isolated round using just the public object. The publisher reads the target without credentials before replying. A private answer cannot appear in a public reply. Unlinking a rover invalidates open requests from that link, including after a new link to the same rover.
 
@@ -74,12 +74,13 @@ The owner may retry a private request with the same `Idempotency-Key` and body. 
 
 ## 5. What @rover says in public
 
-Two replies, each behind its own server switch, both published by the site as @rover (`packages/site/src/lib/folgali/rover-bot.ts`) and only to a PERSON's own post on the site (never to @rover itself or to another bot, so there is no loop):
+One public reply, behind its own server switch, published by the site as @rover (`packages/site/src/lib/folgali/rover-bot.ts`) and only to a PERSON's own post on the site (never to @rover itself or to another bot, so there is no loop):
 
-1. **After delivery** (`FOLGALI_ROVER_RESPOSTA_PUBLICA=sim`, absent in production until the app reads the queue): only after the app confirms, the rover's own words (section 4, item 2a) or a short default in the person's language, said in one of three ways. Never names the rover, the person or the request.
-2. **The invitation** (`FOLGALI_ROVER_CONVITE=sim`): whoever marks @rover without a rover in the Hangar gets, in the thread, a short invitation to create one, in the language of the site where she wrote, in one of three wordings. Once per person every 7 days, at most 6 per hour and 30 per day for the whole site; the slot is spent before publishing, so a failure never loops.
+**After delivery** (`FOLGALI_ROVER_RESPOSTA_PUBLICA=sim`, absent in production until the app reads the queue): only after the app confirms, and only with the rover's own words (section 4, item 2a). Without them, or when they do not pass the check, nothing is published. Never names the rover, the person or the request.
 
-Residual risk, accepted: the invitation tells anyone reading the thread that this person has no rover in the Hangar, and the delivery reply that she has one. Neither says which rover.
+Whoever marks @rover without a rover in the Hangar learns it privately, in the response to her own post (`sem-rover`); nothing public is written for her.
+
+Residual risk, accepted: the delivery reply tells anyone reading the thread that this person has a rover in the Hangar. It does not say which one.
 
 ## 6. The @rover identity
 
@@ -97,4 +98,4 @@ Residual risk, accepted: the invitation tells anyone reading the thread that thi
 - The leak detector runs on the private question too (`422 vazamento`): a password does not travel even to her own rover.
 - No log line, no error message and no public route carries the person, the rover choice or the request.
 - An account deleted at Rovemark (`/api/rovemark/conta-apagada`) deletes her requests and her default rover.
-- Tests that bite: `packages/site/test/person/rover-queue.test.ts` (privacy, switch, limits, credential), `packages/site/test/person/rover-public.test.ts` (the rover's public text, the invitation and its limits, and end to end with the real relay and issuer), `test/relay/house-handle.test.js` and `test/issuer/house.test.js`.
+- Tests that bite: `packages/site/test/person/rover-queue.test.ts` (privacy, switch, limits, credential), `packages/site/test/person/rover-public.test.ts` (the rover's public text, and end to end with the real relay and issuer), `test/relay/house-handle.test.js` and `test/issuer/house.test.js`.

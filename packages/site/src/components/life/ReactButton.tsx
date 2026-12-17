@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { IcLike } from '@/components/folgali/Icons'
 import { fmt } from '@/lib/i18n-base'
 import { announce } from './notice'
@@ -65,6 +65,21 @@ export default function React({ rotulo: label, ajuda: help }: { rotulo: string; 
     announce(mine ? fmt(tv.reagiu, { r: tv.reacoes[mine] }) : tv.tirouReacao)
   }, [mine, tv])
 
+  // Keep all five choices in the viewport even at the end of a narrow row.
+  useLayoutEffect(() => {
+    const node = picker.current
+    if (!open || !node) return
+    const update = () => {
+      node.style.translate = ''
+      const rect = node.getBoundingClientRect()
+      const dx = Math.max(8 - rect.left, Math.min(0, window.innerWidth - 8 - rect.right))
+      node.style.translate = dx + 'px 0'
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [open])
+
   // the picker opens with a spring, one little face at a time
   useEffect(() => {
     if (!open) return
@@ -113,13 +128,18 @@ export default function React({ rotulo: label, ajuda: help }: { rotulo: string; 
     window.clearTimeout(clock.current)
     clock.current = window.setTimeout(() => close(), open ? LEAVE_MS : 0)
   }
-  const onClick = () => {
+  const onClick = (event: import('react').MouseEvent<HTMLButtonElement>) => {
     if (held.current) { held.current = false; return }
+    if (event.target instanceof Element && event.target.closest('.reaction-expand')) {
+      if (open) close(true)
+      else openAction(true)
+      return
+    }
     close()
     choose(mine ? null : 'curtir')
   }
   const keyOnButton = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowUp') { e.preventDefault(); openAction(true) }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); openAction(true) }
     if (e.key === 'Escape' && open) { e.preventDefault(); close(true) }
   }
   const keyOnPicker = (e: KeyboardEvent) => {
@@ -133,6 +153,7 @@ export default function React({ rotulo: label, ajuda: help }: { rotulo: string; 
     if (e.key === 'Escape' || e.key === 'ArrowDown') { e.preventDefault(); close(true) }
   }
 
+  const total = ctx ? REACTIONS.reduce((n, r) => n + (ctx.base[r] ?? 0), mine ? 1 : 0) : 0
   return (
     <div
       ref={box}
@@ -146,11 +167,13 @@ export default function React({ rotulo: label, ajuda: help }: { rotulo: string; 
           {REACTIONS.map((r) => (
             <button key={r} type="button" className="life-picker-opt" data-r={r} aria-pressed={mine === r} aria-label={tv.reacoes[r]} onClick={() => choice(r)}>
               <ReactionIcon r={r} tamanho={40} />
+              {ctx && <span className="reaction-count" aria-hidden>{(ctx.base[r] ?? 0) + (mine === r ? 1 : 0) || ''}</span>}
               <span className="life-picker-name" aria-hidden>{tv.reacoes[r]}</span>
             </button>
           ))}
         </div>
       )}
+      <span hidden id={`${id}-help`}>{tv.escolherReacao}</span>
       <button
         ref={button}
         type="button"
@@ -159,7 +182,8 @@ export default function React({ rotulo: label, ajuda: help }: { rotulo: string; 
         aria-pressed={mine !== null}
         aria-expanded={open}
         aria-controls={open ? `${id}-sel` : undefined}
-        aria-keyshortcuts="ArrowUp"
+        aria-keyshortcuts="ArrowUp ArrowDown"
+        aria-describedby={`${id}-help`}
         title={help}
         onClick={onClick}
         onPointerDown={onHold}
@@ -172,6 +196,10 @@ export default function React({ rotulo: label, ajuda: help }: { rotulo: string; 
           {mine && mine !== 'curtir' ? <ReactionIcon r={mine} tamanho={22} /> : <IcLike />}
         </span>
         <span>{mine ? tv.reacoes[mine] : label}</span>
+        <span className="reaction-expand" aria-hidden title={tv.escolherReacao}>
+          {total || ''}
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden><path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </span>
       </button>
     </div>
   )

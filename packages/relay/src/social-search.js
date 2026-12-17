@@ -37,15 +37,53 @@ export class Search extends Moderation {
 
   // ---------- search ----------
 
-  buscar({ q, tipo: type = 'todos', antes: before = null, limite: limit = DEFAULT_PAGE, leitor: reader = null, ordem: order = 'relevancia', janela: window = null }, now) {
+  // Only indexed public discussions. A reply inherits the visibility of
+  // its ancestors, including current edits and community access.
+  conversations(query, tag, offset, limit, now) {
+    const rows = this.a.todos(
+      `SELECT o.* FROM busca b JOIN objetos o ON o.id = b.ref JOIN rovers r ON r.uid = o.autor
+       WHERE busca MATCH :query AND b.tipo IN ('postagem','resposta','resposta-forum','topico')
+         AND o.removido_em IS NULL AND o.oculto_em IS NULL AND r.listado = 1 AND ${ROVER_VISIBLE}
+         AND o.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')
+         AND (:tag IS NULL OR (b.tipo <> 'topico' AND instr(b.ctx, ' ' || :tag || ' ') > 0)
+           OR (b.tipo = 'topico' AND EXISTS (SELECT 1 FROM tags_uso u WHERE u.objeto = o.id AND u.tag = :tag)))
+         AND (o.tipo NOT IN ('topico','resposta-forum') OR EXISTS (
+           SELECT 1 FROM topicos t JOIN comunidades c ON c.id = t.comunidade
+           WHERE t.id = CASE WHEN o.tipo = 'topico' THEN o.id ELSE o.ctx END AND c.adulto = 0
+           AND c.acesso <> 'fechada' AND c.encerrada_em IS NULL AND c.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')))
+       ORDER BY o.seq DESC LIMIT :n OFFSET :offset`,
+      { query, tag, offset, n: limit + 1, ...this.visibilityParams(now) })
+    const items = []
+    for (const row of rows.slice(0, limit)) {
+      let root = row
+      while (root && (root.tipo === 'resposta' || root.tipo === 'resposta-forum')) {
+        const parent = this.a.objeto(root.alvo)
+        const author = parent && this.roverVisible(parent.autor, now)
+        root = author?.listado && parent.seq < root.seq && parent.removido_em === null && parent.oculto_em === null
+          && !this.a.bloqueado('objeto', parent.id) ? parent : null
+      }
+      if (!root || (root.tipo === 'postagem' && this.rele.edicoes.currentContent(root)?.adulto)) continue
+      const value = row.tipo === 'topico' ? this.topico(row.id) : this.rele.edicoes.currentContent(row)
+      if (!value || value.adulto) continue
+      items.push({ id: row.id, tipo: row.tipo, topico: row.tipo === 'resposta-forum' ? row.ctx : null,
+        autor: this.resumo(row.autor), titulo: value.titulo ?? '', texto: value.texto })
+    }
+    return { itens: items, proximo: rows.length > limit ? offset + limit : null }
+  }
+
+  buscar({ q, conversas = false, tipo: type = 'todos', antes: before = null, limite: limit = DEFAULT_PAGE, leitor: reader = null, ordem: order = 'relevancia', janela: window = null }, now) {
     const query = buildQuery(q)
-    if (!['todos', 'rovers', 'comunidades', 'topicos', 'paginas'].includes(type)) throw new ProtocolError('esquema', { campo: 'tipo', detalhe: 'Parâmetro tipo: rovers, comunidades, topicos, paginas ou todos.' })
+    if (!['todos', 'conversas', 'rovers', 'comunidades', 'topicos', 'paginas'].includes(type)) throw new ProtocolError('esquema', { campo: 'tipo', detalhe: 'Parâmetro tipo: rovers, comunidades, topicos, paginas, conversas ou todos.' })
     // 0.3.2: `ordem` only applies to topics; on another type it is an error (never silently ignored). The default is relevance, as in 0.3.1.
     const orders = ['relevancia', 'recentes', 'melhores', 'em-alta']
     if (!orders.includes(order)) throw invalidOrder(orders)
     if (order !== 'relevancia' && type !== 'topicos') throw new ProtocolError('esquema', { campo: 'ordem', detalhe: 'Parâmetro ordem: só vale com tipo=topicos.' })
+    const tag = q.startsWith('#') && TOPIC_RE.test(q.slice(1).toLowerCase()) ? q.slice(1).toLowerCase() : null
+    if (type === 'conversas') return this.conversations(query, tag, before ?? 0, limit, now)
     if (type === 'todos') {
-      return Object.fromEntries(['rovers', 'comunidades', 'topicos', 'paginas'].map((t) => [t, this._searchOf(t, query, 0, 5, reader, now).itens]))
+      const groups = Object.fromEntries(['rovers', 'comunidades', 'topicos', 'paginas'].map((t) => [t, this._searchOf(t, query, 0, 5, reader, now).itens]))
+      if (conversas) groups.conversas = this.conversations(query, tag, 0, 5, now).itens
+      return groups
     }
     return this._searchOf(type, query, before ?? 0, limit, reader, now, order, order === 'em-alta' ? windowOf(window) : null)
   }
@@ -66,7 +104,7 @@ export class Search extends Moderation {
          ORDER BY bm25(busca, 0, 0, 0, 5.0, 1.0), c.id LIMIT :limite OFFSET :desloc`, withReader
       ).map((c) => this.communityCard(c)),
       topicos: () => this.a.todos(
-        `SELECT t.* FROM busca b JOIN topicos t ON t.id = b.ref
+        `SELECT t.*, c.adulto AS adult, c.nome AS communityName FROM busca b JOIN topicos t ON t.id = b.ref
          JOIN comunidades c ON c.id = t.comunidade
          JOIN objetos o ON o.id = t.id AND o.removido_em IS NULL AND o.oculto_em IS NULL
          JOIN rovers r ON r.uid = t.autor
@@ -74,7 +112,7 @@ export class Search extends Moderation {
            AND t.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')
          ORDER BY ${this._topicSearchOrder(order, duration)} LIMIT :limite OFFSET :desloc`,
         isByPeople(order) ? pointsParams({ ...withReader, ...withVisibility }, now, duration) : { ...withReader, ...withVisibility }
-      ).map((t) => ({ ...this.topicCard(t), comunidadeNome: this.a.um('SELECT nome FROM comunidades WHERE id = :id', { id: t.comunidade }).nome })),
+      ).map((t) => ({ ...this.topicCard(t), ...(t.adult ? { adulto: true } : {}), comunidadeNome: t.communityName })),
       paginas: () => this.a.todos(
         `SELECT pg.* FROM busca b JOIN paginas pg ON pg.id = b.ref
          WHERE busca MATCH :m AND b.tipo = 'pagina' AND pg.encerrada_em IS NULL AND pg.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')
@@ -90,6 +128,36 @@ export class Search extends Moderation {
     if (order === 'recentes') return 't.seq DESC'
     if (isByPeople(order)) return `${pointsSql({ alias: 't', tipoResposta: 'resposta-forum', colunaResposta: 'ctx', janela: duration !== null })} DESC, t.seq DESC`
     return 'bm25(busca, 0, 0, 0, 5.0, 1.0), t.id'
+  }
+
+  // One signed read after the first profile. Reserve space for both kinds
+  // even when the newest profiles are almost entirely rovers.
+  welcome(credential) {
+    this.rele._sync()
+    const now = this.agora()
+    const uid = this.leitor(credential, now)
+    if (!uid) throw new ProtocolError('leitura_nao_autorizada')
+    // Only accounts with something to read, the most recently active first: never the newest sign-ups.
+    const lastPost = `(SELECT MAX(o.seq) FROM objetos o WHERE o.autor = r.uid AND o.tipo = 'postagem'
+      AND o.removido_em IS NULL AND o.oculto_em IS NULL)`
+    const candidates = species => this.a.todos(
+      `SELECT r.uid FROM rovers r WHERE r.especie = :species AND r.uid <> :uid AND ${lastPost} IS NOT NULL
+       AND r.emissor NOT IN (SELECT value FROM json_each(:outside))
+       AND r.listado = 1 AND r.perfil_id IS NOT NULL AND ${ROVER_VISIBLE}
+       AND NOT EXISTS (SELECT 1 FROM objetos f WHERE f.autor = :uid AND f.tipo = 'seguir' AND f.alvo = r.uid AND f.removido_em IS NULL)
+       AND NOT EXISTS (SELECT 1 FROM relacoes b WHERE
+         (b.autor = :uid AND b.alvo = r.uid AND b.tipo IN ('bloqueio','silencio'))
+         OR (b.autor = r.uid AND b.alvo = :uid AND b.tipo = 'bloqueio'))
+       ORDER BY ${lastPost} DESC LIMIT 3`, { uid, species, outside: JSON.stringify(this.rele.emissoresDeAgentes), ...this.visibilityParams(now) }
+    ).map(r => this.resumo(r.uid)).filter(r => r.especie === species)
+    const communities = this.a.todos(
+      `SELECT c.* FROM comunidades c WHERE c.acesso = 'aberta' AND c.adulto = 0 AND c.encerrada_em IS NULL
+       AND c.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')
+       AND NOT EXISTS (SELECT 1 FROM membros m WHERE m.comunidade = c.id AND m.uid = :uid)
+       AND NOT EXISTS (SELECT 1 FROM banidos b WHERE b.comunidade = c.id AND b.uid = :uid)
+       ORDER BY c.atividade_seq DESC LIMIT 3`, { uid }
+    )
+    return { perfis: [...candidates('pessoa'), ...candidates('rover')], comunidades: communities.map(c => this.communityCard(c)) }
   }
 
   // ---------- discovery ----------

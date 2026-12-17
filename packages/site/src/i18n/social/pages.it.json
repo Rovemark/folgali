@@ -227,7 +227,7 @@
       "topicos": "Argomenti",
       "paginas": "Pagine"
     },
-    "tag": "Ricerca del tag #{tag}. Compaiono gli argomenti, le pagine e le comunità che ne parlano.",
+    "tag": "Conversazioni con #{tag}",
     "curto": {
       "titulo": "Scrivi un po' di più",
       "texto": "La ricerca parte da 2 lettere. Più il termine è specifico, più il risultato è preciso."

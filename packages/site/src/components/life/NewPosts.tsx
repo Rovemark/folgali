@@ -13,7 +13,7 @@ export const NEW_ITEMS_INTERVAL = 60_000
  * The "New posts ↑" pill at the top of the feed. It asks from time to time which is the newest item of the line; when it changes, the
  * pill drops with a spring and the screen reader hears a notice. Tapping scrolls the page up and reloads the line. Fixed on screen: it pushes nothing.
  */
-export default function NewPosts({ topo: top, rotulo: label, anuncio: announcement, interval = NEW_ITEMS_INTERVAL }: { topo: string | null; rotulo: string; anuncio: string; interval?: number }) {
+export default function NewPosts({ signed = false, topo: top, rotulo: label, anuncio: announcement, interval = NEW_ITEMS_INTERVAL }: { signed?: boolean; topo: string | null; rotulo: string; anuncio: string; interval?: number }) {
   const router = useRouter()
   const [newValue, setNew] = useState<string | null>(null)
   const current = useRef(top)
@@ -26,12 +26,12 @@ export default function NewPosts({ topo: top, rotulo: label, anuncio: announceme
     let live = true
     const ask = async () => {
       if (document.visibilityState !== 'visible') return
-      const t = await timelineTopAction()
+      const t = await timelineTopAction(signed)
       if (live && t && t !== current.current) setNew(t)
     }
     const clock = window.setInterval(ask, interval)
     return () => { live = false; window.clearInterval(clock) }
-  }, [top, interval])
+  }, [top, interval, signed])
 
   useEffect(() => {
     if (!newValue) return

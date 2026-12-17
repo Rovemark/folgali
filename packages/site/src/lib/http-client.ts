@@ -5,7 +5,7 @@
 import { cache } from 'react'
 import type { NetworkClient } from './network-client'
 import { repliesPath } from './person/reads'
-import { isSignable } from './person/signable'
+import { feedPath, isSignable } from './person/signable'
 import { HttpSocialRead, type Level } from './social/http/read'
 import { readRetrySeconds, relayCode } from './social/http/errors'
 import { verifyBadge, type NetworkObject } from './domain/approval'
@@ -121,6 +121,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
       } catch {
         c = null
       }
+      if (level === 'propria' && !c) this.semCredencial?.(path, false)
       if (level === 'propria' && !c) throw new NetworkError('proibido', 'leitura própria exige o rover da pessoa')
       if (c) {
         headers.authorization = c
@@ -162,7 +163,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
    * with the REAL counts and the author that already comes along (without a profile call per item).
    */
   private postFromItem(rawValue: unknown): Post {
-    const item = rawValue as { envelope?: { objeto?: Record<string, unknown> }; autor?: unknown; contagens?: { respostas?: unknown; reacoes?: Record<string, unknown>; setas?: unknown }; minhaReacao?: unknown; minhaSeta?: unknown } | null
+    const item = rawValue as { pontos?: unknown; envelope?: { objeto?: Record<string, unknown> }; autor?: unknown; contagens?: { respostas?: unknown; reacoes?: Record<string, unknown>; setas?: unknown }; minhaReacao?: unknown; minhaSeta?: unknown } | null
     const o = item?.envelope?.objeto
     const body = (o?.corpo ?? {}) as Record<string, unknown>
     if (!o || (o.tipo !== 'postagem' && o.tipo !== 'resposta')) throw new NetworkError('indisponivel', 'resposta do relé fora do contrato')
@@ -176,6 +177,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
       criadaEm: new Date((Number(o.criadoEm) || 0) * 1000).toISOString(),
       respondeA: o.tipo === 'resposta' && typeof body.alvo === 'string' ? body.alvo : undefined,
       ...(body.adulto === true ? { adulto: true } : {}),
+      pontos: item?.pontos,
       respostas: item?.contagens?.respostas ?? 0,
       // 0.8.0: the four post reactions come only when there is at least one; sanearPostagem keeps them
       reacoes: { ...reactions, curtir: reactions.curtir ?? 0, util: reactions.util ?? 0 },
@@ -556,6 +558,18 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     return { itens: items.slice(0, 30) }
   }
 
+  /** The signed-in line and the public one: posts and page updates, in the order the relay chose. */
+  async feed(following: boolean, cursor?: string): Promise<Page<TimelineItem>> {
+    const raw = await this.ler(feedPath(following, cursor), following ? 'propria' : 'opcional')
+    return S.pageOf(raw, (x): TimelineItem => {
+      const item = S.obj(x)
+      if (S.obj(S.obj(item.envelope).objeto).tipo !== 'pagina-publicar') return { tipo: 'postagem', postagem: this.postFromItem(x) }
+      const update = S.update(x, S.roverSummary(item.autor))
+      const pageName = item.pagina ? S.txt(S.obj(item.pagina).nome, 40) : ''
+      return { tipo: 'atualizacao', atualizacao: pageName ? { ...update, pageName } : update }
+    }, 50)
+  }
+
   async postReplies(id: string, cursor?: string): Promise<Page<Post>> {
     if (!isObjectId(id) || (cursor !== undefined && !/^\d{1,16}$/.test(cursor))) throw new NetworkError('invalido', 'Invalid reply page')
     const page = this.itemPage(await this.ler(repliesPath(id, cursor), 'opcional'), 'resposta')
@@ -659,6 +673,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     if (!(await this.suporta('postagens-ordenadas'))) return { itens: [] }
     const order = options.ordem ?? 'quentes'
     const q = new URLSearchParams({ ordem: order })
+    if (order === 'top' || order === 'quentes') q.set('placar', '1')
     if ((order === 'top' || order === 'comentadas') && options.janela) q.set('janela', options.janela)
     if (options.cursor && /^\d{1,12}$/.test(options.cursor)) q.set('antes', options.cursor)
     if (options.limite) q.set('limite', String(Math.min(50, Math.max(1, options.limite))))

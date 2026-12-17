@@ -304,10 +304,17 @@ export abstract class HttpSocialRead implements SocialClient {
   protected abstract postagem(x: unknown): import('../../types').Post
 
   // ---- busca e descoberta (7.5)
-  async buscarTudo(q: string) {
+  async searchConversations(q: string, cursor?: string) {
+    const term = socialSearchTerm(q)
+    if (!term) return { itens: [] }
+    const path = '/v1/busca' + query({ q: term, tipo: 'conversas', antes: before(cursor) })
+    return S.pageOf(await this.ler(path, 'publica'), S.conversationHit)
+  }
+
+  async buscarTudo(q: string, conversations = false) {
     const t = socialSearchTerm(q)
     if (!t) return { rovers: [], comunidades: [], topicos: [], paginas: [] }
-    return S.searchResult(await this.ler(`/v1/busca${query({ q: t, tipo: 'todos' })}`, 'opcional'))
+    return S.searchResult(await this.ler(`/v1/busca${query({ q: t, tipo: 'todos', conversas: conversations ? '1' : undefined })}`, 'opcional'))
   }
   buscarTipo(q: string, type: 'rovers', cursor?: string): Promise<Page<import('../types').SearchedRover>>
   buscarTipo(q: string, type: 'comunidades', cursor?: string): Promise<Page<import('../types').CommunityCardData>>
