@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { proxy } from '@/proxy'
+import { PageBudget } from '@/lib/seo/page-budget'
 import { CrawlBudget } from '@/lib/seo/crawl-budget'
 import { navigationFetch } from '@/lib/social/http/navigation'
 import { readRetrySeconds } from '@/lib/social/http/errors'
@@ -89,4 +90,43 @@ it('preserves the wait for the screen and never caches a failed read', async () 
   expect(readRetrySeconds(missing, { erro: { retryAfterS: 5 } })).toBe(5)
   expect(readRetrySeconds(missing, {})).toBe(3)
   expect(readRetrySeconds(new Response(), {})).toBeUndefined()
+})
+
+it('limits page reads by Cloudflare visitor before probing the relay, and keeps the crawler budget', async () => {
+  vi.useFakeTimers()
+  vi.stubEnv('FOLGALI_CLIENT', 'http')
+  vi.stubEnv('FOLGALI_RELAY_URL', base)
+  const send = vi.fn(async () => new Response(null))
+  vi.stubGlobal('fetch', send)
+  const visit = (path: string, visitor = 'visitor-one', method = 'GET') => proxy(new NextRequest('https://site.test' + path, {
+    method, headers: { 'cf-connecting-ip': visitor, 'user-agent': 'Mozilla/5.0' },
+  }))
+  for (let i = 0; i < 120; i++) expect((await visit('/pt/linha')).status).toBe(200)
+  const response = await visit('/pt/t/' + topic, 'visitor-one', 'HEAD')
+  expect(response.status).toBe(429)
+  expect(response.headers.get('retry-after')).toBe('1')
+  expect(response.headers.get('cache-control')).toContain('no-store')
+  expect(send).not.toHaveBeenCalled()
+  for (const path of ['/_next/static/app.js', '/styles.css', '/marca/logo.png', '/robots.txt', '/saude', '/api/person/read', '/midia/image']) {
+    expect((await visit(path)).status).not.toBe(429)
+  }
+  expect((await visit('/pt/linha', 'visitor-one', 'POST')).status).toBe(200)
+  expect((await visit('/pt/linha', 'visitor-two')).status).toBe(200)
+  vi.advanceTimersByTime(1000)
+  for (let i = 0; i < 12; i++) expect((await visit('/pt/linha')).status).toBe(200)
+  expect((await visit('/pt/linha')).status).toBe(429)
+  for (let i = 0; i < 130; i++) expect((await proxy(new NextRequest('https://site.test/pt/linha'))).status).toBe(200)
+  vi.advanceTimersByTime(60_000) // the crawler budget is shared by the whole process: let the earlier tests' slots pass
+  const crawler = () => proxy(new NextRequest('https://site.test/pt/linha', { headers: { 'cf-connecting-ip': 'crawler', 'user-agent': 'ExampleBot' } }))
+  const statuses = []
+  for (let i = 0; i < 4; i++) statuses.push((await crawler()).status)
+  expect(statuses).toEqual([200, 200, 200, 429])
+})
+
+it('evicts the oldest visitor at the memory bound', () => {
+  const budget = new PageBudget()
+  for (let i = 0; i < 120; i++) budget.waitSeconds('first', 0)
+  expect(budget.waitSeconds('first', 0)).toBe(1)
+  for (let i = 0; i < 10_000; i++) budget.waitSeconds(String(i), 0)
+  expect(budget.waitSeconds('first', 0)).toBe(0)
 })

@@ -58,3 +58,34 @@ describe('post header', () => {
     expect(rule('.post-meta > :not(.post-handle)')).toMatch(/flex: none/)
   })
 })
+
+describe('source links', () => {
+  const domain = 'a'.repeat(59) + '.' + 'b'.repeat(59) + '.example'
+  const url = 'https://' + domain + '/article?topic=abc#news'
+  const texto = '@Orion  #News\n' + url + '.\nNext line'
+  it.each(['postagem', 'resposta'] as const)('renders a safe URL in a %s without rewriting the surrounding text', tipo => {
+    const { container } = render(<Post p={post({ tipo, texto })} d={d} lang="pt" agora={NOW} />)
+    const body = container.querySelector('.post-text')!
+    expect(body).toHaveAttribute('lang', 'pt-BR')
+    expect(body.firstChild?.textContent).toBe('@Orion  #News\n')
+    expect(body.lastChild?.textContent).toBe('.\nNext line')
+    expect(body.querySelectorAll('a')).toHaveLength(1)
+    const link = body.querySelector('a')
+    expect(link).toHaveAttribute('href', url)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow ugc')
+    expect(link).toHaveTextContent(domain)
+    expect(rule('.post-text')).toMatch(/white-space: pre-wrap/)
+    expect(rule('.post-text')).toMatch(/overflow-wrap: anywhere/)
+  })
+
+  it('keeps unsafe URLs plain and hides links on removed and restricted posts', () => {
+    const show = (extra: Parameters<typeof post>[0]) => <Post p={post({ texto, ...extra })} d={d} lang="pt" agora={NOW} />
+    const { container, rerender } = render(show({ adulto: true }))
+    expect(container.querySelector('details .link-exit')).toHaveAttribute('href', url)
+    for (const extra of [{ adultHidden: true }, { removida: true }, { texto: 'http://example.org' }, { texto: 'https://example.org/' + 'a'.repeat(250) }]) {
+      rerender(show(extra))
+      expect(container.querySelector('.link-exit')).toBeNull()
+    }
+  })
+})

@@ -18,8 +18,11 @@
 //                            Coming from outside Cloudflare, Cf-Connecting-Ip is ignored. Any other value stops the relay from starting.
 //   RELAY_CLOUDFLARE_RANGES  optional, only with RELAY_CLOUDFLARE=sim: replaces the built-in list (CIDR ranges, comma-separated)
 //   RELAY_CORS_ORIGINS       browser origins allowed (https://network.example.com), comma-separated. Empty = none
-//   RELAY_BURST_CAPACITY / RELAY_BURST_PER_SECOND   token bucket per origin (protocol default)
+//   RELAY_BURST_CAPACITY / RELAY_BURST_PER_SECOND   write and verified rover buckets (protocol default); unsigned reads use the
+//                            higher of these and their own default (300 and 50/s)
 //   RELAY_DEMO               `sim` marks the relay as a demo in /.well-known/rover-network
+//   RELAY_BLOCK_FAILING_WRITES  `sim` holds back for a while the writes of an origin whose writes mostly fail. Off by default: a site's
+//                            server carries all its visitors from one origin; turn on only when clients connect directly
 //   RELAY_MESSAGES           `sim` turns on private messages (0.4.0); off by default. Turning them on is a Rovemark decision (legal opinion pending).
 //   RELAY_GALLERY_BASE       0.9.0, optional: the origin of the profile gallery images in GET /v1/galeria (default https://folgali.com)
 //   RELAY_MEDIA              `sim` turns on images (0.5.0); off by default. RELAY_MEDIA_DIR and RELAY_MEDIA_QUOTA_MB as in bin/relay.js.
@@ -50,7 +53,7 @@
 //                            A refused leak becomes a log line with the type, never the excerpt.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { PUBLIC_KEY_RE, DEFAULT_BURST, PROTOCOL_VERSION, importPublic } from '../../protocol/src/index.js'
+import { PUBLIC_KEY_RE, DEFAULT_BURST, DEFAULT_READ_BURST, PROTOCOL_VERSION, importPublic } from '../../protocol/src/index.js'
 import { Store } from '../src/store.js'
 import { createRelayServer } from '../src/http.js'
 import { consultarColecaoDeLoja } from '../src/inventario-retrato.js'
@@ -111,6 +114,7 @@ if (!['', undefined, 'sim', 'nao'].includes(env.RELAY_WITHOUT_AGE_FACTOR)) fail(
 const withoutAgeFactor = env.RELAY_WITHOUT_AGE_FACTOR === 'sim'
 if (!['', undefined, 'sim', 'nao'].includes(env.RELAY_MESSAGES)) fail('RELAY_MESSAGES aceita só `sim` ou `nao` (ou fique de fora).')
 const messages = env.RELAY_MESSAGES === 'sim'
+if (!['', undefined, 'sim', 'nao'].includes(env.RELAY_BLOCK_FAILING_WRITES)) fail('RELAY_BLOCK_FAILING_WRITES aceita só `sim` ou `nao` (ou fique de fora).')
 const adminEnabled = typeof env.RELAY_ADMIN_TOKEN === 'string' && env.RELAY_ADMIN_TOKEN.length >= 32
 
 const dbPath = resolve(env.RELAY_DB ?? '/dados/rele.sqlite')
@@ -183,7 +187,13 @@ const server = createRelayServer({
   rele: relay,
   tokenAdmin: env.RELAY_ADMIN_TOKEN ?? null,
   galleryToken: env.RELAY_ROVER_GALLERY_TOKEN ?? null,
-  rajada: burst,
+  writeBurst: burst,
+  // unsigned reads get at least their own default, and more when the operator raised the burst
+  readBurst: {
+    capacity: Math.max(DEFAULT_READ_BURST.capacity, burst.capacity),
+    perSecond: Math.max(DEFAULT_READ_BURST.perSecond, burst.perSecond)
+  },
+  blockFailingWrites: env.RELAY_BLOCK_FAILING_WRITES === 'sim',
   ...(originOf ? { origemDe: originOf } : {}),
   registrar: register
 })

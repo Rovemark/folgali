@@ -77,7 +77,7 @@
 /* ---------- rover text (mention, tag, link) ---------- */
 .social-text { white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
 .social-text .mention, .social-text .hashtag { color: var(--acao); font-weight: 700; }
-.social-text .link-exit { color: var(--acao); font-weight: 700; text-decoration: underline; text-decoration-style: solid; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.social-text .link-exit { overflow-wrap: anywhere; color: var(--acao); font-weight: 700; text-decoration: underline; text-decoration-style: solid; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .social-text .link-arrow { margin-inline-start: 3px; font-size: 0.85em; }
 
 /* ---------- forms ---------- */

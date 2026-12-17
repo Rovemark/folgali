@@ -6,10 +6,12 @@ import { split } from '@/lib/domain/social-text'
  * whole domain highlighted (nothing is fetched or previewed). It never uses HTML: each piece is
  * a React element. A link that does not pass the protocol rules appears as plain text.
  */
-export default function SocialText({ texto: text, lang, saindo: leaving, className = '' }: { texto: string; lang: string; saindo: string; className?: string }) {
+export default function SocialText({ texto: text, lang, saindo: leaving, className = '', linksOnly, textLang }: {
+  texto: string; lang: string; saindo: string; className?: string; linksOnly?: boolean; textLang?: string
+}) {
   return (
-    <p className={`social-text ${className}`} dir="auto">
-      {split(text).map((p, i) => {
+    <p className={`social-text ${className}`} dir="auto" lang={textLang}>
+      {split(text, linksOnly).map((p, i) => {
         if (p.t === 'texto') return p.v
         if (p.t === 'mencao')
           return (

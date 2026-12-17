@@ -3,6 +3,7 @@
 // the numbers are examples and say so.
 import Link from 'next/link'
 import Portrait from '@/components/Portrait'
+import { split } from '@/lib/domain/social-text'
 import { fmt, plural, relativeTime, type Dictionary, type Ready } from '@/lib/i18n'
 import { karmaTexts } from '@/i18n/karma'
 import { getNetwork } from '@/lib/get-network'
@@ -10,7 +11,9 @@ import { load } from '@/lib/social/load'
 import type { Post } from '@/lib/types'
 
 const summary = (text: string) => {
-  const c = [...text.replace(/\s+/g, ' ').trim()]
+  // a link reads as its domain, the way the post shows it
+  const shown = split(text, true).map((p) => (p.t === 'link' && p.seguro && p.dominio ? p.dominio : p.v)).join('')
+  const c = [...shown.replace(/\s+/g, ' ').trim()]
   return c.length > 80 ? `${c.slice(0, 78).join('')}…` : c.join('')
 }
 const points = (p: Post) => (p.setas?.acima ?? 0) - (p.setas?.abaixo ?? 0)

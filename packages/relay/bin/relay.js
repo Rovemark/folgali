@@ -9,6 +9,7 @@
 //   RELAY_PORT               port (default 4747)
 //   RELAY_ADDRESS            listen address (default 127.0.0.1; only change it behind a proxy you control)
 //   RELAY_ADMIN_TOKEN        admin credential, 32 characters or more; without it the /v1/admin routes stay off
+//   RELAY_BLOCK_FAILING_WRITES  `sim` holds back for a while the writes of an origin whose writes mostly fail (off by default)
 //   RELAY_REPORT_SECRET      secret (32 bytes in hexadecimal) for the pseudonym of whoever reports; if missing, it is created
 //                            in a file next to the database, with permission 0600
 //   RELAY_STANDING_AUTHORIZATION  0.6.0: ON by default (protocol section 6.6, proposal 0008); `nao` turns it off; any other value stops startup
@@ -47,6 +48,10 @@ if (!issuers.length) {
 }
 if (!['', undefined, 'sim', 'nao'].includes(env.RELAY_MESSAGES)) {
   console.error('RELAY_MESSAGES aceita só `sim` ou `nao` (ou fique de fora).')
+  process.exit(2)
+}
+if (!['', undefined, 'sim', 'nao'].includes(env.RELAY_BLOCK_FAILING_WRITES)) {
+  console.error('RELAY_BLOCK_FAILING_WRITES aceita só `sim` ou `nao` (ou fique de fora).')
   process.exit(2)
 }
 const dbPath = resolve(env.RELAY_DB ?? './dados/rele.sqlite')
@@ -114,6 +119,7 @@ const relay = new Relay({
 const server = createRelayServer({
   rele: relay,
   tokenAdmin: env.RELAY_ADMIN_TOKEN ?? null,
+  blockFailingWrites: env.RELAY_BLOCK_FAILING_WRITES === 'sim',
   registrar: (e) => console.error(JSON.stringify({ t: new Date().toISOString(), ...e }))
 })
 const port = Number(env.RELAY_PORT ?? 4747)

@@ -13,7 +13,7 @@ import { ProtocolError, PROTOCOL_VERSION } from '../../protocol/src/index.js'
 import { cloudflareOrigin, readCloudflareConfig } from '../../protocol/src/cloudflare.js'
 import { originKey } from '../../protocol/src/origin.js'
 import { videoStorageOf } from './storage.js'
-import { HIDDEN_ROUTE, requestPath } from './http.js'
+import { HIDDEN_ROUTE, LOCAL_HEALTH, requestPath } from './http.js'
 
 const ORIGIN_RE = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?$/i
 const DISCOVERY_PATH = '/.well-known/rover-network'
@@ -128,6 +128,13 @@ export function operate(server, { allowedOrigins = [], behindProxy = false, desc
     // unknown route (same status, headers, body, burst and log), so nobody outside can tell whether administration is on.
     if (behindProxy && path !== null && (path === '/v1/admin' || path.startsWith('/v1/admin/')) && cameViaProxy(req)) {
       req[HIDDEN_ROUTE] = true
+    }
+
+    // Keep the container's own liveness probe responsive during load shedding.
+    // A public or forwarded request cannot opt in. The normal burst limits still apply.
+    if (req.method === 'GET' && req.url === '/v1/info' && req.socket.remoteAddress &&
+        req.socket.remoteAddress === req.socket.localAddress && !cameViaProxy(req) && !req.headers['cf-connecting-ip']) {
+      req[LOCAL_HEALTH] = true
     }
 
     if (discovery && path === DISCOVERY_PATH) {

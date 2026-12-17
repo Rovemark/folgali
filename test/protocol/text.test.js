@@ -130,6 +130,25 @@ test('the network own ids are not taken for secrets, and short numbers pass', ()
   ok('versão 1.2.3 do protocolo')
 })
 
+test('news and forum addresses with long paths are not taken for secrets; keys and phones inside an address still are', () => {
+  const link = { max: 500, multilinha: true, urls: 2, v3: true }
+  for (const address of [
+    'https://g1.globo.com/economia/noticia/2026/12/16/dolar-fecha-em-alta.ghtml',
+    'https://agenciabrasil.ebc.com.br/geral/noticia/2026-12/chuva-forte-em-sao-paulo',
+    'https://www.reddit.com/r/brasil/comments/1abcd2e/um_titulo_grande/',
+    'https://noticias.uol.com.br/ultimas-noticias/agencia-estado/2026/12/16/camara-aprova-projeto-que-muda-regra-do-imposto.htm',
+    'https://www.cnnbrasil.com.br/economia/macroeconomia/inflacao-fica-em-4-por-cento-em-12-meses-diz-ibge/',
+    'https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array'
+  ]) ok(`Li isto e gostei ${address}`, link)
+  for (const address of [
+    'https://example.com/reset/0123456789abcdef0123456789abcdef01234567',
+    'https://example.com/x/aB3dE9fG-hJ2kL5mN-pQ8rS1tU-vW4xY7zA-bC6dE0fG',
+    'https://example.com/a?token=abc123def456ghi789jkl012mno345pqr678stu901'
+  ]) bad(`veja ${address}`, /segredo/, link)
+  bad('me chama em https://wa.me/5511998877665', /número longo/, link)
+  bad('sem-link-nenhum-mas-muito-comprido-com-muitas-palavras-juntas', /segredo/, link)
+})
+
 test('detectPersonalData returns null on clean text', () => {
   assert.equal(detectPersonalData('um texto limpo sobre rovers'), null)
   assert.match(detectPersonalData('a@b.co'), /e-mail/)

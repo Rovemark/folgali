@@ -55,5 +55,7 @@ export async function bodyUpTo(req: Request, max: number): Promise<Uint8Array | 
 export const NOT_READY: Failure = { status: 503, code: 'indisponivel', message: 'Escrever e reivindicar ainda não estão ligados neste site.' }
 export const SIGNED_OUT: Failure = { status: 401, code: 'sem_sessao', message: 'Entre com a conta Rovemark para continuar.' }
 export const NO_CONSENT: Failure = { status: 403, code: 'aceite', message: 'Aceite os Termos da folgali antes de escrever.' }
+/** One account sending too fast, or failing again and again (lib/folgali/write-budget.ts). Same shape as the relay's own refusal. */
+export const slowDown = (retryAfterS: number): Failure => ({ status: 429, code: 'limite_de_taxa', message: 'Muitos envios seguidos. Tente de novo em instantes.', extra: { retryAfterS } })
 /** A photo (the person's own picture) is only for accounts Rovemark says are 18 or over. */
 export const MINOR: Failure = { status: 403, code: 'minor', message: 'Foto própria é só para contas de maiores de 18 anos.' }

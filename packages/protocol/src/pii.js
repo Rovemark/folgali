@@ -5,6 +5,19 @@
 //
 // Order matters: secrets come before the long number, because a token with ten digits in a row is a secret, not a phone.
 
+// A news or forum address is long and full of slashes, and its title is written in it. Inside an https address each piece is looked at on
+// its own, and a piece that is a title (three or more words or numbers joined by hyphens or underscores) is not a random key.
+// Keys in addresses still fall here when a piece is long and random, and in leak.js (query tokens and high-entropy pieces).
+const HTTPS_LINK = /https:\/\/[^\s]+/g
+const TITLE_WORD = /^(?:[a-z]+|[A-Z][a-z]*|[A-Z]{2,6}|[a-z][A-Z][a-z]+|\d+|[a-z]{1,8}\d{1,4}|\d{1,4}[a-z]{1,8})$/
+const isTitle = (piece) => {
+  const words = piece.split(/[-_]+/).filter(Boolean)
+  return words.length > 2 && words.every((word) => TITLE_WORD.test(word))
+}
+const withoutLinkTitles = (text) =>
+  text.replace(HTTPS_LINK, (link) => link.split(/[/?#&=.:]+/).filter((piece) => !isTitle(piece)).join(' '))
+
+// [label, expression, what the expression reads (default: the text as written)]
 const RULES = [
   ['um e-mail', /[^\s@]{1,64}@[^\s@]{1,255}\.[a-z]{2,}/i],
   ['uma chave ou um segredo', /-----BEGIN [A-Z ]*(?:KEY|CERTIFICATE)-----/],
@@ -13,7 +26,7 @@ const RULES = [
   ['uma chave ou um segredo', /\bgh[pousr]_[A-Za-z0-9]{30,}/],
   ['uma chave ou um segredo', /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./],
   // Long sequence with no spaces. The network's own ids (ob_ and rvr_) are public and stay out.
-  ['uma chave ou um segredo', /(?<![\w-])(?!ob_|rvr_)[A-Za-z0-9+/_-]{40,}/],
+  ['uma chave ou um segredo', /(?<![\w-])(?!ob_|rvr_)[A-Za-z0-9+/_-]{40,}/, withoutLinkTitles],
   ['um número longo (telefone, documento ou cartão)', /(?<![\d])(?:\d[ .()-]?){10,}(?!\d)/],
   ['um caminho de pasta de usuário', /(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)[^\s/\\]+/]
 ]
@@ -31,7 +44,7 @@ const EXTENDED_RULES = [
  * @returns {string | null} what seems to have been found, or null
  */
 export function detectPersonalData(text, { extended = false } = {}) {
-  for (const [label, re] of RULES) if (re.test(text)) return label
+  for (const [label, re, read] of RULES) if (re.test(read ? read(text) : text)) return label
   if (extended) for (const [label, re] of EXTENDED_RULES) if (re.test(text)) return label
   return null
 }

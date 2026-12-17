@@ -55,7 +55,7 @@ export interface HttpOptions {
   /**
    * Keeps equal public reads for this long (ms). The site calls the relay inside the server network, so all
    * visitors share the burst of ONE origin on the relay; the short cache absorbs the repetition (the same page opened by several
-   * people, the same profile in several cards). 0 turns it off (default). Only reads without credentials go in; an error never does.
+   * people, the same profile in several cards). 0 turns it off (default). Only successful public reads enter. A temporary failure may reuse them for up to 60 seconds from receipt.
    */
   cacheMs?: number
   /**
@@ -69,7 +69,13 @@ export interface HttpOptions {
 
 // A community can close between visits. Public responses that can contain its data follow the relay
 // on every read, including formerly public cards, lists, search and discovery.
-const COMMUNITY_VISIBILITY = /^\/v1\/(?:(?:comunidades|topicos|objetos|eventos|busca|linha)(?:[/?]|$)|descobrir\/(?:em-alta|sugestoes|tendencias)(?:[/?]|$)|rovers\/rvr_[A-Za-z0-9_-]{22}\/comunidades(?:\?|$))/
+const COMMUNITY_VISIBILITY = /^\/v1\/(?:(?:comunidades|topicos|objetos|eventos|busca|linha)(?:[/?]|$)|descobrir\/(?:em-alta|sugestoes|tendencias)(?:[/?]|$)|rovers\/rvr_[A-Za-z0-9_-]{22}\/comunidades(?:[/?]|$))/
+
+const MAX_PUBLIC_READS = 500
+const MAX_STALE_MS = 60_000
+
+// Eligibility follows the HTTP status or the actual timeout, never a relay-supplied error code.
+class TemporaryReadError extends NetworkError {}
 
 export class HttpClient extends HttpSocialRead implements NetworkClient {
   readonly modo = 'http' as const
@@ -81,14 +87,15 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
   private readonly semCredencial?: HttpOptions['semCredencial']
   private readonly acompanhar?: HttpOptions['acompanhar']
   private readonly cacheMs: number
-  private readonly cache = new Map<string, { ate: number; valor: unknown }>()
+  private readonly cache = new Map<string, { savedAt: number; value: unknown }>()
+  private readonly pending = new Map<string, Promise<unknown>>()
 
   constructor(options: HttpOptions) {
     super()
     this.credencial = options.credencial
     this.semCredencial = options.semCredencial
     this.acompanhar = options.acompanhar
-    this.cacheMs = Math.max(0, options.cacheMs ?? 0)
+    this.cacheMs = Math.min(MAX_STALE_MS, Math.max(0, options.cacheMs ?? 0))
     if (options.leitor !== undefined) {
       if (!isUid(options.leitor)) throw new NetworkError('invalido', 'uid do leitor inválido')
       this.leitor = options.leitor
@@ -265,6 +272,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
    */
   esquecerCache(): void {
     this.cache.clear()
+    this.pending.clear()
   }
 
   async colecao(uid: string): Promise<ColecaoPublica> {
@@ -279,28 +287,57 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     return lerColecaoPublicaVisual(value) ?? { pecas: [], visual: [] }
   }
 
-  // Dedupe metadata and page reads within a single React render, never across readers.
+  // Metadata and page of one React render share a read; never across renders or readers.
   private readonly renderRead = cache((path: string, authorization?: string) =>
     this.callWithoutCache('GET', path, undefined, authorization ? { authorization } : {}),
   )
 
   private async call(method: string, path: string, body?: unknown, extras: Record<string, string> = {}): Promise<unknown> {
-    const cacheable = this.cacheMs > 0 && method === 'GET' && !('authorization' in extras) && !COMMUNITY_VISIBILITY.test(path)
-    if (cacheable) {
-      const stored = this.cache.get(path)
-      if (stored && stored.ate > Date.now()) return stored.valor
+    // Only plain public GETs enter either map. Signed and community reads recheck the
+    // caller and current visibility at the relay on every render.
+    if (!this.cacheMs || method !== 'GET' || Object.keys(extras).length || COMMUNITY_VISIBILITY.test(path)) {
+      const onlyAuthorization = Object.keys(extras).every(key => key === 'authorization')
+      return (method === 'GET' && onlyAuthorization
+        ? await this.renderRead(path, extras.authorization)
+        : await this.callWithoutCache(method, path, body, extras)).value
     }
-    const { value, livePortrait } = method === 'GET'
-      ? await this.renderRead(path, extras.authorization)
-      : await this.callWithoutCache(method, path, body, extras)
-    if (cacheable && !livePortrait) {
-      if (this.cache.size >= 500) this.cache.delete(this.cache.keys().next().value as string)
-      this.cache.set(path, { ate: Date.now() + this.cacheMs, valor: value })
-    }
-    return value
+    const stored = this.cache.get(path)
+    if (stored && Date.now() - stored.savedAt < this.cacheMs) return stored.value
+    const active = this.pending.get(path)
+    if (active) return active
+
+    const request = this.callWithoutCache('GET', path).then(({ value, livePortrait }) => {
+      // A publication may have cleared the cache while this request was in flight.
+      if (this.pending.get(path) === request) {
+        this.cache.delete(path)
+        if (!livePortrait) {
+          if (this.cache.size >= MAX_PUBLIC_READS) this.cache.delete(this.cache.keys().next().value!)
+          this.cache.set(path, { savedAt: Date.now(), value })
+        }
+      }
+      return value
+    }, (error: unknown) => {
+      if (this.pending.get(path) === request) {
+        if (error instanceof TemporaryReadError) {
+          const previous = this.cache.get(path)
+          if (previous && Date.now() - previous.savedAt <= MAX_STALE_MS) return previous.value
+        } else {
+          // A denial or removal must also invalidate any earlier stale fallback.
+          this.cache.delete(path)
+        }
+      }
+      throw error
+    }).finally(() => {
+      if (this.pending.get(path) === request) this.pending.delete(path)
+    })
+    if (this.pending.size >= MAX_PUBLIC_READS) this.pending.delete(this.pending.keys().next().value!)
+    this.pending.set(path, request)
+    return request
   }
 
   private async callWithoutCache(method: string, path: string, body?: unknown, extras: Record<string, string> = {}): Promise<{ value: unknown; livePortrait: boolean }> {
+    const signal = AbortSignal.timeout(this.prazo)
+    const timedOut = (error: unknown) => signal.aborted || (error instanceof Error && error.name === 'TimeoutError')
     let res: Response
     try {
       res = await this.fetchUrl(`${this.base}${path}`, {
@@ -310,10 +347,11 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
         credentials: 'omit',
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
-        signal: AbortSignal.timeout(this.prazo),
+        signal,
       })
-    } catch {
-      throw Object.assign(new NetworkError('indisponivel', 'o relé não respondeu'), { digest: RELAY_UNREACHABLE })
+    } catch (error) {
+      const Failure = timedOut(error) ? TemporaryReadError : NetworkError
+      throw Object.assign(new Failure('indisponivel', 'o relé não respondeu'), { digest: RELAY_UNREACHABLE })
     }
     if (!res.ok) {
       // The protocol code counts for more than the status; the relay MESSAGE is never passed on (it is data from a stranger).
@@ -323,13 +361,15 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
       } catch {
         errorBody = undefined
       }
-      throw new NetworkError(relayCode(res.status, errorBody), 'o relé recusou o pedido', readRetrySeconds(res, errorBody))
+      const Failure = res.status === 429 || res.status >= 500 ? TemporaryReadError : NetworkError
+      throw new Failure(relayCode(res.status, errorBody), 'o relé recusou o pedido', readRetrySeconds(res, errorBody))
     }
     const livePortrait = res.headers.get('x-folgali-retrato-vigente') === '1'
     if (res.status === 204) return { value: undefined, livePortrait }
     try {
       return { value: await res.json(), livePortrait }
-    } catch {
+    } catch (error) {
+      if (timedOut(error)) throw new TemporaryReadError('indisponivel', 'o relé não respondeu')
       throw new NetworkError('indisponivel', 'resposta do relé fora do contrato')
     }
   }

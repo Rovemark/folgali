@@ -7,10 +7,11 @@
 // Two things make the stream possible: this path is outside the proxy matcher (src/proxy.ts), because a request the proxy sees has its
 // body copied in memory and cut at 10 MB; and the browser sends `content-length` (XMLHttpRequest with a Blob), checked before reading.
 import type { NextRequest } from 'next/server'
-import { MINOR, NOT_READY, NO_CONSENT, SIGNED_OUT, answer, refuse } from '@/lib/folgali/api'
+import { MINOR, NOT_READY, NO_CONSENT, SIGNED_OUT, answer, refuse, slowDown } from '@/lib/folgali/api'
 import { consentOf } from '@/lib/folgali/vault'
 import { IssuerFailure, issuersReady, personFromRovemark } from '@/lib/folgali/issuers'
 import { accessFromRequest } from '@/lib/folgali/session'
+import { writeBudget } from '@/lib/folgali/write-budget'
 import { VIDEO_LIMITS } from '@/lib/videos'
 
 export const dynamic = 'force-dynamic'
@@ -56,6 +57,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ hash
   const who = await accessFromRequest(req)
   if (!who) return refuse(SIGNED_OUT)
   if (!consentOf(who.pessoa)) return refuse(NO_CONSENT)
+  const wait = writeBudget.take(who.pessoa, Date.now())
+  if (wait) return refuse(slowDown(wait))
   try {
     const p = await personFromRovemark(ready.login, who.pessoa, who.at)
     if (p.adult !== true) return refuse(MINOR)
@@ -68,6 +71,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ hash
       redirect: 'error',
       signal: AbortSignal.timeout(300_000),
     } as RequestInit & { duplex: 'half' })
+    writeBudget.answered(who.pessoa, r.status, Date.now())
     return answer(await r.json().catch(() => ({})), r.status)
   } catch (e) {
     if (e instanceof IssuerFailure) return refuse(e.failure)

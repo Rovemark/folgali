@@ -308,6 +308,15 @@ export const REPORT_RATE_PER_PSEUDONYM = Object.freeze([[86400, 10]])
 
 // Burst per connection origin (process memory, never goes to disk).
 export const DEFAULT_BURST = Object.freeze({ capacity: 40, perSecond: 8 })
+export const DEFAULT_READ_BURST = Object.freeze({ capacity: 300, perSecond: 50 })
+export const RELAY_LOAD = Object.freeze({
+  resolutionMs: 20, sampleMs: 1000, readDelayMs: 120, criticalDelayMs: 400, retryAfterS: 3
+})
+export const ORIGIN_ABUSE = Object.freeze({
+  maxOrigins: 10000, windowS: 60, minErrorRatio: 0.25, penaltyErrorRatio: 0.8,
+  badCredentials: 16, notFound: 40, refusals: 60,
+  penaltyS: 30, maxPenaltyS: 900, repeatS: 3600
+})
 
 // ---------- 0.5.0: images (proposal 0005). A block of its own, to merge easily with the other fronts. ----------
 

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { isLocale, isReady, pickLanguage } from '@/lib/i18n'
 import { HANDLE_RE } from '@/lib/domain/handle'
 import { hasSessionCookie } from '@/lib/folgali/session'
+import { PageBudget } from '@/lib/seo/page-budget'
 import { CrawlBudget } from '@/lib/seo/crawl-budget'
 import { missingOnRelay } from '@/lib/seo/closed-404'
 import { primarySocialRead } from '@/lib/person/signable'
@@ -69,6 +70,8 @@ function localizedPage(req: NextRequest, pathname: string, lang: string, missing
 }
 
 const crawlBudget = new CrawlBudget()
+const pageBudget = new PageBudget()
+const STATIC_ASSET = /^\/_next\/|\.(?:css|js|mjs|map|woff|ttf|avif|gif|jpeg)$/i
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -77,6 +80,12 @@ export function proxy(req: NextRequest) {
   if (req.method === 'GET' && isReady(pathname.split('/')[1] ?? '') &&
     (req.headers.get('next-router-prefetch') === '1' || req.headers.get('purpose') === 'prefetch' || req.headers.get('sec-purpose') === 'prefetch')) {
     return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } })
+  }
+  const address = req.headers.get('cf-connecting-ip')?.trim()
+  const visitor = address && address.length <= 64 ? address : null
+  if (visitor && /^(GET|HEAD)$/.test(req.method) && !STATIC_ASSET.test(pathname) && !NO_LANGUAGE.test(pathname)) {
+    const wait = pageBudget.waitSeconds(visitor, performance.now())
+    if (wait) return new NextResponse(null, { status: 429, headers: { 'Retry-After': String(wait), 'Cache-Control': 'private, no-store' } })
   }
   const acceptLanguage = req.headers.get('accept-language')
   // The known public host alias points to the apex. The destination never comes from request headers.

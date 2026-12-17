@@ -180,7 +180,8 @@ test('admin: off without a long credential, 401 with a wrong credential, works w
     const ok = { authorization: `Bearer ${TOKEN}` }
     const list = await s.call('GET', '/v1/admin/denuncias', { cabecalhos: ok })
     assert.equal(list.status, 200)
-    assert.deepEqual(list.json, { denuncias: [] })
+    assert.deepEqual(list.json.denuncias, [])
+    assert.equal(list.json.traffic.badCredentials, 4)
     assert.equal((await s.call('GET', '/v1/admin/denuncias?limite=0', { cabecalhos: ok })).status, 422)
 
     const a = registeredRover(s.m)

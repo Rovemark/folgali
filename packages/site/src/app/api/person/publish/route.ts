@@ -5,10 +5,11 @@
 // chose in `pedidoAoRover` (checked against her own list) or her default one. That choice never reaches the relay, and the answer
 // says what happened (`pedidoAoRover`) only to her.
 import type { NextRequest } from 'next/server'
-import { MINOR, NOT_READY, NO_CONSENT, SIGNED_OUT, answer, isFailure, jsonBody, refuse } from '@/lib/folgali/api'
+import { MINOR, NOT_READY, NO_CONSENT, SIGNED_OUT, answer, isFailure, jsonBody, refuse, slowDown } from '@/lib/folgali/api'
 import { consentOf } from '@/lib/folgali/vault'
 import { IssuerFailure, issuersReady, knownUid, personFromRovemark, publishOnRelay } from '@/lib/folgali/issuers'
 import { accessFromRequest } from '@/lib/folgali/session'
+import { writeBudget } from '@/lib/folgali/write-budget'
 import type { HttpClient } from '@/lib/http-client'
 import { getNetwork } from '@/lib/get-network'
 import { enqueue } from '@/lib/folgali/rover-queue'
@@ -32,6 +33,8 @@ export async function POST(req: NextRequest) {
   if (!object || typeof object !== 'object' || typeof object.autor !== 'string') return refuse(FORM)
   const ask = askOf(body.pedidoAoRover)
   if (ask === false) return refuse(FORM)
+  const wait = writeBudget.take(who.pessoa, Date.now())
+  if (wait) return refuse(slowDown(wait))
   try {
     // a photo (`imagem`): only from an account Rovemark says is 18 or over, asked fresh every time
     if (object.tipo === 'imagem' && (await personFromRovemark(ready.login, who.pessoa, who.at)).adult !== true) return refuse(MINOR)
@@ -41,6 +44,7 @@ export async function POST(req: NextRequest) {
     }
     // only the signed envelope goes to the relay: the rover choice stays here
     const r = await publishOnRelay(ready.relay, attestation ? { objeto: object, atestado: attestation } : { objeto: object })
+    writeBudget.answered(who.pessoa, r.status, Date.now())
     // what she just published shows on her next page (profile, wall, buttons), not the copy read a few seconds ago
     if (r.status < 300) {
       // duck typed: route handlers and pages are separate bundles, so `instanceof` would not see the shared client as a ClienteHttp

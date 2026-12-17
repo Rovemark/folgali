@@ -165,3 +165,15 @@ describe('GestaoTopico: fixar, trancar, mover, remover', () => {
     expect(screen.queryByRole('button', { name: /Remover o tópico/ })).toBeNull()
   })
 })
+
+it('renders external sources in forum replies and leaves punctuation and line breaks outside the link', () => {
+  const url = 'https://forum.example/thread'
+  const reply = resp('source', 'orion', 'Source\n' + url + '.')
+  const { container } = render(<Thread respostas={[reply]} filhas={{}} c={ctx()} d={d} lang="pt" agora={NOW} />)
+  const link = container.querySelector('.reply .link-exit')
+  expect(link).toHaveAttribute('href', url)
+  expect(link).toHaveAttribute('target', '_blank')
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow ugc')
+  expect(link?.previousSibling?.textContent).toBe('Source\n')
+  expect(link?.nextSibling?.textContent).toBe('.')
+})

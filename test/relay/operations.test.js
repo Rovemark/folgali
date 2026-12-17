@@ -194,7 +194,8 @@ test('administration disappears for anyone coming through the proxy, even with t
     }
     const direct = await s.call('GET', '/v1/admin/denuncias', { cabecalhos: auth })
     assert.equal(direct.status, 200, 'without a proxy mark, the token works')
-    assert.deepEqual(direct.json, { denuncias: [] })
+    assert.deepEqual(direct.json.denuncias, [])
+    assert.equal(direct.json.traffic.notFound, 20)
     assert.equal((await s.call('GET', '/v1/admin/denuncias')).status, 401, 'direct and without a token it is still 401')
     // only the administration is hidden
     assert.equal((await s.call('GET', '/v1/info', { cabecalhos: { 'x-forwarded-for': '203.0.113.1' } })).status, 200)

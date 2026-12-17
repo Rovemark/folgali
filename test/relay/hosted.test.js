@@ -363,9 +363,15 @@ test('whoever has no attestation from the demo issuer is refused, and nothing en
 
 test('behind the proxy each client has its own burst; the process log keeps no secret or address; SIGTERM closes cleanly', async () => {
   const h = await startHosted({ RELAY_BURST_CAPACITY: '3', RELAY_BURST_PER_SECOND: '0.001' })
-  const from = (ip) => h.get('/v1/info', { 'x-forwarded-for': ip })
-  assert.deepEqual([(await from('198.51.100.1')).status, (await from('198.51.100.1')).status, (await from('198.51.100.1')).status, (await from('198.51.100.1')).status], [200, 200, 200, 429])
-  assert.equal((await from('198.51.100.2')).status, 200)
+  const from = async (ip) => {
+    const response = await fetch(h.url + '/v1/info', { method: 'POST', headers: { 'x-forwarded-for': ip } })
+    await response.text()
+    return response.status
+  }
+  const first = '198.51.100.1'
+  assert.deepEqual([await from(first), await from(first), await from(first), await from(first)], [405, 405, 405, 429])
+  assert.equal(await from('198.51.100.2'), 405)
+  for (let i = 0; i < 4; i++) assert.equal((await h.get('/v1/info', { 'x-forwarded-for': first })).status, 200)
   const admin = await h.get('/v1/admin/denuncias', { authorization: `Bearer ${h.token}` })
   assert.equal(admin.status, 200, 'straight into the container (no proxy header) the admin answers to the token')
   const log = h.log()

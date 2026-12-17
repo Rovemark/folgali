@@ -2,7 +2,7 @@
 // HTTP layer of the reference relay (node:http, no framework). Rules of this layer:
 //   - nothing that comes from the client is trusted: body with a byte cap, strict JSON, required content type, route from a closed table;
 //   - an error always has the format { erro: { codigo, mensagem, campo? } }, with no stack and no echo of what was sent;
-//   - the log receives only method, route (the pattern, never the path with ids), status and duration. Never IP, header, body or secret;
+//   - the request log receives only method, route (the pattern, never the path with ids), status and duration. Never IP, header, body or secret;
 //   - in-memory burst limit per origin; the admin credential is compared in constant time and the route disappears if it is short.
 import { lerColecaoPublicaVisual, versaoVisualColecao } from './colecao-visual.js'
 import { lerColecaoPublica } from './colecao-folgali.js'
@@ -10,9 +10,10 @@ import { comEquipamentoDeLoja } from './inventario-retrato.js'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import {
-  MEDIA_CACHE, PUBLIC_KEY_RE, ProtocolError, MEDIA_HASH_RE, ID_RE, LIMITS, MEDIA_LIMITS, DEFAULT_PAGE, DEFAULT_BURST, UID_RE, PROTOCOL_VERSION,
+  MEDIA_CACHE, PUBLIC_KEY_RE, ProtocolError, MEDIA_HASH_RE, ID_RE, LIMITS, MEDIA_LIMITS, DEFAULT_PAGE, DEFAULT_BURST, DEFAULT_READ_BURST, RELAY_LOAD, UID_RE, PROTOCOL_VERSION,
   uploadCredentialMatches, readCredentialMatches, readUploadCredential, readReadCredential
 } from '../../protocol/src/index.js'
+import { loopDelay, OriginGuard } from './traffic.js'
 import { TokenBucket } from './rate-limit.js'
 import { MEMORIES } from './social-memories.js'
 
@@ -24,6 +25,7 @@ const URL_LIMIT = 2048
  * The request still goes through this layer, so the burst, the headers, the body and the log line are those of an unknown route.
  */
 export const HIDDEN_ROUTE = Symbol.for('folgali.relay.hiddenRoute')
+export const LOCAL_HEALTH = Symbol('local health check')
 
 /**
  * The path of a request, or null when it is not in its one canonical form: not starting with `/`, a dot segment (`.`, `..`, `%2e`), an
@@ -186,14 +188,24 @@ const queryStamp = (value, { nome: name, padrao: defaultValue }) => {
  * @param {import('./relay.js').Relay} o.rele
  * @param {(evento: object) => void} [o.registrar]
  * @param {string} [o.tokenAdmin]       without it (or too short), the /v1/admin routes answer 404
- * @param {{ capacidade: number, perSecond: number }} [o.burst]
+ * @param {{ capacity: number, perSecond: number }} [o.rajada] legacy override for both buckets
+ * @param {{ capacity: number, perSecond: number }} [o.writeBurst] writes and verified rover requests
+ * @param {{ capacity: number, perSecond: number }} [o.readBurst] unsigned reads
+ * @param {() => number} [o.loadProbe] event loop delay in milliseconds
  * @param {(req: import('node:http').IncomingMessage) => string} [o.origemDe]   who the connection "origin" is; behind a trusted proxy the operator replaces this
  */
-export function createRelayServer({ rele: relay, registrar: register = () => {}, tokenAdmin = null, galleryToken = null, rajada: burst = DEFAULT_BURST, origemDe: originOf = (req) => req.socket.remoteAddress ?? 'desconhecida', burstClock, revision, equipamentoDeLoja = null, colecaoDeLoja = null }) {
-  const bucket = new TokenBucket({ ...burst, relogio: burstClock })
+export function createRelayServer({
+  rele: relay, registrar: register = () => {}, tokenAdmin = null, galleryToken = null,
+  rajada, writeBurst = rajada ?? DEFAULT_BURST, readBurst = rajada ?? DEFAULT_READ_BURST,
+  loadProbe, origemDe: originOf = (req) => req.socket.remoteAddress ?? 'desconhecida',
+  burstClock, revision, equipamentoDeLoja = null, colecaoDeLoja = null, blockFailingWrites = false
+}) {
+  const writes = new TokenBucket({ ...writeBurst, relogio: burstClock })
+  const reads = new TokenBucket({ ...readBurst, relogio: burstClock })
+  const guard = new OriginGuard(register, burstClock, { block: blockFailingWrites })
   // Proposal 0014: credentials that did not verify, per address. Once an address spends these, its signed requests are no longer
   // verified before the burst check (they count on the address), so forged credentials cannot buy a signature check each.
-  const forgedBucket = new TokenBucket({ ...burst, relogio: burstClock })
+  const forgedBucket = new TokenBucket({ ...writeBurst, relogio: burstClock })
   // The site may keep a short in-process cache for public reads. A portrait backed by ownership must bypass it.
   const respostaRetrato = (body) => equipamentoDeLoja
     ? [200, null, (res) => send(res, 200, body, { 'x-folgali-retrato-vigente': '1' })]
@@ -230,19 +242,20 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
    * the site's server carries the signed reads of every signed-in person from ONE address, and they must not share one bucket.
    * Anything else, a forged or stale credential included, pays on the address, as before.
    */
-  const burstKey = (req) => {
-    const origin = originOf(req)
+  const roverCredential = (req, origin) => {
     const header = req.headers.authorization
-    if (typeof header !== 'string' || header.length > 300) return origin
+    if (!/^Rover-(Assinatura|Envio)\b/.test(header)) return null
+    if (header.length > 300) return { invalid: true }
     const read = readReadCredential(header)
     const c = read ?? readUploadCredential(header)
-    if (!c || !forgedBucket.hasToken(origin)) return origin
+    if (!c) return { invalid: true }
+    if (!forgedBucket.hasToken(origin)) return null
     const r = relay.store.rover(c.uid)
     const request = { metodo: req.method, alvo: req.url, chave: r?.chave, agora: relay.relogio() }
     const matches = r && !r.saiu && (read ? readCredentialMatches(c, request) : uploadCredentialMatches(c, request))
-    if (matches) return `rover:${c.uid}`
+    if (matches) return { key: `rover:${c.uid}` }
     forgedBucket.attempt(origin)
-    return origin
+    return { invalid: true }
   }
 
   // Closed route table: [method, path regex, name for the log, function].
@@ -283,7 +296,7 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
     ...(relay.mensagens ? messageRoutes() : []),
     ['GET', /^\/v1\/admin\/denuncias$/, '/v1/admin/denuncias', (req, m, q) => {
       requireAdmin(req)
-      return [200, { denuncias: relay.listReports({ limite: queryInteger(q.get('limite'), { nome: 'limite', min: 1, max: 200, padrao: 50 }) }) }]
+      return [200, { traffic: guard.counters, denuncias: relay.listReports({ limite: queryInteger(q.get('limite'), { nome: 'limite', min: 1, max: 200, padrao: 50 }) }) }]
     }],
     ['GET', /^\/v1\/admin\/apelacoes$/, '/v1/admin/apelacoes', (req, m, q) => {
       requireAdmin(req)
@@ -599,9 +612,21 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
   const server = createServer(async (req, res) => {
     const home = process.hrtime.bigint()
     let routeName = '?'
-    let status
+    let status, origin, credential
     try {
-      const timeOff = bucket.attempt(burstKey(req))
+      const reading = req.method === 'GET' || req.method === 'HEAD'
+      const delay = probe()
+      if (!req[LOCAL_HEALTH] && delay >= (reading ? RELAY_LOAD.readDelayMs : RELAY_LOAD.criticalDelayMs)) {
+        guard.counters[reading ? 'shedReads' : 'shedWrites']++
+        throw new ProtocolError('limite_de_taxa', { retryAfterS: RELAY_LOAD.retryAfterS })
+      }
+      const source = originOf(req)
+      const wait = reading ? 0 : guard.wait(source)
+      if (wait) throw new ProtocolError('limite_de_taxa', { retryAfterS: wait })
+      origin = source
+      credential = roverCredential(req, origin)
+      const bucket = reading && !credential?.key ? reads : writes
+      const timeOff = bucket.attempt(credential?.key ?? origin)
       if (!timeOff.ok) throw new ProtocolError('limite_de_taxa', { retryAfterS: timeOff.waitS })
       if (req.url.length > URL_LIMIT) throw new ProtocolError('nao_encontrado')
       const path = requestPath(req.url)
@@ -629,9 +654,11 @@ export function createRelayServer({ rele: relay, registrar: register = () => {},
       const close = error?.codigo === 'imagem_grande' || error?.codigo === 'video_grande' ? { connection: 'close' } : {}
       send(res, status, reply, { ...close, ...(error?.retryAfterS ? { 'retry-after': String(error.retryAfterS) } : {}) })
     } finally {
+      if (origin !== undefined) guard.record(origin, status, credential?.invalid, req.method !== 'GET' && req.method !== 'HEAD')
       register({ nivel: 'info', evento: 'pedido', metodo: req.method, rota: routeName, status, ms: Number((process.hrtime.bigint() - home) / 1_000_000n) })
     }
   })
+  const probe = loadProbe ?? loopDelay(server)
   // 0.11.0 part 3: a 50 MB video takes longer than 10 seconds to arrive; the headers keep their 5 seconds
   server.requestTimeout = relay.videos ? 300_000 : 10_000
   server.headersTimeout = 5_000
