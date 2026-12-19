@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { hitKinds } from '@/i18n/conversation'
 import type { Dictionary, Ready } from '@/lib/i18n'
 import { replyAnchor } from '@/lib/domain/object-link'
 import { surroundingSnippet } from '@/lib/social/term'
@@ -17,7 +18,8 @@ export default function ConversationResults({ items, d, lang, term, more }: {
       {items.map(hit => {
         const path = hit.topico ? '/t/' + hit.topico + '#' + replyAnchor(hit.id)
           : (hit.tipo === 'topico' ? '/t/' : '/p/') + hit.id
-        const label = hit.tipo === 'topico' ? d.socBusca.abas.topicos : hit.tipo === 'postagem' ? d.perfil.postagens : d.perfil.respostas
+        const kind = hitKinds[lang]
+        const label = hit.tipo === 'topico' ? kind.topic : hit.tipo === 'postagem' ? kind.post : kind.reply
         return (
           <article key={hit.id} className="topic-mini">
             <div className="topic-mini-body">

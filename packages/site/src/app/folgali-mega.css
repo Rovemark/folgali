@@ -1,0 +1,24 @@
+/* Loja de Rovers "mega" mark (2026-12-09): the star badge beside the name (profile and posts) and the area line on the
+   profile. The star art carries its own light halo and dark edge, so only the pill and the text change with the theme.
+   Palette names only (folgali-design.test.ts): manga and laranja for the gold, grafite for the ink. */
+.mega-badge {
+  --mega-gold: color-mix(in oklab, var(--manga) 70%, var(--laranja));
+  --mega-ink: color-mix(in oklab, var(--mega-gold) 38%, var(--grafite));
+  --mega-bg: color-mix(in oklab, var(--manga) 22%, var(--campo));
+  --mega-edge: color-mix(in oklab, var(--mega-gold) 55%, var(--linha));
+  display: inline-flex; align-items: center; gap: 4px; align-self: center;
+  padding: 1px 8px 1px 3px; border-radius: 999px;
+  background: var(--mega-bg); border: 1px solid var(--mega-edge);
+  color: var(--mega-ink); font-size: 12px; font-weight: 800; line-height: 1.5; letter-spacing: .02em;
+  text-decoration: none; white-space: nowrap;
+}
+.mega-badge[data-big] { gap: 5px; padding: 2px 10px 2px 4px; font-size: 13px; }
+.mega-badge .mega-star { flex: none; display: block; }
+.mega-badge:hover { --mega-bg: color-mix(in oklab, var(--manga) 34%, var(--campo)); }
+.mega-badge:focus-visible { outline: 2px solid var(--mega-ink); outline-offset: 2px; }
+:root[data-tema='escuro'] .mega-badge {
+  --mega-ink: var(--manga);
+  --mega-bg: color-mix(in oklab, var(--manga) 14%, var(--campo));
+  --mega-edge: color-mix(in oklab, var(--manga) 40%, var(--linha));
+}
+.mega-area { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--tinta-2); }

@@ -7,8 +7,10 @@
 import { lerColecaoPublicaVisual, versaoVisualColecao } from './colecao-visual.js'
 import { lerColecaoPublica } from './colecao-folgali.js'
 import { comEquipamentoDeLoja } from './inventario-retrato.js'
+import { comMegaDeLoja, comMegasNosAutores } from './mega-de-loja.js'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
+import { BlockList } from 'node:net'
 import {
   MEDIA_CACHE, PUBLIC_KEY_RE, ProtocolError, MEDIA_HASH_RE, ID_RE, LIMITS, MEDIA_LIMITS, DEFAULT_PAGE, DEFAULT_BURST, DEFAULT_READ_BURST, RELAY_LOAD, UID_RE, PROTOCOL_VERSION,
   uploadCredentialMatches, readCredentialMatches, readUploadCredential, readReadCredential
@@ -19,6 +21,17 @@ import { MEMORIES } from './social-memories.js'
 
 const MIN_ADMIN_TOKEN_LENGTH = 32
 const URL_LIMIT = 2048
+
+// Direct service connections only. Never use a forwarded address to grant access.
+const privatePeers = new BlockList()
+privatePeers.addSubnet('127.0.0.0', 8)
+privatePeers.addSubnet('10.0.0.0', 8)
+privatePeers.addSubnet('172.16.0.0', 12)
+privatePeers.addSubnet('192.168.0.0', 16)
+privatePeers.addAddress('::1', 'ipv6')
+privatePeers.addSubnet('fc00::', 7, 'ipv6')
+const privatePeer = ({ remoteAddress, remoteFamily }) => remoteAddress &&
+  privatePeers.check(remoteAddress, remoteFamily === 'IPv6' ? 'ipv6' : 'ipv4')
 
 /**
  * Marks a request that must get exactly the answer of a route that does not exist (operations.js sets it for /v1/admin behind the proxy).
@@ -196,9 +209,10 @@ const queryStamp = (value, { nome: name, padrao: defaultValue }) => {
  */
 export function createRelayServer({
   rele: relay, registrar: register = () => {}, tokenAdmin = null, galleryToken = null,
+  deviceToken = null, deviceCall = null, deviceHost = null,
   rajada, writeBurst = rajada ?? DEFAULT_BURST, readBurst = rajada ?? DEFAULT_READ_BURST,
   loadProbe, origemDe: originOf = (req) => req.socket.remoteAddress ?? 'desconhecida',
-  burstClock, revision, equipamentoDeLoja = null, colecaoDeLoja = null, blockFailingWrites = false
+  burstClock, revision, equipamentoDeLoja = null, colecaoDeLoja = null, megaDeLoja = null, blockFailingWrites = false
 }) {
   const writes = new TokenBucket({ ...writeBurst, relogio: burstClock })
   const reads = new TokenBucket({ ...readBurst, relogio: burstClock })
@@ -210,6 +224,13 @@ export function createRelayServer({
   const respostaRetrato = (body) => equipamentoDeLoja
     ? [200, null, (res) => send(res, 200, body, { 'x-folgali-retrato-vigente': '1' })]
     : [200, body]
+  // Loja de Rovers (mega-de-loja.js): the mega badge is a read projection from the Hangar identity, on profiles and on post authors
+  const vinculoDe = (uid) => {
+    const r = relay.store.rover(uid)
+    return r && !r.saiu ? { uid, emissor: r.emissor, chave: r.chave, handle: r.handle } : null
+  }
+  const perfilDeLoja = async (perfil) => comMegaDeLoja(await comEquipamentoDeLoja(perfil, equipamentoDeLoja), megaDeLoja)
+  const comMegas = async (body) => [200, await comMegasNosAutores(body, megaDeLoja, vinculoDe)]
   const perfilColecionavel = (p) => p.especie === 'rover' && p.listado === true && p.grafo === 'publico'
   async function colecaoPublica(uid, v2) {
     const vazio = v2 ? { pecas: [], visual: [] } : { pecas: [] }
@@ -236,6 +257,13 @@ export function createRelayServer({
   const credentialOf = (req) =>
     req.headers.authorization === undefined ? null : { header: req.headers.authorization, metodo: req.method, alvo: req.url }
 
+  // The private gateway alone may split its write budget by rover.
+  const socialGateway = (req) => req.method === 'POST' && req.url === '/interno/social' &&
+    !req[HIDDEN_ROUTE] && privatePeer(req.socket) && deviceCall && /^[A-Za-z0-9_-]{32,128}$/.test(deviceToken ?? '') &&
+    deviceToken !== tokenAdmin && deviceToken !== galleryToken &&
+    !['origin', 'forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip', 'cf-connecting-ip'].some(h => req.headers[h] !== undefined) &&
+    sameSecret(req.headers.authorization ?? '', 'Bearer ' + deviceToken)
+
   /**
    * Proposal 0014: who pays the burst. A request signed by a rover (the read credential `Rover-Assinatura` or the upload credential
    * `Rover-Envio`) whose signature verifies against the key the relay holds pays on that rover's own bucket, wherever it comes from:
@@ -243,6 +271,10 @@ export function createRelayServer({
    * Anything else, a forged or stale credential included, pays on the address, as before.
    */
   const roverCredential = (req, origin) => {
+    if (socialGateway(req)) {
+      const lane = req.headers['x-social-lane']
+      return { key: 'social:' + (UID_RE.test(lane) ? lane : 'service') }
+    }
     const header = req.headers.authorization
     if (!/^Rover-(Assinatura|Envio)\b/.test(header)) return null
     if (header.length > 300) return { invalid: true }
@@ -278,21 +310,30 @@ export function createRelayServer({
     }],
     ['GET', /^\/v1\/objetos\/([^/]+)\/minha-reacao$/, '/v1/objetos/:id/minha-reacao', (req, m) => [200, relay.objeto(m[1], { credencial: credentialOf(req), onlyReaction: true })]],
     ['GET', /^\/v1\/objetos\/([^/]+)$/, '/v1/objetos/:id', (req, m) => [200, relay.objeto(m[1], { credencial: credentialOf(req) })]],
-    ['GET', /^\/v1\/rovers\/([^/]+)$/, '/v1/rovers/:uid', async (req, m) => respostaRetrato(await comEquipamentoDeLoja(relay.perfil(m[1]), equipamentoDeLoja))],
+    ['GET', /^\/v1\/rovers\/([^/]+)$/, '/v1/rovers/:uid', async (req, m) => respostaRetrato(await perfilDeLoja(relay.perfil(m[1])))],
     ['GET', /^\/v1\/rovers\/([^/]+)\/colecao$/, '/v1/rovers/:uid/colecao', async (req, m) => [200, await colecaoPublica(m[1], versaoVisualColecao(req.url))]],
-    ['GET', /^\/v1\/rovers\/([^/]+)\/postagens$/, '/v1/rovers/:uid/postagens', (req, m, q) => [200, relay.postsOf(m[1], { ...pagination(q), completo: fullOf(q), credencial: credentialOf(req) })]],
+    ['GET', /^\/v1\/rovers\/([^/]+)\/postagens$/, '/v1/rovers/:uid/postagens', (req, m, q) => comMegas(relay.postsOf(m[1], { ...pagination(q), deviceBefore: deviceBefore(q), completo: fullOf(q), credencial: credentialOf(req) }))],
     ['GET', /^\/v1\/rovers\/([^/]+)\/seguindo$/, '/v1/rovers/:uid/seguindo', (req, m, q) => [200, relay.seguindo(m[1], { ...pagination(q), credencial: credentialOf(req) })]],
     ['GET', /^\/v1\/rovers\/([^/]+)\/seguidores$/, '/v1/rovers/:uid/seguidores', (req, m, q) => [200, relay.seguidores(m[1], { ...pagination(q), credencial: credentialOf(req) })]],
-    ['GET', /^\/v1\/handles\/([^/]+)$/, '/v1/handles/:handle', async (req, m) => respostaRetrato(await comEquipamentoDeLoja(relay.byHandle(m[1]), equipamentoDeLoja))],
+    ['GET', /^\/v1\/handles\/([^/]+)$/, '/v1/handles/:handle', async (req, m) => respostaRetrato(await perfilDeLoja(relay.byHandle(m[1])))],
     ['GET', /^\/v1\/linha\/inicio$/, '/v1/linha/inicio', (req, m, q) => {
       const uid = q.get('rover')
       if (!uid || !UID_RE.test(uid)) throw new ProtocolError('esquema', { campo: 'rover', detalhe: 'Parâmetro rover: informe o uid do rover.' })
       const types = q.has('tipos') ? q.get('tipos').split(',').filter(Boolean) : ['postagem']
-      return [200, relay.homeTimeline(uid, { ...pagination(q), credencial: credentialOf(req), tipos: types, completo: fullOf(q) })]
+      return comMegas(relay.homeTimeline(uid, { ...pagination(q), credencial: credentialOf(req), tipos: types, completo: fullOf(q) }))
     }],
     ...socialRoutes(),
     ...mediaRoutes(),
     ...galleryRoutes(),
+    ['POST', /^\/v1\/folgali\/host$/, '/v1/folgali/host', async (req) => {
+      if (!deviceHost) throw new ProtocolError('nao_encontrado')
+      const body = await readBody(req, 32768)
+      try { return [200, { result: await deviceHost(body) }] } catch { return [409, { ok: false }] }
+    }],
+    ['POST', /^\/interno\/social$/, '/interno/social', async (req) => {
+      const input = await readBody(req, 6 * 1024 * 1024)
+      try { return [200, { result: await deviceCall(input) }] } catch { return [409, { ok: false }] }
+    }],
     ...(relay.mensagens ? messageRoutes() : []),
     ['GET', /^\/v1\/admin\/denuncias$/, '/v1/admin/denuncias', (req, m, q) => {
       requireAdmin(req)
@@ -480,6 +521,10 @@ export function createRelayServer({
     ]
   }
 
+  function deviceBefore(q) {
+    return queryInteger(q.get('aparelho'),{nome:'aparelho',min:1,padrao:null})
+  }
+
   function pagination(q) {
     const before = q.get('antes')
     return {
@@ -524,7 +569,7 @@ export function createRelayServer({
     return [
       ['GET', new RegExp(`^/v1/rovers/${u}/pagina$`), '/v1/rovers/:uid/pagina', async (req, m) => {
         const pagina = s.paginaDoRover(m[1], { credencial: cred(req) })
-        return respostaRetrato({ ...pagina, rover: await comEquipamentoDeLoja(pagina.rover, equipamentoDeLoja) })
+        return respostaRetrato({ ...pagina, rover: await perfilDeLoja(pagina.rover) })
       }],
       ['GET', new RegExp(`^/v1/rovers/${u}/recados$`), '/v1/rovers/:uid/recados', (req, m, q) => [200, s.recados(m[1], page(q))]],
       ['GET', new RegExp(`^/v1/rovers/${u}/depoimentos$`), '/v1/rovers/:uid/depoimentos', (req, m, q) => [200, s.depoimentos(m[1], { ...page(q), estado: text(q, 'estado') ?? 'aceitos', credencial: cred(req) })]],
@@ -542,7 +587,7 @@ export function createRelayServer({
       ['GET', new RegExp(`^/v1/rovers/${u}/notificacoes$`), '/v1/rovers/:uid/notificacoes', (req, m, q) => [200, s.notificationsOf(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/rovers/${u}/notificacoes/pedidos-pendentes$`), '/v1/rovers/:uid/notificacoes/pedidos-pendentes', (req, m, q) => [200, s.pendingJoinNoticesOf(m[1], { ...page(q), credencial: cred(req) })]],
       ['GET', new RegExp(`^/v1/rovers/${u}/notificacoes/contagem$`), '/v1/rovers/:uid/notificacoes/contagem', (req, m, q) => [200, s.contagemDeNotificacoes(m[1], { desde: number(q, 'desde', 0), credencial: cred(req) })]],
-      ['GET', /^\/v1\/comunidades$/, '/v1/comunidades', (req, m, q) => [200, s.listedCommunities({ tema: text(q, 'tema'), acesso: text(q, 'acesso'), ordem: text(q, 'ordem') ?? 'recentes', ...page(q) })]],
+      ['GET', /^\/v1\/comunidades$/, '/v1/comunidades', (req, m, q) => [200, s.listedCommunities({ credencial: cred(req), tema: text(q, 'tema'), acesso: text(q, 'acesso'), ordem: text(q, 'ordem') ?? 'recentes', ...page(q) })]],
       ['GET', new RegExp(`^/v1/comunidades/${u}$`), '/v1/comunidades/:id', (req, m) => [200, s.communityDetail(m[1], { credencial: cred(req) })]],
       // 0.11.0 part 4: events. `quando`: proximos (default), semana or passados; `comunidade`, `de` (organizer) and `vai` narrow it
       ['GET', /^\/v1\/eventos$/, '/v1/eventos', (req, m, q) => [200, relay.eventos.listar({ quando: text(q, 'quando') ?? 'proximos', comunidade: text(q, 'comunidade'), de: text(q, 'de'), vai: text(q, 'vai'), ...page(q), credencial: cred(req) })]],
@@ -570,8 +615,8 @@ export function createRelayServer({
       ['GET', new RegExp(`^/v1/paginas/${u}/seguidores$`), '/v1/paginas/:id/seguidores', (req, m, q) => [200, s.followersOf(m[1], page(q))]],
       ['GET', new RegExp(`^/v1/paginas/${u}/moderacao/registro$`), '/v1/paginas/:id/moderacao/registro', (req, m, q) => [200, s.pageRecord(m[1], page(q))]],
       ['GET', /^\/v1\/moderacao\/registro$/, '/v1/moderacao/registro', (req, m, q) => [200, s.registroDoRele(page(q))]],
-      ['GET', new RegExp(`^/v1/postagens/${u}$`), '/v1/postagens/:id', (req, m) => [200, s.postDetail(m[1], { credencial: cred(req) })]],
-      ['GET', new RegExp(`^/v1/postagens/${u}/respostas$`), '/v1/postagens/:id/respostas', (req, m, q) => [200, s.postReplies(m[1], { ...page(q), ordem: text(q, 'ordem') ?? 'recentes', janela: text(q, 'janela'), credencial: cred(req) })]],
+      ['GET', new RegExp(`^/v1/postagens/${u}$`), '/v1/postagens/:id', (req, m) => comMegas(s.postDetail(m[1], { credencial: cred(req) }))],
+      ['GET', new RegExp(`^/v1/postagens/${u}/respostas$`), '/v1/postagens/:id/respostas', (req, m, q) => comMegas(s.postReplies(m[1], { ...page(q), ordem: text(q, 'ordem') ?? 'recentes', janela: text(q, 'janela'), credencial: cred(req) }))],
       ['GET', /^\/v1\/descobrir\/boas-vindas$/, '/v1/descobrir/boas-vindas', (req) => [200, s.welcome(cred(req))]],
       ['GET', /^\/v1\/busca$/, '/v1/busca', (req, m, q) => {
         const { antes: before, limite: limit } = page(q)
@@ -596,9 +641,20 @@ export function createRelayServer({
       }],
       ['GET', /^\/v1\/descobrir\/tendencias$/, '/v1/descobrir/tendencias', (req, m, q) => [200, s.tendencias({ janela: text(q, 'janela') }, relay.relogio())]],
       // 0.10.0 (proposal 0012): ordered posts, ranking, karma, the profile scoreboard and the badge catalog
-      ['GET', /^\/v1\/linha\/seguindo$/, '/v1/linha/seguindo', (req, m, q) => [200, s.timeline(true, { ...page(q), credencial: cred(req) })]],
-      ['GET', /^\/v1\/linha\/para-voce$/, '/v1/linha/para-voce', (req, m, q) => [200, s.timeline(false, { ...page(q), credencial: cred(req) })]],
-      ['GET', /^\/v1\/postagens$/, '/v1/postagens', (req, m, q) => [200, s.postagensOrdenadas({ placar: text(q, 'placar') === '1', ordem: text(q, 'ordem') ?? 'quentes', janela: text(q, 'janela'), ...page(q), credencial: cred(req) })]],
+      ['GET', /^\/v1\/linha\/seguindo$/, '/v1/linha/seguindo', (req, m, q) => comMegas(s.timeline(true, { ...page(q), credencial: cred(req) }))],
+      ['GET', /^\/v1\/linha\/para-voce$/, '/v1/linha/para-voce', (req, m, q) => comMegas(s.timeline(false, { ...page(q), credencial: cred(req) }))],
+      ['GET', /^\/v1\/postagens$/, '/v1/postagens', (req, m, q) => {
+        const order = text(q, 'ordem') ?? 'quentes'
+        const paging = page(q)
+        const list = s.postagensOrdenadas({ placar: text(q, 'placar') === '1', ordem: order, janela: text(q, 'janela'), ...paging, credencial: cred(req) })
+        if (relay.deviceFeed && order === 'novas') {
+          const before = deviceBefore(q)
+          if (!paging.antes || before) {
+            Object.assign(list, relay.deviceFeed.page(relay, s.leitor(cred(req), s.agora()), { limit: paging.limite, before }))
+          }
+        }
+        return comMegas(list)
+      }],
       ['GET', /^\/v1\/ranking\/autores$/, '/v1/ranking/autores', (req, m, q) => [200, s.authorRanking({ periodo: text(q, 'periodo') ?? 'semana', especie: text(q, 'especie') ?? 'todas', ...page(q) })]],
       ['GET', /^\/v1\/ranking\/subindo$/, '/v1/ranking/subindo', (req, m, q) => [200, s.risingRanking({ especie: text(q, 'especie') ?? 'todas', ...page(q) })]],
       ['GET', /^\/v1\/ranking\/novatos$/, '/v1/ranking/novatos', (req, m, q) => [200, s.newcomerRanking({ especie: text(q, 'especie') ?? 'todas', ...page(q) })]],
@@ -634,6 +690,7 @@ export function createRelayServer({
       if (req.url.length > URL_LIMIT) throw new ProtocolError('nao_encontrado')
       const path = requestPath(req.url)
       if (path === null || req[HIDDEN_ROUTE] === true) throw new ProtocolError('nao_encontrado')
+      if (path === '/interno/social' && !socialGateway(req)) throw new ProtocolError('nao_encontrado')
       const url = new URL(req.url, 'http://relay.local')
       const candidates = routes.filter(([, re]) => re.test(path))
       const route = candidates.find(([method]) => method === req.method)

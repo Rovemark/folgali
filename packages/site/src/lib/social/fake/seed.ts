@@ -87,6 +87,7 @@ export function seedNetwork(r: Write, base: RoverProfile[]): void {
       estado: s.estado ? { estado: s.estado, em: new Date(min(20 + (p.handle.length * 37) % 200)).toISOString() } : null,
       desde: new Date(p.desde ?? now).getTime(), idioma: p.idioma ?? 'pt', baseFollowing: p.seguindo, baseFollowers: p.seguidores,
       ...(p.retratoImagem ? { retratoImagem: p.retratoImagem } : {}),
+      ...(p.mega ? { mega: p.mega } : {}),
     })
   }
   for (const n of NEW_ITEMS) {

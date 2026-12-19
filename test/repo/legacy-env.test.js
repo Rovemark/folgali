@@ -58,8 +58,9 @@ test('every RELAY_* and ISSUER_* name has its old name or was introduced after t
   const read = new Set()
   for (const f of files) for (const m of readFileSync(join(root, f), 'utf8').matchAll(/(?:env\.|['"`]|^\s+|ENV )((?:RELAY|ISSUER)_[A-Z0-9_]*[A-Z0-9])\b/gm)) read.add(m[1])
   // Introduced for private albums in 3739d12d, after the Portuguese env names were renamed.
+  // The Hangar @ link (open issuer asks the Hangar identity before handing out an @) came in 2026-12-09.
   // RELAY_BLOCK_FAILING_WRITES (optional write blocking) is newer than the rename too.
-  const addedAfterRename = new Set(['RELAY_ROVER_GALLERY_TOKEN', 'RELAY_BLOCK_FAILING_WRITES'])
+  const addedAfterRename = new Set(['RELAY_ROVER_GALLERY_TOKEN', 'ISSUER_HANGAR_IDENTITY', 'ISSUER_HANGAR_SECRET', 'RELAY_BLOCK_FAILING_WRITES'])
   for (const n of read) assert.ok(n in LEGACY_ENV || addedAfterRename.has(n), `${n} has no old name in LEGACY_ENV`)
 })
 

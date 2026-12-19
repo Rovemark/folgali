@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS objetos (
   autorizacao_id TEXT
 );
 CREATE INDEX IF NOT EXISTS objetos_autor ON objetos(autor, tipo, seq);
+CREATE INDEX IF NOT EXISTS objetos_postagens ON objetos(seq) WHERE tipo = 'postagem';
 CREATE INDEX IF NOT EXISTS objetos_alvo ON objetos(alvo);
 CREATE INDEX IF NOT EXISTS objetos_taxa_rover ON objetos(autor, recebido_em);
 CREATE INDEX IF NOT EXISTS objetos_taxa_emissor ON objetos(emissor, recebido_em);
@@ -130,6 +131,7 @@ CREATE TABLE IF NOT EXISTS comunidades (
   versao_id TEXT NOT NULL,
   encerrada_em INTEGER
 );
+CREATE INDEX IF NOT EXISTS comunidades_atividade ON comunidades(atividade_seq);
 CREATE INDEX IF NOT EXISTS comunidades_chave ON comunidades(chave_nome);
 CREATE INDEX IF NOT EXISTS comunidades_dono ON comunidades(dono);
 

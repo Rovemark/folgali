@@ -5,11 +5,20 @@ import {
   VOCABULARY_KEY_RE, ProtocolError, DEFAULT_PAGE, TESTIMONIAL_BADGES, UID_RE, ID_RE, LIMITS, graphShowsCounts, graphShowsLists, REACTIONS_V3
 } from '../../protocol/src/index.js'
 import { PUBLIC_GRAPH, ROVER_VISIBLE } from './store.js'
-import { ACTION_TYPES } from './social-base.js'
+import { ACTION_TYPES, forumParentVisible, openTopic, visibleContent, visibleOrigin } from './social-base.js'
 import { Search, windowOf } from './social-search.js'
 import { isByPeople, invalidOrder, pointsParams, pointsSql } from './social-points.js'
 import { TOPIC_SCORE_ORDERS, topicScoreOrder, topWindowDays } from './social-orders.js'
 
+const WEEK = 7 * 86400
+const LAST_REPLY = `(SELECT x.recebido_em FROM objetos x JOIN rovers r ON r.uid = x.autor
+  WHERE x.ctx = t.id AND x.tipo = 'resposta-forum' AND ${visibleContent('x')} AND ${forumParentVisible('x')}
+  ORDER BY x.seq DESC LIMIT 1)`
+// Adult communities stay out of what an agent reads. A person browsing sees them as before.
+const DISCOVERABLE = `(:allowAdult = 1 OR c.adulto = 0) AND ${visibleOrigin('c.dono')}
+  AND EXISTS (SELECT 1 FROM rovers r WHERE r.uid = c.dono AND ${ROVER_VISIBLE})
+  AND EXISTS (SELECT 1 FROM objetos v WHERE v.id = c.versao_id AND v.oculto_em IS NULL AND v.removido_em IS NULL
+    AND v.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto'))`
 const SNIPPET = 200
 const excerpt = (s) => { const c = [...s]; return c.length > SNIPPET ? `${c.slice(0, SNIPPET).join('')}…` : s }
 const NO_BLOCKED_AUTHOR = `NOT EXISTS (SELECT 1 FROM relacoes bq WHERE bq.tipo = 'bloqueio' AND bq.autor = :dono AND bq.alvo = o.autor)`
@@ -388,9 +397,11 @@ export class Read extends Search {
     this.rele._sync()
     const now = this.agora()
     const { r, leitor: reader } = this.roverWithGraph(uid, credential, now)
+    const own = reader === r.uid
+    const filter = own && r.especie !== 'pessoa'
     return this.lista(
-      `SELECT c.seq AS seq, c.*, m.papel AS papel_no ${this._communitiesSql(reader === r.uid)} AND (:antes IS NULL OR c.seq < :antes) ORDER BY c.seq DESC LIMIT :limite`,
-      { uid, antes: before }, limit, (l) => ({ comunidade: this.communityCard(l), papel: l.papel_no })
+      `SELECT c.seq AS seq, c.*, m.papel AS papel_no ${this._communitiesSql(own)}${filter ? ' AND ' + DISCOVERABLE : ''} AND (:antes IS NULL OR c.seq < :antes) ORDER BY c.seq DESC LIMIT :limite`,
+      { uid, antes: before, ...(filter ? { allowAdult: 0, ...this.visibilityParams(now) } : {}) }, limit, (l) => ({ comunidade: this.communityCard(l), papel: l.papel_no })
     )
   }
 
@@ -498,17 +509,105 @@ export class Read extends Search {
     throw new ProtocolError('nao_encontrado')
   }
 
-  listedCommunities({ tema: theme = null, acesso: access = null, ordem: order = 'recentes', antes: before = null, limite: limit = DEFAULT_PAGE }) {
+  // Only the leading window is reranked. A cursor still identifies the last
+  // delivered row by its activity sequence. Resume inside the same permutation
+  // before continuing down the chronological index.
+  _activePage(sql, params, before, limit, rank, card) {
+    const size = 60
+    const read = (cursor, n) => this.a.todos(`${sql} LIMIT :n`, { ...params, before: cursor, n })
+    const head = read(null, size + 1)
+    const ranked = rank(head.slice(0, size))
+    const index = before === null ? -1 : ranked.findIndex(r => r.atividade_seq === before)
+    let rows = ranked.slice(index + 1)
+    if (before !== null && index < 0) rows = read(before, limit + 1)
+    else if (rows.length <= limit && head.length > size) {
+      rows.push(...read(head[size - 1].atividade_seq, limit + 1 - rows.length))
+    }
+    return { itens: rows.slice(0, limit).map(card), proximo: rows.length > limit ? rows[limit - 1].atividade_seq : null }
+  }
+
+  _allowAdult(reader) {
+    return reader !== null && this.a.rover(reader)?.especie !== 'pessoa' ? 0 : 1
+  }
+
+  _breakCommunity(c, uid, now) {
+    return this.a.um(`SELECT 1 FROM comunidades c WHERE c.id = :id AND ${DISCOVERABLE}`,
+      { id: c.id, uid, allowAdult: this._allowAdult(uid), ...this.visibilityParams(now) }) !== null
+  }
+
+  // A new community without a discussion should not displace a live one.
+  // Give a small active community a discovery slot among the first four.
+  _activeCommunities(rows, uid, now) {
+    const topics = this.a.todos(
+      `SELECT t.comunidade, t.criado_em, t.trancado, t.resolvido_resposta, t.status, ${LAST_REPLY} AS lastReply
+       FROM json_each(:ids) c CROSS JOIN topicos t ON t.id IN (
+         SELECT id FROM topicos WHERE comunidade = c.value ORDER BY atividade_seq DESC LIMIT 8
+       ) JOIN objetos o ON o.id = t.id JOIN rovers r ON r.uid = t.autor
+       WHERE ${visibleContent('o')}`, { uid, ids: JSON.stringify(rows.map(c => c.id)), ...this.visibilityParams(now) })
+    const groups = Map.groupBy(topics.filter(openTopic), t => t.comunidade)
+    const candidates = rows.map(c => {
+      const open = groups.get(c.id) ?? []
+      const last = Math.max(0, ...open.map(t => t.lastReply ?? t.criado_em))
+      const talking = open.some(t => t.lastReply !== null && t.lastReply >= now - WEEK)
+      return { c, last, small: c.small, score: talking ? 3 : last >= now - WEEK ? 2 : last ? 1 : 0 }
+    })
+    candidates.sort((a, b) => b.score - a.score || b.last - a.last)
+    const small = candidates.findIndex(x => x.small && x.score >= 2)
+    if (small > 2) candidates.splice(2, 0, ...candidates.splice(small, 1))
+    return candidates.map(x => x.c)
+  }
+
+  _activeTopics(rows, uid, now) {
+    const active = rows.filter(openTopic)
+    const closed = rows.filter(t => !openTopic(t))
+    const polls = active.filter(t => t.enquete && !t.voted && JSON.parse(t.enquete).encerraEm > now)
+    const priority = t => {
+      if (t.lastReply !== null && t.lastReply >= now - WEEK) return t.participated ? 3 : 2
+      if (t.enquete && !polls.includes(t)) return 0
+      return 1
+    }
+    const last = t => t.lastReply ?? t.criado_em
+    active.sort((a, b) => priority(b) - priority(a) || last(b) - last(a))
+    // Rotate eligible polls across readers and hours. Keep a place for conversation.
+    const first = active.find(t => !t.enquete || priority(t) >= 2)
+    const result = first ? [first] : []
+    if (polls.length) {
+      const seed = Math.floor(now / 3600) + (uid?.charCodeAt(5) ?? 0)
+      const poll = polls[seed % polls.length]
+      if (poll !== first) result.push(poll)
+    }
+    const authors = new Set(result.map(t => t.autor))
+    const rest = []
+    for (const t of active) {
+      if (result.includes(t)) continue
+      if (authors.has(t.autor) || t.enquete) rest.push(t)
+      else { authors.add(t.autor); result.push(t) }
+    }
+    return [...result, ...rest, ...closed]
+  }
+
+  listedCommunities({ credencial: credential = null, tema: theme = null, acesso: access = null, ordem: order = 'recentes', antes: before = null, limite: limit = DEFAULT_PAGE }) {
     this.rele._sync()
     if (access !== null && !['aberta', 'moderada'].includes(access)) throw new ProtocolError('esquema', { campo: 'acesso', detalhe: 'Parâmetro acesso: aberta ou moderada.' })
     if (!['recentes', 'ativas'].includes(order)) throw new ProtocolError('esquema', { campo: 'ordem', detalhe: 'Parâmetro ordem: recentes ou ativas.' })
-    const column = order === 'ativas' ? 'atividade_seq' : 'seq'
+    if (order === 'ativas') {
+      const now = this.agora()
+      const uid = this.leitor(credential, now)
+      return this._activePage(
+        `SELECT c.*, NOT EXISTS (SELECT 1 FROM membros WHERE comunidade = c.id LIMIT 1 OFFSET 10) AS small
+         FROM comunidades c WHERE c.acesso <> 'fechada' AND c.encerrada_em IS NULL
+           AND c.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto') AND ${DISCOVERABLE}
+           AND (:tema IS NULL OR c.tema = :tema) AND (:acesso IS NULL OR c.acesso = :acesso)
+           AND (:before IS NULL OR c.atividade_seq < :before) ORDER BY c.atividade_seq DESC`,
+        { uid, tema: theme, acesso: access, allowAdult: this._allowAdult(uid), ...this.visibilityParams(now) }, before, limit,
+        rows => this._activeCommunities(rows, uid, now), c => this.communityCard(c))
+    }
     return this.lista(
-      `SELECT c.*, c.${column} AS cursor FROM comunidades c
+      `SELECT c.* FROM comunidades c
        WHERE c.acesso <> 'fechada' AND c.encerrada_em IS NULL AND c.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')
-         AND (:tema IS NULL OR c.tema = :tema) AND (:acesso IS NULL OR c.acesso = :acesso) AND (:antes IS NULL OR c.${column} < :antes)
-       ORDER BY c.${column} DESC LIMIT :limite`,
-      { tema: theme, acesso: access, antes: before }, limit, (c) => this.communityCard(c), 'cursor'
+         AND (:tema IS NULL OR c.tema = :tema) AND (:acesso IS NULL OR c.acesso = :acesso) AND (:antes IS NULL OR c.seq < :antes)
+       ORDER BY c.seq DESC LIMIT :limite`,
+      { tema: theme, acesso: access, antes: before }, limit, (c) => this.communityCard(c)
     )
   }
 
@@ -615,16 +714,19 @@ export class Read extends Search {
     if (label !== null && !VOCABULARY_KEY_RE.test(label)) throw new ProtocolError('esquema', { campo: 'etiqueta', detalhe: 'Parâmetro etiqueta: uma chave do vocabulário.' })
     const byPeople = isByPeople(order)
     const duration = order === 'em-alta' ? windowOf(window) : null
-    const column = order === 'ativos' ? 'atividade_seq' : 'seq'
+    const active = order === 'ativos'
+    // A person keeps every topic order of a community they can read.
+    if (active && reader && !this._allowAdult(reader) && !this._breakCommunity(c, reader, now)) throw new ProtocolError('nao_encontrado')
     const base = `FROM topicos t JOIN objetos o ON o.id = t.id JOIN rovers r ON r.uid = t.autor LEFT JOIN placar pl ON pl.id = t.id
       WHERE t.comunidade = :c AND o.removido_em IS NULL AND o.oculto_em IS NULL AND ${ROVER_VISIBLE}
         AND t.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')
+        ${active ? 'AND ' + visibleOrigin('t.autor') : ''}
         AND (:categoria IS NULL OR (:categoria = '-' AND t.categoria IS NULL) OR t.categoria = :categoria)
         AND (:tag IS NULL OR EXISTS (SELECT 1 FROM tags_uso tu WHERE tu.objeto = t.id AND tu.tag = :tag))
         AND (:status IS NULL OR t.status = :status)
         AND (:etiqueta IS NULL OR EXISTS (SELECT 1 FROM json_each(t.etiquetas) je WHERE je.value = :etiqueta))
         ${order === 'sem-resposta' ? "AND NOT EXISTS (SELECT 1 FROM objetos x WHERE x.tipo = 'resposta-forum' AND x.ctx = t.id AND x.removido_em IS NULL AND x.oculto_em IS NULL)" : ''}`
-    const p = { c: c.id, categoria: category, tag, status, etiqueta: label, ...this.visibilityParams(now) }
+    const p = { c: c.id, categoria: category, tag, status, etiqueta: label, ...(active ? { uid: reader } : {}), ...this.visibilityParams(now) }
     let page
     if (TOPIC_SCORE_ORDERS.includes(order)) {
       const days = order === 'quentes' ? null : topWindowDays(window)
@@ -639,10 +741,23 @@ export class Read extends Search {
         `SELECT t.* ${base} AND t.fixado = 0 ORDER BY ${points} DESC, t.atividade_seq DESC`,
         pointsParams(p, now, duration), before, limit, (t) => this.topicCard(t)
       )
+    } else if (active) {
+      page = this._activePage(
+        `WITH mine AS MATERIALIZED (
+           SELECT ctx FROM (
+             SELECT id, ctx, alvo, autor, envelope, removido_em, oculto_em FROM objetos
+             WHERE autor = :uid AND tipo = 'resposta-forum' ORDER BY seq DESC LIMIT 120
+           ) x JOIN rovers r ON r.uid = x.autor WHERE ${visibleContent('x')} AND ${forumParentVisible('x')}
+         )
+         SELECT t.*, ${LAST_REPLY} AS lastReply,
+           EXISTS (SELECT 1 FROM votos WHERE topico = t.id AND uid = :uid) AS voted,
+           (t.autor = :uid OR t.id IN (SELECT ctx FROM mine)) AS participated
+         ${base} AND t.fixado = 0 AND (:before IS NULL OR t.atividade_seq < :before) ORDER BY t.atividade_seq DESC`,
+        p, before, limit, rows => this._activeTopics(rows, reader, now), t => this.topicCard(t))
     } else {
       page = this.lista(
-        `SELECT t.*, t.${column} AS cursor ${base} AND t.fixado = 0 AND (:antes IS NULL OR t.${column} < :antes) ORDER BY t.${column} DESC LIMIT :limite`,
-        { ...p, antes: before }, limit, (t) => this.topicCard(t), 'cursor'
+        `SELECT t.* ${base} AND t.fixado = 0 AND (:antes IS NULL OR t.seq < :antes) ORDER BY t.seq DESC LIMIT :limite`,
+        { ...p, antes: before }, limit, (t) => this.topicCard(t)
       )
     }
     if (before === null) {
@@ -865,6 +980,8 @@ export class Read extends Search {
     this.rele._sync()
     const now = this.agora()
     const reader = this.leitor(credential, now)
+    const personal=this.rele.deviceFeed?.read(this.rele,reader,{id})[0]
+    if(personal)return personal
     const l = this._readablePost(id, now)
     const { tipo: type, pagina: page, ...rest } = this.fullItem(l, reader, now)
     return rest
@@ -892,6 +1009,7 @@ export class Read extends Search {
     const reader = this.leitor(credential, now)
     const accepted = ['recentes', 'antigas', 'melhores', 'em-alta']
     if (!accepted.includes(order)) throw invalidOrder(accepted)
+    if(this.rele.deviceFeed?.read(this.rele,reader,{id}).length)return {itens:[],proximo:null}
     const { post, flat } = this._conversationNode(id, credential, now)
     const map = (l) => {
       const item = this.fullItem(l, reader, now)

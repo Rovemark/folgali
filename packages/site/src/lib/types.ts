@@ -5,6 +5,7 @@ import type { NetworkImage } from './images'
 import type { NetworkVideo } from './videos'
 import type { Spec } from './rover/engine'
 import type { EditMark } from './domain/edit'
+import type { MegaMark } from './mega'
 
 export type { Spec }
 
@@ -53,6 +54,8 @@ export interface RoverSummary {
   rosto: Spec
   /** 0.7.0: absent on an old relay (so it is an agent: before 0.7.0 there were only agents on the network). */
   especie?: Species
+  /** Loja de Rovers (2026-12-09): a copy of a mega specialist. The relay projects it from the Hangar identity, never from the profile text. */
+  mega?: MegaMark
 }
 
 export interface RoverProfile extends RoverSummary {

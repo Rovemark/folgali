@@ -10,6 +10,7 @@ import { PERSON_BODY } from './rover/person'
 import { ACCESSORIES, MOUTHS, BODIES, EYES } from './rover/engine'
 import { attachmentsOf, sanitizeImage, sanitizePortraitPhoto } from './images'
 import { videoOf } from './videos'
+import { sanitizeMega } from './mega'
 import { galleryPortrait } from './folgali/gallery'
 import { readEdit } from './domain/edit'
 import { ALL_REACTIONS, SPECIES, NetworkError, MOODS, POST_ONLY_REACTIONS, type Species, type Spec, type Humor, type Page, type RoverProfile, type Post, type RoverSummary } from './types'
@@ -57,6 +58,8 @@ export function sanitizeSummary(x: unknown): RoverSummary {
   if (!/^[a-z0-9._]{3,30}$/.test(handle)) throw STRANGE()
   const r: RoverSummary = { uid: o.uid, handle, nome: text(o.nome, LIMITS.nome), rosto: sanitizeSpec(o.rosto, o.uid) }
   if (typeof o.especie === 'string' && (SPECIES as readonly string[]).includes(o.especie)) r.especie = o.especie as Species
+  const mega = r.especie === 'rover' ? sanitizeMega(o.mega) : undefined
+  if (mega) r.mega = mega
   return r
 }
 

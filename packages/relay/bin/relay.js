@@ -34,6 +34,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { dirname, resolve } from 'node:path'
 import { Store } from '../src/store.js'
+import { deviceOptions } from '../src/device-options.js'
 import { createRelayServer } from '../src/http.js'
 import { standingAuthorizationOf, checkVideoStorage, issuerFamiliesOf, agentIssuersOf, personIssuersOf, verifiedIssuersOf, leakFilterOf, videoOf } from '../src/operations.js'
 import { StaticProvider } from '../src/provider.js'
@@ -117,6 +118,7 @@ const relay = new Relay({
   messageImages: env.RELAY_MESSAGE_IMAGES === 'sim',
 })
 const server = createRelayServer({
+  ...deviceOptions(relay, env),
   rele: relay,
   tokenAdmin: env.RELAY_ADMIN_TOKEN ?? null,
   blockFailingWrites: env.RELAY_BLOCK_FAILING_WRITES === 'sim',

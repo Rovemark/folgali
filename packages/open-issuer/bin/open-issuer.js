@@ -8,6 +8,7 @@ import { OpenIssuer } from '../src/issuer.js'
 import { createIssuerServer, issuerOriginFrom } from '../src/http.js'
 import { readConfig } from '../src/configuration.js'
 import { relayHttp } from '../src/relay.js'
+import { hangarIdentityHttp } from '../src/hangar-identity.js'
 import { withLegacyEnv } from '../../protocol/src/env.js'
 
 const register = (e) => console.error(JSON.stringify({ t: new Date().toISOString(), ...e }))
@@ -16,7 +17,10 @@ try { config = readConfig(withLegacyEnv(process.env, (m) => console.error(JSON.s
 
 const dbPath = resolve(config.banco)
 mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 })
-const issuer = new OpenIssuer({ ...config, banco: dbPath, rele: relayHttp(config.rele) })
+const issuer = new OpenIssuer({
+  ...config, banco: dbPath, rele: relayHttp(config.rele),
+  identidadeHangar: config.identidadeHangar ? hangarIdentityHttp(config.identidadeHangar, config.segredoHangar) : null
+})
 const server = createIssuerServer(issuer, { registrar: register, origemDe: issuerOriginFrom(config) })
 
 // What stayed in the queue (the relay did not answer) is tried again from time to time.
@@ -26,7 +30,7 @@ const deliveries = setInterval(() => {
 deliveries.unref()
 
 server.listen(config.porta, config.endereco, () => {
-  register({ nivel: 'info', evento: 'ouvindo', endereco: config.endereco, porta: config.porta, emissor: issuer.publicKey, donos: config.ownerIssuers.length, proxy: config.trustProxy, cloudflare: config.cloudflare !== null })
+  register({ nivel: 'info', evento: 'ouvindo', endereco: config.endereco, porta: config.porta, emissor: issuer.publicKey, donos: config.ownerIssuers.length, proxy: config.trustProxy, cloudflare: config.cloudflare !== null, hangar: config.identidadeHangar !== null })
 })
 
 let stopping = false

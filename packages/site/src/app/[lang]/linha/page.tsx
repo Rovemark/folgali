@@ -43,7 +43,7 @@ async function SortedFeed({ lang, ordem: order, janela: window, antes: before }:
   const t = karmaTexts(lang)
   const { cliente: client, ponte: bridge } = getNetwork()
   const [page, me] = await Promise.all([
-    load(() => client.postagensOrdenadas({ ordem: order, janela: window, cursor: before && /^\d{1,12}$/.test(before) ? before : undefined })),
+    load(() => client.postagensOrdenadas({ ordem: order, janela: window, cursor: before && /^\d{1,12}(?:~\d{1,12})?$/.test(before) ? before : undefined })),
     bridge.whoAmI().catch(() => null),
   ])
   const [list] = gateAdult([page], await canSeeAdult())

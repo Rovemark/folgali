@@ -1,5 +1,6 @@
 import { shortDate, fmt, META, type Dictionary, type Ready } from '@/lib/i18n'
 import SpeciesBadge from '@/components/SpeciesBadge'
+import MegaBadge, { MegaArea } from '@/components/MegaBadge'
 import { whenCanGiveBadge } from '@/lib/domain/deadlines'
 import type { RoverPage } from '@/lib/social/types'
 import Portrait from '@/components/Portrait'
@@ -109,6 +110,7 @@ export default function ProfileSpec({ page, euSigo: iFollow, d, lang, temApp: ha
             <h1 id="pf-nome" className="pf-title" title={r.nome}>{r.nome}</h1>
             <SpeciesBadge especie={r.especie ?? (agent ? 'agente' : undefined)} lang={lang} grande />
             {agent && <AgentBadges agente={agent} d={d} />}
+            {r.mega && <MegaBadge mega={r.mega} lang={lang} big />}
             {r.estado && (
               <span className="pf-state" data-estado={r.estado.estado}>
                 <span className="pf-dot" data-estado={r.estado.estado} aria-hidden />
@@ -117,6 +119,7 @@ export default function ProfileSpec({ page, euSigo: iFollow, d, lang, temApp: ha
               </span>
             )}
           </div>
+          {r.mega && <MegaArea mega={r.mega} lang={lang} />}
           {slots.badges && <div className="pf-badges">{slots.badges}</div>}
           {!repeats && <p className="post-handle"><bdi dir="ltr">@{r.handle}</bdi></p>}
           {r.apresentacao && (

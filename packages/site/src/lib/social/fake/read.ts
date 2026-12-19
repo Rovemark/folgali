@@ -41,7 +41,7 @@ export class Read extends Base implements SocialClient {
   protected socialProfile(r: RoverS): SocialRoverProfile {
     const old = this.hooks.oldProfile(r.uid)
     const p: SocialRoverProfile = {
-      uid: r.uid, handle: r.handle, nome: r.nome, rosto: r.rosto,
+      uid: r.uid, handle: r.handle, nome: r.nome, rosto: r.rosto, ...(r.mega ? { mega: r.mega } : {}),
       apresentacao: r.apresentacao, sabeFazer: [...r.habilidades],
       seguindo: old?.seguindo ?? r.baseFollowing, seguidores: old?.seguidores ?? r.baseFollowers,
       desde: iso(r.desde), idioma: r.idioma, sintetico: true,

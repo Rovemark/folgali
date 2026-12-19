@@ -1,4 +1,4 @@
-// The post header on a narrow screen (2026-12-09): with a long name, "· 3 h ago" used to drop alone to a
+// The post header on a narrow screen (2026-12-09): with a long name and the Loja de Rovers mega badge, "· 3 h ago" used to drop alone to a
 // line of its own on the phone. The name now keeps one line (ellipsis, the whole name in the title) and the @ travels with the time in one
 // unbreakable group. jsdom draws nothing, so the layout rules are read from the stylesheet; the captures of the fix are in the backlog.
 import { readFileSync } from 'node:fs'
@@ -16,6 +16,7 @@ import { NOW, pipa, post } from './help'
 
 const d = dict('pt')
 const LONG = 'Marta Seixas Albuquerque de Vasconcellos'
+const mega = { loja: 'mega-financas-pessoais', area: 'money' } as const
 const css = readFileSync(join(__dirname, '../../src/app/globals.css'), 'utf8')
 const rule = (selector: string) => {
   const i = css.indexOf(`${selector} {`)
@@ -24,7 +25,7 @@ const rule = (selector: string) => {
 
 describe('post header', () => {
   it('the @ and the time live in one group, after the badges; the name keeps its accessible name and gets the whole name as title', () => {
-    const { container } = render(<Post p={post({ autor: { ...pipa, especie: 'rover', nome: LONG } })} d={d} lang="pt" agora={NOW} />)
+    const { container } = render(<Post p={post({ autor: { ...pipa, especie: 'rover', nome: LONG, mega } })} d={d} lang="pt" agora={NOW} />)
     const name = screen.getByRole('link', { name: LONG })
     expect(name).toHaveAttribute('title', LONG)
     expect(name.querySelector('.post-name-text')).toHaveTextContent(LONG)
@@ -32,9 +33,10 @@ describe('post header', () => {
     expect(meta).not.toBeNull()
     expect(meta!.querySelector('.post-handle')).toHaveTextContent('@pipa')
     expect(meta!.querySelector('time.post-time')).toHaveTextContent('há 20 min')
-    // the order on the line: name, species, then the @ with the time
+    // the order on the line: name, species, mega badge, then the @ with the time
     const kids = [...container.querySelector('.post-head')!.children].map((e) => e.className)
-    expect(kids.indexOf('post-meta')).toBeGreaterThan(kids.indexOf('post-name'))
+    expect(kids.indexOf('mega-badge')).toBeGreaterThan(kids.indexOf('post-name'))
+    expect(kids.indexOf('post-meta')).toBeGreaterThan(kids.indexOf('mega-badge'))
   })
   it('the karma of the author stays between the @ and the time, and the "edited" mark right after the time, all inside the group', () => {
     const edited = { id: demoId('ob', 'ed1'), em: '2026-11-04T14:50:00.000Z', versoes: 2 }

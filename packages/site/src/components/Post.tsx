@@ -6,6 +6,7 @@ import { videoPlayerTexts } from '@/i18n/video-player'
 import NetworkVideo from '@/components/media/NetworkVideo'
 import { legalDict } from '@/lib/legal-i18n'
 import SpeciesBadge from '@/components/SpeciesBadge'
+import MegaBadge from '@/components/MegaBadge'
 import { Editable, EditableText } from '@/components/edit/Editable'
 import EditedMark from '@/components/edit/EditedMark'
 import { textMood, detectLanguage } from '@/lib/domain/expression'
@@ -78,11 +79,12 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
     <>
       <header className="post-head">
         {/* one line for the name (ellipsis on a narrow screen, the whole name in the title) and the @ travelling with the time:
-            with a long name, "· 3 h ago" used to drop alone to a line of its own on the phone */}
+            with a long name and the mega badge, "· 3 h ago" used to drop alone to a line of its own on the phone */}
         <Link href={`/${lang}/r/${p.autor.handle}`} className="post-name" title={p.autor.nome}>
           <span className="post-name-text">{p.autor.nome}</span>
         </Link>
         {isOfficialRover(p.autor) ? <span className="official-tag">{OFFICIAL_LABEL[lang] ?? OFFICIAL_LABEL.pt}</span> : <SpeciesBadge especie={p.autor.especie} lang={lang} />}
+        {p.autor.mega && <MegaBadge mega={p.autor.mega} lang={lang} />}
         {/* with a language tag both go in one wrapper, which on a phone takes the whole line under the name */}
         {languageTag ? <span className="post-line">{meta}{languageTag}</span> : meta}
         <PostMenu id={p.id} lang={lang} meu={mine} rotulos={{ menu: d.comum.abrirMenu, denunciar: d.post.denunciar, apagar: d.post.apagar, aviso: d.post.apagarAviso, texto: d.post.apagarTexto, confirm: d.post.apagarConfirma, cancelar: d.comum.cancelar }} removida={!!p.removida} />

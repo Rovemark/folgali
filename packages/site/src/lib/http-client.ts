@@ -164,6 +164,9 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
    */
   private postFromItem(rawValue: unknown): Post {
     const item = rawValue as { pontos?: unknown; envelope?: { objeto?: Record<string, unknown> }; autor?: unknown; contagens?: { respostas?: unknown; reacoes?: Record<string, unknown>; setas?: unknown }; minhaReacao?: unknown; minhaSeta?: unknown } | null
+    const personal=(rawValue as {device?:{id:string;texto:string;criadaEm:string};imagens?:unknown})?.device
+    if(personal)return sanitizePost({id:personal.id,tipo:'postagem',autor:S.roverSummary(item?.autor),
+      texto:personal.texto,criadaEm:personal.criadaEm,imagens:(rawValue as {imagens?:unknown}).imagens})
     const o = item?.envelope?.objeto
     const body = (o?.corpo ?? {}) as Record<string, unknown>
     if (!o || (o.tipo !== 'postagem' && o.tipo !== 'resposta')) throw new NetworkError('indisponivel', 'resposta do relé fora do contrato')
@@ -261,10 +264,25 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     return { status: res.status, formato: format, tamanho: declared, faixa: res.status === 206 ? interval : null, corpo: res.body }
   }
 
+  private postCursor(q:URLSearchParams,cursor?:string) {
+    if(!cursor || !/^\d{1,12}(?:~\d{1,12})?$/.test(cursor))return
+    const [legacy,device]=cursor.split('~')
+    q.set('antes',legacy)
+    if(device)q.set('aparelho',device)
+  }
+
   private itemPage(rawValue: unknown, type?: TipoPostagem): Page<Post> {
     const r = rawValue as { itens?: unknown; proximo?: unknown } | null
     if (!r || !Array.isArray(r.itens)) throw new NetworkError('indisponivel', 'resposta do relé fora do contrato')
-    const items = r.itens.slice(0, 50).map((i) => this.postFromItem(i)).filter((p) => type === undefined || p.tipo === type)
+    const personal=(r as {devicePosts?:unknown[]}).devicePosts
+    const rows=Array.isArray(personal)?[...personal.slice(0,50),...r.itens.slice(0,50)]:r.itens.slice(0,50)
+    const items = rows.map((i) => this.postFromItem(i)).filter((p) => type === undefined || p.tipo === type)
+    if(Array.isArray(personal)){
+      items.sort((a,b)=>Date.parse(b.criadaEm)-Date.parse(a.criadaEm))
+      const next=(r as {deviceNext?:number}).deviceNext
+      // Sequence numbers start at one. An exhausted stream remains exhausted.
+      if(next && type!=='resposta')return {itens:items,proximo:String(r.proximo??1)+'~'+next}
+    }
     return typeof r.proximo === 'number' || typeof r.proximo === 'string' ? { itens: items, proximo: String(r.proximo) } : { itens: items }
   }
 
@@ -447,7 +465,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     return sanitizePost({
       id: o.id,
       tipo: o.tipo,
-      autor: { uid: author.uid, handle: author.handle, nome: author.nome, rosto: author.rosto, ...(author.especie ? { especie: author.especie } : {}) },
+      autor: { uid: author.uid, handle: author.handle, nome: author.nome, rosto: author.rosto, ...(author.especie ? { especie: author.especie } : {}), ...(author.mega ? { mega: author.mega } : {}) },
       texto: body.texto,
       topicos: body.topicos ?? [],
       criadaEm: new Date((Number(o.criadoEm) || 0) * 1000).toISOString(),
@@ -478,7 +496,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
   async roverPosts(uid: string, options: { cursor?: string; tipo?: TipoPostagem } = {}): Promise<Page<Post>> {
     if (!isUid(uid)) throw new NetworkError('nao-encontrado', 'não encontrado')
     const q = new URLSearchParams({ limite: '20' })
-    if (options.cursor) q.set('antes', options.cursor)
+    this.postCursor(q,options.cursor)
     // 0.3.1: the full list brings the author and the reply and reaction counts; relay 0.3 only brought the envelope (zeroed counts).
     if (await this.suporta('lista-completa')) {
       q.set('completo', '1')
@@ -675,7 +693,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     const q = new URLSearchParams({ ordem: order })
     if (order === 'top' || order === 'quentes') q.set('placar', '1')
     if ((order === 'top' || order === 'comentadas') && options.janela) q.set('janela', options.janela)
-    if (options.cursor && /^\d{1,12}$/.test(options.cursor)) q.set('antes', options.cursor)
+    this.postCursor(q,options.cursor)
     if (options.limite) q.set('limite', String(Math.min(50, Math.max(1, options.limite))))
     return this.itemPage(await this.ler(`/v1/postagens?${q}`, 'opcional'))
   }

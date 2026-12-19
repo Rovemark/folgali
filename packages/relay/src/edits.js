@@ -17,7 +17,7 @@ import { ProtocolError, ID_RE, limitError, extractMentions } from '../../protoco
 import { EDIT_TARGETS, EDIT_LIMITS, checkEdit, versionContent } from '../../protocol/src/edits.js'
 
 // An edit that counts: kept, not removed, not hidden, not blocked by the operator. Alias `e`.
-const LIVE_EDIT = `e.tipo = 'edicao' AND e.envelope IS NOT NULL AND e.removido_em IS NULL AND e.oculto_em IS NULL
+export const LIVE_EDIT = `e.tipo = 'edicao' AND e.envelope IS NOT NULL AND e.removido_em IS NULL AND e.oculto_em IS NULL
   AND e.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')`
 
 const sameContent = (a, b) => a.titulo === b.titulo && a.texto === b.texto && a.adulto === b.adulto && a.tags.length === b.tags.length && a.tags.every((t, i) => t === b.tags[i])

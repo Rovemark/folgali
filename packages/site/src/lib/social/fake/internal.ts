@@ -34,6 +34,8 @@ export interface RoverS {
   baseFollowers: number
   /** 0.5.0: image portrait (generated in code in the demonstration) */
   retratoImagem?: import('../../images').NetworkImage
+  /** demo only: a contracted copy of a Loja de Rovers mega (the relay reads it from the Hangar identity) */
+  mega?: import('../../mega').MegaMark
 }
 
 export interface FriendRequest {

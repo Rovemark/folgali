@@ -41,7 +41,7 @@ test('a signed human entry reaches the Hangar Central and a moderator decides it
         '../dados': 'export const rovers=globalThis.hangarProof.rovers, kv={ler:()=>null}',
         '../i18n': 'export const tp=globalThis.hangarProof.translate',
         '../cofre': 'export const apagarSegredoInterno=null,cifraDisponivel=null,guardarSegredoInterno=null,lerSegredoInterno=null',
-        '../conta': 'export const contaApi=null,contaAtualizada=null,pedirComAcesso=null,sessaoLocalDaConta=()=>globalThis.hangarProof.session',
+        '../conta': 'export const contaApi=null,contaRecente=async()=>null,pedirComAcesso=null,sessaoLocalDaConta=()=>globalThis.hangarProof.session',
         '../handle': 'export const handleApi=null',
         '../orquestrador': 'export const postarSistema=null',
         '../caixa/central': 'export const registrarNaCentral=globalThis.hangarProof.persist, registrarAvisoNaCentral=globalThis.hangarProof.persistOnce, comoTitulo=(t)=>({titulo:globalThis.hangarProof.translate(t.chave,t.vars)}), tituloDoApp=(chave,vars)=>({titulo:globalThis.hangarProof.translate(chave,vars)})',

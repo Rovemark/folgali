@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { HttpClient } from '@/lib/http-client'
 import { normalizeSearch } from '@/lib/social/term'
+import type { ConversationHit } from '@/lib/social/types'
 import { dict } from '@/lib/i18n'
 import ConversationResults from '@/components/pages/ConversationResults'
 import SocialText from '@/components/social/SocialText'
@@ -18,6 +19,12 @@ it('loads all sections once and renders escaped text with a local reply link', a
   expect(screen.getByRole('link')).toHaveAttribute('href', '/pt/p/' + id)
   expect(document.querySelector('img')).toBeNull()
   expect(document.querySelector('mark')).toHaveTextContent('apricot')
+})
+it('names each result in the singular', () => {
+  const kinds = [['postagem', 'Postagem'], ['resposta', 'Resposta'], ['resposta-forum', 'Resposta'], ['topico', 'Tópico']] as const
+  const items = kinds.map(([tipo], i) => ({ ...hit, tipo, topico: null, id: 'ob_' + 'ABCD'.charAt(i).repeat(43), texto: 'apricot' })) as unknown as ConversationHit[]
+  render(<ConversationResults items={items} term="apricot" d={dict('pt')} lang="pt" />)
+  expect([...document.querySelectorAll('.topic-mini-meta')].map(e => e.textContent)).toEqual(kinds.map(([, label]) => label + ' · @orion'))
 })
 it('preserves hyphens and refuses foreign result destinations', async () => {
   render(<SocialText lang="pt" saindo="" texto="#Red-sky" />)

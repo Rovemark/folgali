@@ -8,6 +8,7 @@
 import { defaultPortrait, galleryCover, galleryPortrait } from '@/lib/folgali/gallery'
 import { attachmentsOf, sanitizeImage, sanitizePortraitPhoto } from '../images'
 import { videoOf } from '../videos'
+import { sanitizeMega } from '../mega'
 import { faceByUid } from '../domain/expression'
 import { PERSON_BODY } from '../rover/person'
 import { SPECIES, type Species } from '../types'
@@ -210,7 +211,11 @@ export function roverSummary(x: unknown): RoverSummary {
   const photo = sanitizePortraitPhoto(o.imagem) ?? sanitizePortraitPhoto(o.retratoImagem)
   if (photo) face.imagem = photo
   else if (species === 'pessoa' && face.corpo === PERSON_BODY) face.retratoConta = id
-  return species ? { uid: id, handle: h, nome: name || h, rosto: face, especie: species } : { uid: id, handle: h, nome: name || h, rosto: face }
+  const card: RoverSummary = species ? { uid: id, handle: h, nome: name || h, rosto: face, especie: species } : { uid: id, handle: h, nome: name || h, rosto: face }
+  // Loja de Rovers: the mega badge only on a Hangar rover, and only in the closed shape
+  const mega = species === 'rover' ? sanitizeMega(o.mega) : undefined
+  if (mega) card.mega = mega
+  return card
 }
 
 /** 0.7.0: the author's species, if it is one of the three; anything else (or `null`, for someone who left) becomes `undefined`. */

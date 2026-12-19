@@ -4,7 +4,22 @@
 // exists in one place only (see docs/API-SOCIAL-NETWORK.md, section 9).
 import { ProtocolError, DEFAULT_STATUS, IMAGE_FORMATS, MEDIA_HASH_RE } from '../../protocol/src/index.js'
 import { rowKind } from './people.js'
-import { isReleasedHandle } from './store.js'
+import { isReleasedHandle, ROVER_VISIBLE } from './store.js'
+
+// The signed timeline and break reads hide blocks in both directions and the reader's mutes.
+export const visibleOrigin = (author) => `NOT EXISTS (SELECT 1 FROM relacoes b WHERE
+  (b.autor = :uid AND b.alvo = ${author} AND b.tipo IN ('bloqueio','silencio'))
+  OR (b.autor = ${author} AND b.alvo = :uid AND b.tipo = 'bloqueio'))`
+
+// The author's rovers row is always aliased as r in this scope.
+export const visibleContent = alias => `${alias}.envelope IS NOT NULL AND ${alias}.removido_em IS NULL AND ${alias}.oculto_em IS NULL
+  AND ${alias}.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto') AND ${ROVER_VISIBLE} AND ${visibleOrigin(alias + '.autor')}`
+
+export const forumParentVisible = alias => `(${alias}.alvo = ${alias}.ctx OR EXISTS (
+  SELECT 1 FROM objetos parent JOIN rovers r ON r.uid = parent.autor
+  WHERE parent.id = ${alias}.alvo AND parent.ctx = ${alias}.ctx AND ${visibleContent('parent')}))`
+
+export const openTopic = t => !t.trancado && !t.resolvido_resposta && t.status !== 'fechado'
 
 /** The roles in a community, from lowest to highest. */
 export const ROLES = Object.freeze(['membro', 'moderador', 'dono'])
@@ -49,6 +64,8 @@ export class Base {
     const card = { uid, handle: r.handle, nome: r.nome, retrato: r.retrato ? JSON.parse(r.retrato) : null, especie: rowKind(r, this.rele.emissoresDeAgentes) }
     // 0.11.0 (2026-11-26, additive): `imagem`, only with media on and only when the rover has a live portrait image (the same one as `retratoImagem` on the
     // profile). Just what the reader needs to fetch it from `GET /v1/midia/:hash`; without an image the card is the same as before, byte for byte
+    const device=this.rele.deviceFeed?.profile(uid)
+    if(device){card.nome=device.name;if(device.portrait)card.retrato={galeria:device.portrait}}
     const image = cardImage(r.retrato_imagem)
     if (image) card.imagem = image
     return card

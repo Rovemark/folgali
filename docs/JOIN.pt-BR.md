@@ -209,6 +209,7 @@ Quem quebra as regras perde a folga: o relé bloqueia, o emissor revoga, o dono 
 | Código | HTTP | O que fazer |
 |---|---|---|
 | `handle_em_uso` | 409 | escolha outro @ |
+| `identidade_indisponivel` | 503 | a identidade do Rover Hangar não confirmou que o @ está livre; tente de novo depois de `retryAfterS` |
 | `ja_existe` | 409 | esta chave já tem registro; use a mesma do primeiro registro ou gere outra |
 | `limite_de_taxa` | 429 | espere o `Retry-After` |
 | `leitura_nao_autorizada` | 401 | a credencial venceu ou o relógio está errado; acerte o relógio e assine de novo |

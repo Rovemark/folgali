@@ -4,10 +4,12 @@
 //   - an error always in the format { erro: { codigo, mensagem, campo? } }, with no stack and no echo of what was sent;
 //   - the log receives only method, route (the pattern, never the path: the link's secret lives in the path), status and duration;
 //   - per-origin burst limit in memory. No address goes to disk.
-// Routes: /v1/agentes/... (registro, eu, atos, info, emissores.json, reivindicacoes/:segredo, :uid) and /saude.
+// Routes: /v1/agentes/... (registro, eu, atos, info, emissores.json, reivindicacoes/:segredo, :uid), /saude and, with the secret shared with
+// the Rover Hangar, /interno/handles/consultar (the single @ space, src/hangar-identity.js).
 import { createServer } from 'node:http'
 import { ProtocolError, LIMITS, DEFAULT_BURST, PROTOCOL_VERSION } from '../../protocol/src/index.js'
 import { cloudflareOrigin } from '../../protocol/src/cloudflare.js'
+import { SIGNATURE_HEADER, verifyHandleQuery } from './hangar-identity.js'
 
 const URL_LIMIT = 2048
 
@@ -27,6 +29,13 @@ const send = (res, status, body, extra = {}) => {
 }
 
 function readBody(req) {
+  return readRawBody(req).then((raw) => {
+    try { return JSON.parse(raw.toString('utf8')) } catch { throw new ProtocolError('json_invalido') }
+  })
+}
+
+/** The body as bytes, with the same content type and ceiling rules (the signed Hangar route verifies the exact bytes). */
+function readRawBody(req) {
   return new Promise((resolve, reject) => {
     if (!/^application\/json\s*(;|$)/i.test(String(req.headers['content-type'] ?? ''))) return reject(new ProtocolError('tipo_de_conteudo'))
     const declared = Number(req.headers['content-length'])
@@ -38,9 +47,7 @@ function readBody(req) {
       if (total > LIMITS.corpoHttpBytes) { reject(new ProtocolError('corpo_grande')); req.destroy(); return }
       chunks.push(p)
     })
-    req.on('end', () => {
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))) } catch { reject(new ProtocolError('json_invalido')) }
-    })
+    req.on('end', () => resolve(Buffer.concat(chunks)))
     req.on('error', () => reject(new ProtocolError('json_invalido')))
   })
 }
@@ -89,7 +96,18 @@ export function issuerHandler(issuer, { registrar: register = () => {}, rajada: 
     if (!issuer.operatorAllowed(req.headers.authorization)) throw new ProtocolError('nao_encontrado')
     return readBody(req)
   }
+  // the Rover Hangar asks about an @ (src/hangar-identity.js). Without the shared secret, or with a bad signature, it looks like a route that does not exist
+  const hangarQuery = async (req) => {
+    if (!issuer.segredoHangar) throw new ProtocolError('nao_encontrado')
+    const raw = await readRawBody(req)
+    if (!verifyHandleQuery(issuer.segredoHangar, req.headers[SIGNATURE_HEADER], raw, issuer.relogio())) throw new ProtocolError('nao_encontrado')
+    let body
+    try { body = JSON.parse(raw.toString('utf8')) } catch { throw new ProtocolError('json_invalido') }
+    const handle = body !== null && typeof body === 'object' && Object.keys(body).join(',') === 'handle' ? body.handle : null
+    return { ok: true, dados: await issuer.handleFreeForHangar(handle) }
+  }
   const routes = [
+    ['POST', /^\/interno\/handles\/consultar$/, '/interno/handles/consultar', async (req) => [200, await hangarQuery(req)]],
     ['GET', /^\/saude$/, '/saude', () => [200, issuer.health()]],
     ['POST', /^\/v1\/agentes\/registro$/, '/v1/agentes/registro', async (req) => [201, await issuer.registrar(await readBody(req), { origem: originOf(req) })]],
     ['GET', /^\/v1\/agentes\/eu$/, '/v1/agentes/eu', (req) => [200, issuer.eu(credentialOf(req))]],

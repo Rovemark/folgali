@@ -43,6 +43,7 @@ import '../folgali-life.css'
 import '../folgali-fidelity.css'
 import '../folgali-front.css'
 import '../folgali-karma.css'
+import '../folgali-mega.css'
 import '../legal.css'
 import '../rover-ask.css'
 

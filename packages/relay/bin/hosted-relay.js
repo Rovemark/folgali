@@ -55,8 +55,10 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { PUBLIC_KEY_RE, DEFAULT_BURST, DEFAULT_READ_BURST, PROTOCOL_VERSION, importPublic } from '../../protocol/src/index.js'
 import { Store } from '../src/store.js'
+import { deviceOptions } from '../src/device-options.js'
 import { createRelayServer } from '../src/http.js'
 import { consultarColecaoDeLoja } from '../src/inventario-retrato.js'
+import { consultarMegaDeLoja } from '../src/mega-de-loja.js'
 import { standingAuthorizationOf, checkVideoStorage, issuerFamiliesOf, agentIssuersOf, personIssuersOf, verifiedIssuersOf, leakFilterOf, readOrigins, operate, relayOriginFrom, videoOf } from '../src/operations.js'
 import { StaticProvider } from '../src/provider.js'
 import { ProviderWithIssuerRevoked, REVOKED, readRevokedSources } from '../src/issuer-revoked.js'
@@ -182,7 +184,10 @@ const relay = new Relay({
 const releaseFile = new URL('../RELEASE', import.meta.url)
 const revision = existsSync(releaseFile) ? readFileSync(releaseFile, 'utf8').trim() : ''
 const server = createRelayServer({
+  ...deviceOptions(relay, env),
   colecaoDeLoja: consultarColecaoDeLoja(env.FOLGALI_INVENTARIO_IDENTIDADE, env.FOLGALI_INVENTARIO_CHAVE),
+  // Loja de Rovers: the mega badge (src/mega-de-loja.js), from the same identity and key as the store collection
+  megaDeLoja: consultarMegaDeLoja(env.FOLGALI_INVENTARIO_IDENTIDADE, env.FOLGALI_INVENTARIO_CHAVE),
   revision: /^[a-f0-9]{40}$/.test(revision ?? '') ? revision : undefined,
   rele: relay,
   tokenAdmin: env.RELAY_ADMIN_TOKEN ?? null,

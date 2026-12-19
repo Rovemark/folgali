@@ -25,6 +25,7 @@ import {
   privateKeyFromSeed, publicKeyOf, readCredentialMatches, createHandleAttestation, createTimeOffBundle, createPersonPolicy,
   createAuthorizationRevocation, readReadCredential, toB64u, validateOwnerAct, validateAgentRecord
 } from '../../protocol/src/index.js'
+import { HANDLE_RE } from '../../protocol/src/objects.js'
 import { originBlocks } from './origin.js'
 
 const SCHEMA = `
@@ -112,10 +113,14 @@ export class OpenIssuer {
    * @param {string} o.linkDeReivindicacao  the owner's page, e.g. https://folgali.com/reivindicar/ (the secret goes at the end)
    * @param {{ handleFree(handle: string): Promise<boolean>, deliver(declaration: object): Promise<'entregue'|'desconhecido'|'recusada'> } | null} [o.rele]
    *   the relay this issuer serves (`relayHttp` in production, `localRelay` in tests). Without it, the @ is only checked here and nothing is delivered
+   * @param {{ handleFree(handle: string): Promise<boolean> } | null} [o.identidadeHangar]
+   *   the Rover Hangar identity, the other half of the single @ space (`hangarIdentityHttp`, src/hangar-identity.js). Without it, the @ is only
+   *   checked here and on the relay
+   * @param {Buffer | null} [o.segredoHangar]  the secret the Hangar signs its own @ queries with (`POST /interno/handles/consultar`). Without it the route is 404
    * @param {string} [o.banco]           the SQLite file of its own (default: memory)
    * @param {() => number} [o.relogio]
    */
-  constructor({ chavePrivada: privateKey, segredo: secret, ownerIssuers, claimLink, rele: relay = null, banco: dbPath = ':memory:', relogio: clock = () => Math.floor(Date.now() / 1000), tokenDaCasa: houseToken = null }) {
+  constructor({ chavePrivada: privateKey, segredo: secret, ownerIssuers, claimLink, rele: relay = null, identidadeHangar: hangarIdentity = null, segredoHangar: hangarSecret = null, banco: dbPath = ':memory:', relogio: clock = () => Math.floor(Date.now() / 1000), tokenDaCasa: houseToken = null }) {
     if (houseToken !== null && (typeof houseToken !== 'string' || houseToken.length < 32)) throw new Error('o token da casa precisa ter pelo menos 32 caracteres')
     this._houseToken = houseToken ? createHash('sha256').update(houseToken).digest() : null
     if (!Buffer.isBuffer(secret) || secret.length < 32) throw new Error('o segredo do emissor aberto precisa ter pelo menos 32 bytes')
@@ -133,6 +138,9 @@ export class OpenIssuer {
     this.db.exec(SCHEMA)
     this.provedor = new OpenIssuerProvider(this)
     this.rele = relay
+    if (hangarSecret !== null && (!Buffer.isBuffer(hangarSecret) || hangarSecret.length < 32)) throw new Error('o segredo compartilhado com o Rover Hangar precisa ter pelo menos 32 bytes')
+    this.identidadeHangar = hangarIdentity
+    this.segredoHangar = hangarSecret
     this._origins = new Map() // origin block (IPv4 as a whole, IPv6 by /64, /56 and /48) -> instants of the accepted registrations (memory only)
     this._queue = Promise.resolve() // registration, acts and pending deliveries, one at a time: nothing crosses in the middle of a wait
   }
@@ -163,7 +171,8 @@ export class OpenIssuer {
 
   _limits(a) { return { postagensPorDia: a.postagens_dia, comentariosPorDia: a.comentarios_dia } }
 
-  async _handleTaken(handle) {
+  /** Is the @ taken on folgali's side: reserved, the house's, an agent here (any state but expired) or a rover on the relay. */
+  async _takenHere(handle) {
     if (RESERVED_HANDLES.includes(handle) || HOUSE_HANDLES.includes(handle)) return true
     if (this._one("SELECT 1 AS x FROM agentes WHERE handle = :handle AND situacao <> 'expirado'", { handle })) return true
     if (!this.rele) return false
@@ -173,6 +182,24 @@ export class OpenIssuer {
       // without knowing whether the @ belongs to a rover on the relay, it does not issue: the agent would be left with an attestation the relay refuses
       throw new ProtocolError('rele_indisponivel', { retryAfterS: 30 })
     }
+  }
+
+  /** Taken here, or taken in the Rover Hangar (src/hangar-identity.js): the @ is one space for both. */
+  async _handleTaken(handle) {
+    if (await this._takenHere(handle)) return true
+    if (!this.identidadeHangar) return false
+    try {
+      return !(await this.identidadeHangar.handleFree(handle))
+    } catch {
+      // without knowing whether the Hangar promised this @ (a rover contracted in the Loja de Rovers, for one), it does not give it away
+      throw new ProtocolError('identidade_indisponivel', { retryAfterS: 30 })
+    }
+  }
+
+  /** The Hangar asks about an @ before giving it (`POST /interno/handles/consultar`, signed). Only folgali's side: never asks the Hangar back. */
+  async handleFreeForHangar(handle) {
+    if (typeof handle !== 'string' || !HANDLE_RE.test(handle)) throw new ProtocolError('esquema', { campo: 'handle', detalhe: 'Envie exatamente { handle } com um @ válido.' })
+    return { livre: !(await this._takenHere(handle)) }
   }
 
   /** The uid has 128 random bits. The relay never saw a uid of this issuer before the claim. */

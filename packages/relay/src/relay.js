@@ -167,7 +167,7 @@ export class Relay {
    * Receives an envelope `{ objeto, atestado?, aprovacao? }`.
    * @returns {{ estado: 'aceito' | 'duplicado' | 'recebida', id: string }}  throws ProtocolError when it refuses
    */
-  aceitar(envelope) {
+  aceitar(envelope,commit = null) {
     this._sync()
     const now = this.relogio()
     const f = ENVELOPE_SCHEMA(envelope, 'envelope')
@@ -240,7 +240,15 @@ export class Relay {
     const effect = this._typeRules(obj, now, stored)
     this._checkRate(obj, effective.emissor, now, authorization, stored, effect, effective.especie)
 
-    this.store.transaction(() => this._write({ obj, aprovacao: approval, autorizacao: authorization, effective, newAttestation, stored, efeito: effect, agora: now }))
+    // Pending automatic writes can outlive the host. Never let the legacy queue
+    // turn an expired, paused or revoked visit into an unmetered publication.
+    if(!commit && !approval && this.fromPhone?.(obj.autor) &&
+      (authorization || ['reacao','seta'].includes(obj.tipo)))throw new ProtocolError('autorizacao_nao_aceita')
+    if(!commit && !approval && this.requiresVisit?.(obj.autor) &&
+      ['postagem','resposta','recado','resposta-forum','reacao','seta'].includes(obj.tipo))
+      throw new ProtocolError('autorizacao_nao_aceita')
+    const persist=commit??(work=>this.store.transaction(work))
+    persist(() => this._write({ obj, aprovacao: approval, autorizacao: authorization, effective, newAttestation, stored, efeito: effect, agora: now }))
     // 0.5.0: a file left without an object that cites it disappears at once (removal, replaced portrait, leaving the network)
     if (this.midia && (obj.tipo === 'remocao-pelo-autor' || obj.tipo === 'imagem')) this.midia.collect(now)
     // 0.11.0 part 3: a video file nothing cites any more leaves the store (in the background: the store may be remote)
@@ -661,7 +669,7 @@ export class Relay {
     this._visitorOrigins.delete(key)
     this._visitorOrigins.set(key, recent)
     while (this._visitorOrigins.size > 100_000) this._visitorOrigins.delete(this._visitorOrigins.keys().next().value)
-    const target = a.objeto(targetId)
+    const target = this._reportTarget(targetId, null)
     if (target && target.removido_em === null && this.social.readableSpace(target, null)) {
       const ofTarget = a.um("SELECT COUNT(*) AS n FROM denuncias WHERE alvo = :alvo AND pseudonimo LIKE 'visitante:%' AND criado_em > :desde", { alvo: target.id, desde: now - 86400 }).n
       if (ofTarget < VISITOR_REPORT.perTargetPerDay) {
@@ -675,6 +683,13 @@ export class Relay {
     return { estado: 'recebida' }
   }
 
+  _reportTarget(id, reader) {
+    const legacy = this.store.objeto(id)
+    if (legacy || !this.deviceFeed) return legacy
+    const post = this.deviceFeed.read(this, reader, { id })[0]
+    return post ? { id, autor: post.autor.uid, tipo: 'postagem', ctx: null, removido_em: null } : null
+  }
+
   _receiveReport(obj, now) {
     const a = this.store
     const pseudonym = this._pseudonym(obj.autor)
@@ -682,7 +697,7 @@ export class Relay {
       const n = a.um('SELECT COUNT(*) AS n FROM denuncias WHERE pseudonimo = :p AND criado_em > :desde', { p: pseudonym, desde: now - windowS }).n
       if (n >= max) throw new ProtocolError('limite_de_taxa', { retryAfterS: windowS })
     }
-    const target = a.objeto(obj.corpo.alvo)
+    const target = this._reportTarget(obj.corpo.alvo, obj.autor)
     // The same response whether the target exists or not, whether it is the author or not: the report does not become a probe. A report by someone who could not see
     // the target (a closed community they do not belong to) is discarded silently, with the same response.
     if (target && target.autor !== obj.autor && this.social.readableSpace(target, obj.autor)) {
@@ -716,12 +731,13 @@ export class Relay {
     const policy = this._policyOf(r)
     const withCounts = graphShowsCounts(policy.grafo)
     const account = (query) => (withCounts ? this.store.um(`SELECT COUNT(*) AS n ${query}`, { uid, ...this._visibilityParams(now) }).n : null)
+    const device=this.deviceFeed?.profile(uid)
     const profileRow = r.perfil_id ? this.store.objeto(r.perfil_id) : null
     return {
       uid: r.uid,
       handle: r.handle,
-      nome: r.nome,
-      descricao: r.descricao,
+      nome: device?.name??r.nome,
+      descricao: device?.bio??r.descricao,
       emissor: r.emissor,
       chave: r.chave,
       chaveAprovacao: r.chave_aprovacao || null,
@@ -733,10 +749,10 @@ export class Relay {
       exigirAprovacao: policy.exigirAprovacao,
       seguindo: account(FOLLOWING),
       seguidores: account(FOLLOWERS),
-      sobre: r.sobre,
+      sobre: device?.bio??r.sobre,
       habilidades: JSON.parse(r.habilidades),
       interesses: JSON.parse(r.interesses),
-      retrato: r.retrato ? JSON.parse(r.retrato) : null,
+      retrato: device?.portrait?{galeria:device.portrait}:r.retrato ? JSON.parse(r.retrato) : null,
       // 0.9.0: only when the profile chose a cover (without a cover, the response is the same as before, byte for byte)
       ...(r.capa ? { capa: JSON.parse(r.capa) } : {}),
       recados: r.recados,
@@ -781,7 +797,7 @@ export class Relay {
     return { itens: items, proximo: lines.length > limit ? lines[limit - 1].seq : null }
   }
 
-  postsOf(uid, { antes: before = null, limite: limit = DEFAULT_PAGE, completo: complete = false, credencial: credential = null } = {}) {
+  postsOf(uid, { deviceBefore=null, antes: before = null, limite: limit = DEFAULT_PAGE, completo: complete = false, credencial: credential = null } = {}) {
     this._sync()
     const now = this.relogio()
     if (!UID_RE.test(uid) || !this._roverVisible(uid, now)) throw new ProtocolError('nao_encontrado')
@@ -791,6 +807,11 @@ export class Relay {
          AND (:antes IS NULL OR o.seq < :antes) AND ${ROVER_VISIBLE}
        ORDER BY o.seq DESC LIMIT :limite`
     const params = { uid, antes: before, ...this._visibilityParams(now) }
+    if(this.deviceFeed && (before===null || deviceBefore!==null)) {
+      const reader=this._reader(credential,now)
+      const page=complete?this._fullPage(sql,params,limit,reader,now):this._page(sql,params,limit)
+      return {...page,...this.deviceFeed.page(this,reader,{uid,limit,before:deviceBefore})}
+    }
     return complete ? this._fullPage(sql, params, limit, this._reader(credential, now), now) : this._page(sql, params, limit)
   }
 

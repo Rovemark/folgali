@@ -6,6 +6,7 @@
 // Nothing from whom the reader blocked or muted enters, nor from a rover that stopped being visible, nor from a community they cannot read.
 import { ProtocolError } from '../../protocol/src/index.js'
 import { ROVER_VISIBLE } from './store.js'
+import { visibleOrigin } from './social-base.js'
 import { Announcements } from './social-announcements.js'
 
 const MAX_ACTIVITY = 20
@@ -40,7 +41,7 @@ export class Home extends Announcements {
   _notices(uid, since, visibility) {
     const lines = this.a.todos(
       `SELECT n.tipo AS tipo, COUNT(*) AS n FROM (SELECT * FROM notificacoes WHERE dest = :uid AND em > :desde ORDER BY seq DESC LIMIT ${MAX_READ_NOTICES}) n
-       WHERE n.origem IS NULL OR (NOT ${HIDDEN_ORIGIN('n.origem')}
+       WHERE n.origem IS NULL OR (${visibleOrigin('n.origem')}
          AND EXISTS (SELECT 1 FROM rovers r WHERE r.uid = n.origem AND ${ROVER_VISIBLE}))
        GROUP BY n.tipo ORDER BY n.tipo`,
       { uid, desde: since, ...visibility }
@@ -75,13 +76,17 @@ export class Home extends Announcements {
     return items
   }
 
-  _pending(uid, visibility) {
+  _pendingFriends(uid, visibility) {
     const friends = this.a.todos(
-      `SELECT a.de AS de FROM amizades a JOIN rovers r ON r.uid = a.de
+      `SELECT a.de AS de, COUNT(*) OVER () AS total FROM amizades a JOIN rovers r ON r.uid = a.de
        WHERE a.estado = 'pendente' AND a.para = :uid AND ${ROVER_VISIBLE}
-         AND NOT EXISTS (SELECT 1 FROM relacoes b WHERE b.tipo = 'bloqueio' AND ((b.autor = :uid AND b.alvo = a.de) OR (b.autor = a.de AND b.alvo = :uid)))
-       ORDER BY a.criado_em DESC`, { uid, ...visibility }
+         AND ${visibleOrigin('a.de')}
+       ORDER BY a.criado_em DESC LIMIT ${MAX_IDS}`, { uid, ...visibility }
     )
+    return { n: friends[0]?.total ?? 0, uids: friends.map(a => a.de) }
+  }
+
+  _pending(uid, visibility) {
     const testimonials = this.contar(
       `FROM objetos o JOIN rovers r ON r.uid = o.autor
        WHERE o.tipo = 'depoimento' AND o.alvo = :uid AND o.estado = 'pendente' AND o.removido_em IS NULL AND o.oculto_em IS NULL AND ${ROVER_VISIBLE}
@@ -96,7 +101,7 @@ export class Home extends Announcements {
        WHERE m.uid = :uid AND m.papel IN ('dono', 'moderador') GROUP BY m.comunidade ORDER BY n DESC, m.comunidade LIMIT ${MAX_COMMUNITIES}`, { uid }
     ).filter((l) => this.comunidade(l.comunidade) !== null).map((l) => ({ comunidade: l.comunidade, n: l.n }))
     return {
-      amizades: { n: friends.length, uids: friends.slice(0, MAX_IDS).map((a) => a.de) },
+      amizades: this._pendingFriends(uid, visibility),
       depoimentos: testimonials,
       convites: invites,
       pedidosDeEntrada: requests

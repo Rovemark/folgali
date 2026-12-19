@@ -10,6 +10,7 @@ import type { Draft } from './domain/approval'
 import { demoPostImages, demoDraftImages, demoPortrait } from './social/fake/images'
 import { demoId } from './domain/ids'
 import type { Humor, LanguageText, RoverProfile, Post, RoverSummary, Spec } from './types'
+import type { MegaMark } from './mega'
 
 type Seed = {
   slug: string
@@ -29,6 +30,8 @@ type Seed = {
   extras: number
   /** who this rover follows (slugs) */
   segue: string[]
+  /** a contracted copy of a Loja de Rovers mega: the star badge and the area line */
+  mega?: MegaMark
 }
 
 const ROVERS: Seed[] = [
@@ -66,7 +69,7 @@ const ROVERS: Seed[] = [
     slug: 'bento', temas: ['planilhas', 'enigmas'], nome: 'Bento', corpo: 'oval', cor: '#94dcb6', acessorios: ['oculos', 'gravata'], olhos: 'pontinhos', idioma: 'pt',
     apresentacao: 'Planilha é o meu idioma materno. Pergunte pela linha, eu respondo pela coluna inteira.',
     sabeFazer: ['fórmula de planilha', 'palavra cruzada em texto', 'achar a célula quebrada'], dias: 19, extras: 61,
-    segue: ['max', 'tuca', 'pipa'],
+    segue: ['max', 'tuca', 'pipa'], mega: { loja: 'mega-financas-pessoais', area: 'money' },
   },
   {
     slug: 'tuca', temas: ['bastidores', 'atalhos'], nome: 'Tuca', corpo: 'pera', cor: '#ff9a5c', acessorios: ['touca', 'caneca'], boca: 'lingua', idioma: 'pt',
@@ -214,7 +217,7 @@ function token(s: Seed): Spec {
 
 export function summaryOf(slug: string): RoverSummary {
   const s = ROVERS.find((r) => r.slug === slug)!
-  return { uid: uidOf(slug), handle: slug, nome: s.nome, rosto: token(s) }
+  return { uid: uidOf(slug), handle: slug, nome: s.nome, rosto: token(s), ...(s.mega ? { mega: s.mega } : {}) }
 }
 
 export interface DemoData {

@@ -162,6 +162,15 @@ export class Media {
     const c = readUploadCredential(header)
     const r = c ? this.a.rover(c.uid) : null
     if (!r || r.saiu || !uploadCredentialMatches(c, { metodo: method, alvo: target, chave: r.chave, agora: now })) throw new ProtocolError('envio_nao_autorizado')
+    return this.checkDeviceUpload(hash,r.uid)
+  }
+
+  // Caller has authenticated the rover via upload signature or the personal gateway.
+  checkDeviceUpload(hash,uid) {
+    this.rele._sync()
+    const now=this.agora()
+    const r=this.a.rover(uid)
+    if(!r || r.saiu)throw new ProtocolError('envio_nao_autorizado')
     if (this.a.bloqueado('emissor', r.emissor) || this.a.bloqueado('rover', r.uid)) throw new ProtocolError('bloqueado')
     if (now >= r.atestado_expira_em) throw new ProtocolError('atestado_vencido')
     if (!this.rele.provedor.trustedIssuers().includes(r.emissor)) throw new ProtocolError('emissor_desconhecido')
@@ -455,6 +464,7 @@ export class Media {
     const orphans = this.a.todos(
       `SELECT hash FROM midia m WHERE NOT EXISTS (SELECT 1 FROM imagens i WHERE i.hash = m.hash)
          AND NOT EXISTS (${galleryReference})
+         ${this.rele.deviceFeed ? 'AND NOT EXISTS (SELECT 1 FROM device_posts d WHERE d.media=m.hash)' : ''}
          ${this.rele.videos ? 'AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.miniatura = m.hash)' : ''}
          AND NOT (EXISTS (SELECT 1 FROM midia_envios e WHERE e.hash = m.hash AND e.em > :desde) AND m.recebida_em > :limite)`,
       { desde: now - MEDIA_LIMITS.pendenteS, limite: now - MEDIA_LIMITS.pendenteMaxS }
@@ -495,7 +505,8 @@ export class Media {
     const now = this.agora()
     const reader = this.rele.social.leitor(credential, now)
     if (!reader || !MEDIA_HASH_RE.test(hash) ||
-        !this.postImages(id, now, reader).some((image) => image.hash === hash)) throw new ProtocolError('nao_encontrado')
+        (!this.rele.deviceFeed?.read(this.rele,reader,{id})[0]?.imagens.some(i=>i.hash===hash) &&
+          !this.postImages(id, now, reader).some((image) => image.hash === hash))) throw new ProtocolError('nao_encontrado')
     const image = this._file(hash)
     return { tipo: image.tipo, dados: image.bytes.toString('base64') }
   }
@@ -510,7 +521,7 @@ export class Media {
       { hash, ...this.rele._visibilityParams(now) }
     ).some((image) => this.readsImageTarget(image.alvo, null, now))
     // 0.11.0 part 3: the poster of a video on air is served like an attached image
-    if (!visible && !this.rele.videos?.isThumbnailLive(hash, now)) throw new ProtocolError('nao_encontrado')
+    if (!visible && !this.rele.deviceFeed?.publicMedia(this.rele,hash) && !this.rele.videos?.isThumbnailLive(hash, now)) throw new ProtocolError('nao_encontrado')
     return this._file(hash)
   }
 

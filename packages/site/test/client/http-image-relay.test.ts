@@ -15,6 +15,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 
+// @ts-expect-error JS module without types
+import { guardedArgs } from '../../../../mutation/guarded-process.mjs'
 import { HttpClient } from '@/lib/http-client'
 import { allDemoImages } from '@/lib/social/fake/images'
 import { GET } from '@/app/midia/[arquivo]/route'
@@ -42,7 +44,7 @@ type Relay = { process_: ChildProcess; base: string; log: () => string }
 /** Starts `npm run relay` in its own process group and waits for the log's `ouvindo`. */
 async function startRelay(dbPath: string, issuer: string, media: boolean): Promise<Relay> {
   const port = await freePort()
-  const process_ = spawn('npm', ['run', '--silent', 'relay'], {
+  const process_ = spawn(process.execPath, guardedArgs('npm', ['run', '--silent', 'relay'], 60_000), {
     cwd: ROOT,
     detached: true,
     stdio: ['ignore', 'ignore', 'pipe'],

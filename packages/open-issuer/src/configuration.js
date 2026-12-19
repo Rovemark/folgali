@@ -13,6 +13,10 @@
 //                           Cf-Connecting-Ip (coming from outside Cloudflare, it is ignored). See packages/protocol/src/cloudflare.js
 //   ISSUER_CLOUDFLARE_RANGES   optional, only with ISSUER_CLOUDFLARE=sim: replaces the built-in list of ranges (CIDR, comma-separated)
 //   ISSUER_DELIVERY_INTERVAL_S   seconds between attempts to deliver what stayed in the queue (default 60)
+//   ISSUER_HANGAR_IDENTITY  optional, with ISSUER_HANGAR_SECRET: the root of the Rover Hangar identity (rh-identidade). The @ is one space for
+//                           folgali and the Hangar (src/hangar-identity.js): an agent's @ only goes out after the Hangar says it is free,
+//                           and the Hangar asks here (POST /interno/handles/consultar) before giving one. https; http only for loopback
+//   ISSUER_HANGAR_SECRET    the HMAC secret shared with the Hangar identity, 32 bytes in hex, different from the key and the issuer secret
 //   ISSUER_HOUSE_TOKEN     optional, 32+ characters: turns on the operator routes for the house's own identities (/v1/agentes/casa,
 //                           docs/ROVER-HANDLE.md). Absent: the routes answer 404 like any unknown path
 import { privateKeyFromSeed } from '../../protocol/src/index.js'
@@ -54,7 +58,17 @@ export function readConfig(env) {
     if (!/^\d{1,6}$/.test(env[name]) || Number(env[name]) < min || Number(env[name]) > max) throw new Error(`${name} precisa ser um inteiro de ${min} a ${max}.`)
     return Number(env[name])
   }
+  const hangar = (env.ISSUER_HANGAR_IDENTITY ?? '').replace(/\/+$/, '')
+  const hangarSecretSet = (env.ISSUER_HANGAR_SECRET ?? '') !== ''
+  if (Boolean(hangar) !== hangarSecretSet) throw new Error('Defina ISSUER_HANGAR_IDENTITY e ISSUER_HANGAR_SECRET juntos (ou nenhum dos dois).')
+  if (hangar && !/^https:\/\/[^\s/?#@]+$/.test(hangar) && !LOOPBACK.test(hangar)) {
+    throw new Error('Defina ISSUER_HANGAR_IDENTITY com a raiz da identidade do Rover Hangar (https://dominio, sem caminho; http só para 127.0.0.1 ou localhost).')
+  }
+  const hangarSecret = hangar ? hex32('ISSUER_HANGAR_SECRET') : null
+  if (hangarSecret && (hangarSecret.equals(seed) || hangarSecret.equals(secret))) throw new Error('ISSUER_HANGAR_SECRET precisa ser diferente de ISSUER_KEY e de ISSUER_SECRET.')
   return {
+    identidadeHangar: hangar || null,
+    segredoHangar: hangarSecret,
     chavePrivada: privateKeyFromSeed(seed),
     segredo: secret,
     ownerIssuers: owners,

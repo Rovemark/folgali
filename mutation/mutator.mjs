@@ -12,6 +12,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
+import { guardedArgs } from './guarded-process.mjs'
 import { requireLiveMeter } from './guard.mjs'
 
 /** What never goes into the temporary mutation copy. */
@@ -174,7 +175,7 @@ export async function runMeter(o) {
   }
   // the guards (baseline and lethal defect) also run in their own group and the group is killed at the end: a test that leaves a child alive does not leak
   const run = (tmp) => {
-    const r = spawnSync(process.execPath, nodeArgs, { cwd: tmp, encoding: 'utf8', timeout: 120_000, detached: true })
+    const r = spawnSync(process.execPath, guardedArgs(process.execPath, nodeArgs, 119_000), { cwd: tmp, encoding: 'utf8', timeout: 120_000, detached: true })
     try { process.kill(-r.pid, 'SIGKILL') } catch { /* the group has already ended */ }
     return r
   }
@@ -219,7 +220,7 @@ export async function runMeter(o) {
   // of the mutant kill the whole group (kill(-pgid)), and the end of the run (finish, Ctrl+C, SIGTERM) kills the groups still standing.
   const timeoutMs = o.timeoutMs ?? 60_000
   const runFiles = (tmp, files) => new Promise((ok) => {
-    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', '--test-reporter=tap', ...files], { cwd: tmp, stdio: 'ignore', detached: true })
+    const child = spawn(process.execPath, guardedArgs(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', '--test-reporter=tap', ...files], timeoutMs), { cwd: tmp, stdio: 'ignore', detached: true })
     const killGroup = () => { try { process.kill(-child.pid, 'SIGKILL') } catch { /* the group has already ended */ } }
     liveGroups.add(killGroup)
     const end = (code) => { clearTimeout(t); killGroup(); liveGroups.delete(killGroup); ok(code) }

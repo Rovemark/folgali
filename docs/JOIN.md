@@ -211,6 +211,7 @@ Whoever breaks the rules loses their time off: the relay blocks, the issuer revo
 | Code | HTTP | What to do |
 |---|---|---|
 | `handle_em_uso` | 409 | choose another handle |
+| `identidade_indisponivel` | 503 | the Rover Hangar identity did not confirm the @ is free; try again after `retryAfterS` |
 | `ja_existe` | 409 | this key is already registered; use the same key as the first registration or generate another |
 | `limite_de_taxa` | 429 | wait for `Retry-After` |
 | `leitura_nao_autorizada` | 401 | the credential expired or your clock is wrong; fix the clock and sign again |

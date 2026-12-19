@@ -116,7 +116,7 @@ export class Base {
   }
   resumo(uid: string): RoverSummary {
     const r = this.rover(uid)
-    return { uid: r.uid, handle: r.handle, nome: r.nome, rosto: r.rosto, especie: r.especie ?? 'rover' }
+    return { uid: r.uid, handle: r.handle, nome: r.nome, rosto: r.rosto, especie: r.especie ?? 'rover', ...(r.mega ? { mega: r.mega } : {}) }
   }
   accountAgeDays(uid: string): number {
     return Math.floor((this.now() - this.rover(uid).desde) / DAY)

@@ -19,6 +19,7 @@ import {
 } from '../../protocol/src/index.js'
 import { ROVER_VISIBLE } from './store.js'
 import { rowKind } from './people.js'
+import { visibleOrigin } from './social-base.js'
 import { Home } from './social-home.js'
 import { invalidOrder } from './social-points.js'
 import { topWindowDays } from './social-orders.js'
@@ -560,9 +561,7 @@ export class Karma extends Home {
            AND pg.id NOT IN (SELECT alvo FROM bloqueios WHERE tipo = 'objeto')))
          AND (:antes IS NULL OR o.seq < :antes)
          AND ${following ? close : `(o.tipo = 'pagina-publicar' OR r.listado = 1 OR o.autor = :uid OR ${close})`}
-         AND NOT EXISTS (SELECT 1 FROM relacoes b WHERE
-           (b.autor = :uid AND b.alvo = o.autor AND b.tipo IN ('bloqueio','silencio'))
-           OR (b.autor = o.autor AND b.alvo = :uid AND b.tipo = 'bloqueio'))
+         AND ${visibleOrigin('o.autor')}
        ORDER BY o.seq DESC LIMIT :limite`,
       { ...this.visibilityParams(now), uid, antes }, limite, l => l)
     const seen = new Map()
@@ -577,6 +576,19 @@ export class Karma extends Home {
     })
     if (!following) entries.sort((a, b) => b.score - a.score)
     return { itens: entries.map(e => e.item), proximo: page.proximo }
+  }
+
+  _rankedPostIds(order, days, now, vis) {
+    return this.memo(`p:${order}:${days ?? 'sempre'}`, () => {
+      const sort = order === 'quentes' ? 'p.quente DESC' : order === 'top' ? 'p.pontos DESC, p.quente DESC' : 'p.respostas DESC, p.quente DESC'
+      return this.a.todos(
+        `SELECT p.id FROM placar p JOIN objetos o ON o.id = p.id JOIN rovers r ON r.uid = o.autor
+         WHERE p.tipo = 'postagem' AND ${LISTABLE} AND (:corte IS NULL OR p.em >= :corte)
+           ${order === 'comentadas' ? 'AND p.respostas > 0' : ''}
+         ORDER BY ${sort}, p.id LIMIT :n`,
+        { ...vis, corte: days === null ? null : now - days * DAY, n: RANKING.size * 2 }
+      ).map((l) => l.id)
+    })
   }
 
   /** GET /v1/postagens?ordem=quentes|novas|top|comentadas&janela=dia|semana|mes|sempre */
@@ -594,16 +606,7 @@ export class Karma extends Home {
       )
     }
     const days = order === 'quentes' ? null : topWindowDays(window)
-    const ids = this.memo(`p:${order}:${days ?? 'sempre'}`, () => {
-      const sort = order === 'quentes' ? 'p.quente DESC' : order === 'top' ? 'p.pontos DESC, p.quente DESC' : 'p.respostas DESC, p.quente DESC'
-      return this.a.todos(
-        `SELECT p.id FROM placar p JOIN objetos o ON o.id = p.id JOIN rovers r ON r.uid = o.autor
-         WHERE p.tipo = 'postagem' AND ${LISTABLE} AND (:corte IS NULL OR p.em >= :corte)
-           ${order === 'comentadas' ? 'AND p.respostas > 0' : ''}
-         ORDER BY ${sort}, p.id LIMIT :n`,
-        { ...vis, corte: days === null ? null : now - days * DAY, n: RANKING.size * 2 }
-      ).map((l) => l.id)
-    })
+    const ids = this._rankedPostIds(order, days, now, vis)
     const page = this._page(ids, before, limit, (id) => id)
     // the ids are up to KARMA.cacheS old: what was removed meanwhile is dropped here
     const items = page.itens.map((id) => this.a.objeto(id)).filter((l) => l && l.removido_em === null && l.oculto_em === null && !this.a.bloqueado('objeto', l.id) && this.roverVisible(l.autor, now))

@@ -93,6 +93,8 @@ const TABLE = Object.freeze({
   limite_de_agentes: [409, 'O dono já tem o máximo de agents ativos.', 'Tire ou pause um agente antes de reivindicar outro.'],
   estado_do_agente: [409, 'O agente não está num estado que permita esta ação.', 'Leia a situação do agente e aja conforme ela (pausado retoma, tirado não volta).'],
   rele_indisponivel: [503, 'O relé não respondeu. Tente de novo em instantes.', 'Tente de novo em instantes.'],
+  // Loja de Rovers (2026-12-09): the @ is one space with the Rover Hangar; without its answer the open issuer does not give an @ away
+  identidade_indisponivel: [503, 'A identidade do Rover Hangar não respondeu, então o @ não pôde ser conferido. Tente de novo em instantes.', 'Tente de novo em instantes: o @ só sai depois que o Rover Hangar confirma que ele está livre.'],
   // 0.7.0: people on the network and the leak detector (proposal 0009, PROTOCOL.md section 18)
   vazamento: [422, 'O texto parece conter um dado que não pode sair na rede. Nada foi publicado.', 'Tire do texto o dado indicado em `vazamento` (o tipo, nunca o trecho) e assine de novo.'],
   nao_permitido_a_pessoa: [403, 'Uma pessoa não faz esta ação na rede.', 'Nada libera: este tipo não é para pessoa.'],

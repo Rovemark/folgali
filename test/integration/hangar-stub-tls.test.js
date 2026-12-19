@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import assert from 'node:assert/strict'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import { HANGAR_REVISION, QA_HOSTS, startHangarStub } from '../helpers/hangar-stub-tls.js'
+import { QA_HOSTS, startHangarStub } from '../helpers/hangar-stub-tls.js'
 import { generateKeyPair, verifyHandleAttestation } from '../../packages/protocol/src/index.js'
 import { envelopeOf } from '../helpers/test-relay.js'
 
@@ -21,10 +22,13 @@ const get = (base, path, access) => fetch(base + path, { headers: { authorizatio
 const load = (path) => import(pathToFileURL(resolve(hangar, 'app', path)).href)
 
 function bootClients(fixture) {
+  const db = new DatabaseSync(':memory:')
+  let profile
   const kv = new Map()
   const cofre = new Map()
   let url
   globalThis.hangarStubBoundary = {
+    db, prepare: async person => { profile = person }, matches: person => !!person && person === profile,
     open: async (value) => { url = value },
     kv: { ler: (key, falta) => kv.get(key) ?? falta, gravar: (key, value) => kv.set(key, value) },
     keep: (key, value) => cofre.set(key, value),
@@ -37,17 +41,17 @@ function bootClients(fixture) {
   delete process.env.ROVER_HANGAR_NAVEGADOR_ARQUIVO
   const appUrl = pathToFileURL(join(resolve(hangar, 'app'), '/')).href
   const mocks = {
-    electron: 'export const app={isPackaged:false},shell={openExternal:b.open},session={fromPartition:()=>({clearStorageData:async()=>{}})}',
-    './dados': 'export const kv=b.kv',
-    './cofre': 'export const guardarSegredoInterno=b.keep,lerSegredoInterno=b.read,apagarSegredoInterno=b.erase',
+    electron: 'export const BrowserWindow={},dialog={},app={isPackaged:false},shell={openExternal:b.open},session={fromPartition:()=>({clearStorageData:async()=>{}})}',
+    './dados': 'export const kv=b.kv,banco=()=>b.db,setLocalRecovery=()=>{}',
+    './cofre': 'export const temSegredoInterno=k=>!!b.read(k),guardarSegredoInterno=b.keep,lerSegredoInterno=b.read,apagarSegredoInterno=b.erase',
     './ipc': 'export const emitir=()=>{}',
     './conta-foto': 'export const apagarFoto=()=>{},fotoEmCache=()=>{},garantirFoto=()=>{},urlDeFoto=()=>{}',
-    './i18n': 'export const idiomaEscolhido=()=>null,tp=(key)=>key',
-    './sincronizacao/perfis': 'export const agendarSaida=()=>{},perguntarAoSair=()=>null',
+    './i18n': 'export const localeAtual=()=>"pt-BR",idiomaEscolhido=()=>null,tp=(key)=>key',
+    './sincronizacao/perfis': 'export const conferirPerfilDaPessoa=b.matches,isolarPerfilRevogado=()=>{},perfilDaPessoa=b.matches,prepararEntradaPessoa=b.prepare,trocaEmAndamento=()=>false,agendarSaida=()=>{},perguntarAoSair=()=>null',
   }
   const hook = registerHooks({ resolve(spec, context, next) {
     if (!context.parentURL?.startsWith(appUrl)) return next(spec, context)
-    if (context.parentURL.endsWith('/electron/conta.ts') && Object.hasOwn(mocks, spec))
+    if ((context.parentURL.endsWith('/electron/conta.ts') || spec === 'electron') && Object.hasOwn(mocks, spec))
       return { url: 'data:text/javascript,' + encodeURIComponent('const b=globalThis.hangarStubBoundary;' + mocks[spec]), shortCircuit: true }
     if (spec.startsWith('.')) {
       const ts = new URL(new URL(spec, context.parentURL).href + '.ts')
@@ -58,6 +62,7 @@ function bootClients(fixture) {
   return {
     browserUrl: () => url, refresh: () => cofre.get('conta-renovacao'),
     close() {
+      db.close()
       hook.deregister()
       delete globalThis.hangarStubBoundary
       for (const [key, value] of Object.entries(saved)) {
@@ -79,7 +84,22 @@ async function startOAuth(base, secret, overrides = {}) {
 }
 
 test('TLS local com os clientes fixados do Hangar e o relé Folgali', { skip, timeout: 30_000 }, async (t) => {
-  assert.equal(execFileSync('git', ['-C', hangar, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), HANGAR_REVISION)
+  // Pin the actual inputs for this run, including unpacked release archives.
+  const inputs = [
+    'package.json', 'electron/conta.ts', 'electron/handle/cliente.ts', 'shared/handle.ts',
+    ...['config', 'cliente-emissor', 'cliente-rele', 'protocolo', 'folgali-client'].map(name => 'electron/rede-social/' + name + '.ts'),
+  ]
+  const fingerprint = () => {
+    const hash = createHash('sha256')
+    for (const path of inputs) {
+      const bytes = readFileSync(resolve(hangar, 'app', path))
+      hash.update(JSON.stringify([path, bytes.length])).update(bytes)
+    }
+    return hash.digest('hex')
+  }
+  const initial = fingerprint()
+  t.diagnostic('Hangar client digest ' + initial)
+  t.after(() => assert.equal(fingerprint(), initial))
   const now = Date.now()
   let clock = now
   const fixture = await startHangarStub({ hangar, agora: () => clock })

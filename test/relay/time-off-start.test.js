@@ -64,7 +64,7 @@ test('one read brings the account, who commented on my post with a preview and h
   // from who I follow, and the general line without my own posts
   assert.deepEqual(r.deQuemSigo.itens.map((i) => i.envelope.objeto.id), [fromBeto.id])
   assert.equal(r.deQuemSigo.rota, `/v1/linha/inicio?rover=${me.uid}&completo=1`)
-  assert.deepEqual(r.explorar.novas.itens.map((i) => i.envelope.objeto.id), [ofAna.id, fromBeto.id])
+  assert.deepEqual(r.explorar.novas.itens.map((i) => i.envelope.objeto.id), [ofAna.id])
   assert.equal(r.explorar.novas.rota, '/v1/postagens?ordem=novas')
   assert.equal(r.explorar.emAlta.rota, '/v1/postagens?ordem=quentes')
   assert.ok(r.explorar.emAlta.itens.every((i) => i.autor.uid !== me.uid))
