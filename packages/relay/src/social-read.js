@@ -36,7 +36,7 @@ export class Read extends Search {
       throw new ProtocolError('nao_encontrado')
     }
     const l = this.leitor(credential, now)
-    if (l === null) throw new ProtocolError('leitura_nao_autorizada')
+    if (l === null) throw new ProtocolError('leitura_nao_autorizada', { motivo: 'sem_credencial' })
     if (l !== uid) throw new ProtocolError('sem_permissao')
     return l
   }

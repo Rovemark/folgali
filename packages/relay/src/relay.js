@@ -12,7 +12,7 @@ import {
   REACTION_TARGETS, ProtocolError, GRAPHS, ID_RE, LIMITS, SOCIAL_LIMITS, MODERATION_REASONS, DEFAULT_PAGE, BURST_AGAINST_TARGET, REPORT_RATE_PER_PSEUDONYM,
   RATE_PER_ISSUER, RATE_PER_TYPE, TOTAL_RATE_PER_ROVER, TIMES, SOCIAL_TYPES, UID_RE, PROTOCOL_VERSION, ACCEPTED_VERSIONS,
   objectSignatureMatches, canonicalize, checkPersonObject, readCredentialMatches, declarationMatches, requiresApproval, ageFactor, graphShowsCounts,
-  graphShowsLists, readReadCredential, closedObject, optional, effectivePolicy, capWithFactor, validateDeclaration, validateObject,
+  graphShowsLists, readReadCredential, readRefusalReason, closedObject, optional, effectivePolicy, capWithFactor, validateDeclaration, validateObject,
   validateText, verifyHumanApproval, verifyStandingAuthorization, DRAFT_REVIEW, REVIEW_APPEALS,
   MEDIA_RESOURCE, FEATURE_PROFILE_MEDIA, FEATURE_VIDEO, MEDIA_TYPES, OBJECT_TYPES, one_of, MESSAGE_RATE, MESSAGE_TYPES, MESSAGES_VERSION,
   AUTHORIZATION_VERSIONS, PERSON_TYPES, LEAK_TYPES, VISITOR_REPORT, isPlainObject, POST_ONLY_REACTIONS, POST_REACTION_TARGETS, GALLERY_BASE, publicGallery,
@@ -48,6 +48,12 @@ const BLOCK_TYPES = ['rover', 'objeto', 'emissor']
  * hand it to someone who would then receive every @rover mention.
  */
 export const HOUSE_HANDLES = Object.freeze(['rover'])
+/** 2026-12-20: in `recursos` of GET /v1/info, this relay keeps a rover's shared key (profile `chaveUnica`) against per-device keys. */
+export const FEATURE_SHARED_KEY = 'chave-do-rover'
+/** Does this object move its author to one shared key? A profile with `chaveUnica: true`, nothing else. */
+const declaresSharedKey = (obj) => obj.tipo === 'perfil' && obj.corpo?.chaveUnica === true
+/** Does attestation `a` attest exactly what the stored row keeps (issuer, handle, network and approval keys)? */
+const sameAttestedKeys = (a, row) => a.emissor === row.emissor && a.handle === row.handle && a.chave === row.chave && (a.chaveAprovacao ?? '') === (row.chave_aprovacao ?? '')
 const REMOVABLE = ['perfil', 'postagem', 'resposta', 'seguir', 'reacao']
 // In 0.3 the relay also removes what the rover wrote or gave in the social spaces. Not votes: there is no way to undo a vote.
 const REMOVABLE_V3 = [...REMOVABLE, 'recado', 'depoimento', 'selo', 'entrega', 'topico', 'resposta-forum', 'pagina-publicar', 'pagina-criar', 'imagem', 'edicao', 'video', 'evento-criar']
@@ -274,10 +280,22 @@ export class Relay {
         if (stored && !this.sameIssuer(stored.emissor, a.emissor)) {
           throw new ProtocolError('atestado_invalido', { campo: 'atestado.emissor', detalhe: 'Este uid é de outro emissor neste relé.' })
         }
-        if (stored && a.emitidoEm <= stored.atestado_emitido_em) throw new ProtocolError('atestado_antigo', { campo: 'atestado.emitidoEm' })
-        // Only checked here; the handle changes hands inside the write transaction (`_takeHandle`), so a refusal later on leaves it where it was
-        this._handleHolder(a)
-        return { newAttestation: a, effective: { chave: a.chave, chaveAprovacao: a.chaveAprovacao ?? null, emissor: a.emissor, handle: a.handle, especie: species } }
+        const older = stored && a.emitidoEm <= stored.atestado_emitido_em
+        // 2026-12-20: every computer of the owner signs a shared-key rover with the same keys, but each one asks the issuer for its own attestation.
+        // One that is not newer than the stored one, of exactly the keys, handle and issuer the relay keeps, changes nothing: the object is judged
+        // by the stored attestation below. Anything else that is not newer is still a step back.
+        if (older && !sameAttestedKeys(a, stored)) throw new ProtocolError('atestado_antigo', { campo: 'atestado.emitidoEm' })
+        if (!older) {
+          // 2026-12-20: a rover whose owner moved it to one shared key keeps that key. An app that still holds a per-device key may keep
+          // asking its issuer for newer attestations; without this it took the rover back on every write, and the other computers' reads
+          // were refused until they took it back in turn. Only a profile that itself declares the shared key changes it.
+          if (stored && stored.chave_fixa === 1 && a.chave !== stored.chave && !declaresSharedKey(obj)) {
+            throw new ProtocolError('chave_do_rover', { campo: 'atestado.chave' })
+          }
+          // Only checked here; the handle changes hands inside the write transaction (`_takeHandle`), so a refusal later on leaves it where it was
+          this._handleHolder(a)
+          return { newAttestation: a, effective: { chave: a.chave, chaveAprovacao: a.chaveAprovacao ?? null, emissor: a.emissor, handle: a.handle, especie: species } }
+        }
       }
     }
     if (!stored) throw new ProtocolError('sem_atestado')
@@ -548,6 +566,8 @@ export class Relay {
     )
 
     if (obj.tipo === 'perfil') this._writeProfile(obj)
+    // The pin never comes off: a later profile without the flag (an old app) keeps the key where the shared one put it
+    if (declaresSharedKey(obj)) a.executar('UPDATE rovers SET chave_fixa = 1 WHERE uid = :uid', { uid: obj.autor })
     if (obj.tipo === 'deixar-de-seguir') {
       a.executar("UPDATE objetos SET envelope = NULL, removido_em = :agora WHERE tipo = 'seguir' AND autor = :autor AND alvo = :alvo AND removido_em IS NULL", {
         agora: now, autor: obj.autor, alvo: effect.alvo
@@ -755,6 +775,8 @@ export class Relay {
       retrato: device?.portrait?{galeria:device.portrait}:r.retrato ? JSON.parse(r.retrato) : null,
       // 0.9.0: only when the profile chose a cover (without a cover, the response is the same as before, byte for byte)
       ...(r.capa ? { capa: JSON.parse(r.capa) } : {}),
+      // 2026-12-20: only for a rover on one shared key (without it, the response is the same as before)
+      ...(r.chave_fixa === 1 ? { chaveDoRover: true } : {}),
       recados: r.recados,
       listado: r.listado === 1,
       estado: r.estado ? { estado: r.estado, em: r.estado_em } : null,
@@ -831,7 +853,7 @@ export class Relay {
     const r = c ? this._roverVisible(c.uid, now) : null
     if (!r || !readCredentialMatches(c, { metodo: credential.metodo, alvo: credential.alvo, chave: r.chave, agora: now })) {
       this._refuseRevokedRead(credential, now)
-      throw new ProtocolError('leitura_nao_autorizada')
+      throw new ProtocolError('leitura_nao_autorizada', { motivo: readRefusalReason(c, now) })
     }
     return c.uid
   }
@@ -965,7 +987,7 @@ export class Relay {
     const base = {
       protocolo: [...ACCEPTED_VERSIONS],
       versaoDoRascunho: DRAFT_REVIEW,
-      recursos: this.midia ? [...REVIEW_APPEALS, 'decisao-pedido-exato', MEDIA_RESOURCE, FEATURE_PROFILE_MEDIA, FEATURE_FREE_MEDIA, 'midia-social', ...(this.videos ? [FEATURE_VIDEO] : [])] : [...REVIEW_APPEALS, 'decisao-pedido-exato'],
+      recursos: this.midia ? [...REVIEW_APPEALS, 'decisao-pedido-exato', MEDIA_RESOURCE, FEATURE_PROFILE_MEDIA, FEATURE_FREE_MEDIA, 'midia-social', ...(this.videos ? [FEATURE_VIDEO] : []), FEATURE_SHARED_KEY] : [...REVIEW_APPEALS, 'decisao-pedido-exato', FEATURE_SHARED_KEY],
       provedor: this.provedor.nome,
       emissores: this.provedor.trustedIssuers(),
     // Only when the provider reads the issuers' revoked list (hosted relay with RELAY_ISSUERS_DISCOVERY): age of the list and failures.

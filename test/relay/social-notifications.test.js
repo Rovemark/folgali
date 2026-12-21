@@ -2,8 +2,8 @@
 // Notifications: facts without text, only for the rover itself, with a cap on mentions from strangers, muting, blocking and retention.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { TIMES } from '../../packages/protocol/src/index.js'
-import { codeOf, fresh } from '../helpers/network.js'
+import { TIMES, createReadCredential } from '../../packages/protocol/src/index.js'
+import { codeOf, errorOf, fresh } from '../helpers/network.js'
 import { NOTIFICATION_TYPES } from '../../packages/relay/src/social-notifications.js'
 
 const list = (x, r, o = {}) => x.s.notificationsOf(r.uid, { credencial: x.como(r), ...o })
@@ -16,6 +16,24 @@ test('the notification list belongs only to the rover itself: no credential 401,
   assert.equal(codeOf(() => x.s.notificationsOf(`rvr_${'A'.repeat(22)}`, { credencial: x.como(b) })), 'nao_encontrado')
   assert.deepEqual(list(x, a), { itens: [], proximo: null })
   assert.equal(codeOf(() => x.s.contagemDeNotificacoes(a.uid, { credencial: x.como(b) })), 'sem_permissao')
+})
+
+test('a refused own read says why, so the app can tell a key another computer re-attested from a wrong clock (and nothing about who exists)', () => {
+  const x = fresh()
+  const [a, b] = [x.rover(), x.rover()]
+  const now = x.m.relogio.agora
+  const cred = (signer, uid, t = now) => ({ header: createReadCredential({ chavePrivada: signer.rede.chavePrivada, uid, alvo: '/v1/x', t }), metodo: 'GET', alvo: '/v1/x' })
+  const refusal = (credencial) => errorOf(() => x.s.notificationsOf(a.uid, { credencial })).toJson().erro
+  // signed with a key that is not the one this relay holds for the rover (what happens when another computer re-attested it last)
+  assert.deepEqual([refusal(cred(b, a.uid)).codigo, refusal(cred(b, a.uid)).motivo], ['leitura_nao_autorizada', 'assinatura'])
+  // the right key, a clock ten minutes off
+  assert.equal(refusal(cred(a, a.uid, now - 600)).motivo, 'relogio')
+  assert.equal(refusal({ header: 'Rover-Assinatura torta', metodo: 'GET', alvo: '/v1/x' }).motivo, 'formato')
+  assert.equal(refusal(null).motivo, 'sem_credencial')
+  // a uid nobody registered, read on a real rover's path: the same `assinatura` as a wrong key (no hint that it does not exist)
+  const ghost = `rvr_${'G'.repeat(22)}`
+  assert.equal(errorOf(() => x.s.notificationsOf(a.uid, { credencial: cred(b, ghost) })).toJson().erro.motivo, 'assinatura')
+  assert.deepEqual(list(x, a), { itens: [], proximo: null })
 })
 
 test('a notification carries no text: only type, time, origin, ids and context', () => {

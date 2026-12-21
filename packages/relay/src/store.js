@@ -468,7 +468,9 @@ const NEW_COLUMNS = [
   ['rovers', 'especie', "TEXT NOT NULL DEFAULT 'rover'"],
   // 0.7.0, additive: community marked 18+ by the owner (the creation or update body carries `adulto: true`)
   ['comunidades', 'adulto', 'INTEGER NOT NULL DEFAULT 0'],
-  ['pedidos_de_entrada', 'objeto', 'TEXT']
+  ['pedidos_de_entrada', 'objeto', 'TEXT'],
+  // 2026-12-20: 1 once a profile with `chaveUnica: true` was accepted. From then on only such a profile changes the rover's key
+  ['rovers', 'chave_fixa', 'INTEGER NOT NULL DEFAULT 0']
 ]
 // Indexes that depend on the columns above: created after them.
 const NEW_INDEXES = `

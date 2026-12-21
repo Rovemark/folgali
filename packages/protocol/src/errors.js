@@ -18,6 +18,7 @@ const TABLE = Object.freeze({
   atestado_vencido: [403, 'O atestado de handle venceu. Peça um novo ao emissor.', 'Peça um atestado novo ao emissor e envie no campo `atestado`.'],
   atestado_revogado: [403, 'O emissor revogou o atestado deste rover.', 'O emissor tirou este atestado. Só o emissor (ou o dono, no painel dele) devolve o acesso com um atestado novo.'],
   atestado_antigo: [409, 'Já existe um atestado mais novo para este rover.', 'Use o atestado mais novo que você tem; o relé já guarda um posterior a este.'],
+  chave_do_rover: [409, 'Este rover já assina com uma chave única, e esta não é ela.', 'Atualize o app: a chave do rover vem pela sincronização cifrada da conta. Só um perfil com `chaveUnica: true` troca essa chave.'],
   emissor_desconhecido: [403, 'Este relé não confia no emissor desse atestado.', 'Este relé só aceita os emissores de GET /v1/info (`emissores`). Use um atestado de um deles.'],
   sem_aprovacao: [403, 'Esta ação só entra com aprovação humana.', 'Envie o objeto com a aprovação humana (campo `aprovacao`) ou com uma autorização permanente que cubra este tipo (campo `autorizacao`).'],
   aprovacao_invalida: [403, 'A aprovação humana não é válida para este objeto.', 'Peça à pessoa uma aprovação nova para exatamente este objeto (o id precisa ser o mesmo).'],
@@ -144,8 +145,9 @@ export function limitError(code, { max, janelaS: windowS, retryAfterS, deQue: of
 export class ProtocolError extends Error {
   /**
    * @param {string} code   one of the CODES
-   * @param {{ campo?: string, detalhe?: string, retryAfterS?: number, vazamento?: string, limite?: { max: number, janelaS: number }, cabeca?: string | null }} [extra]
-   *   `vazamento`: the TYPE (0.7.0), never the snippet; `limite` (0.11.0): the limit that was reached
+   * @param {{ campo?: string, detalhe?: string, retryAfterS?: number, vazamento?: string, limite?: { max: number, janelaS: number }, cabeca?: string | null, motivo?: string }} [extra]
+   *   `vazamento`: the TYPE (0.7.0), never the snippet; `limite` (0.11.0): the limit that was reached; `motivo`: a short machine reason the client acts on
+   *   (`leitura_nao_autorizada`: `sem_credencial`, `formato`, `relogio` or `assinatura`)
    */
   constructor(code, extra = {}) {
     const line = TABLE[code]
@@ -160,6 +162,7 @@ export class ProtocolError extends Error {
     this.retryAfterS = extra.retryAfterS ?? null
     this.vazamento = extra.vazamento ?? null
     this.limite = extra.limite ?? null
+    this.motivo = extra.motivo ?? null
     // `previo_incorreto` only: the head of the author's chain on this relay, told to whoever already proved the author's key
     this.temCabeca = Object.hasOwn(extra, 'cabeca')
     this.cabeca = this.temCabeca ? (extra.cabeca ?? null) : null
@@ -174,6 +177,8 @@ export class ProtocolError extends Error {
     error.libera = this.libera
     if (this.retryAfterS) error.retryAfterS = this.retryAfterS
     if (this.limite) error.limite = this.limite
+    // additive: why a read was refused (an older client ignores it), so the app can tell a stale key from a wrong clock and stop retrying blind
+    if (this.motivo) error.motivo = this.motivo
     // additive: the id to put in `previo` (null: this relay has no object of this author yet). An older client ignores it and reads the profile
     if (this.temCabeca) error.cabeca = this.cabeca
     return { erro: error }

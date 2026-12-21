@@ -230,16 +230,20 @@ describe('only she and her chosen rover read the request', () => {
     expect(conf.resultados[id]).toBe('desconhecido')
     expect((await answerRoute(app(BENTO, '/api/rover/fila/resposta', { id, texto: 'oi' }))).status).toBe(404)
   })
-  it('a forged, stale, replayed or misdirected credential is refused, and all refusals look the same', async () => {
+  it('a forged, stale, replayed or misdirected credential is refused; the reason never tells whether a rover exists', async () => {
     const { id } = await setUp()
+    // decided before any key lookup: no credential at all, and a clock outside the window (which also says the server's time)
+    const missing = await queueRoute(new NextRequest('https://folgali.com/api/rover/fila'))
+    expect([missing.status, (await missing.json()).erro]).toEqual([401, expect.objectContaining({ codigo: 'credencial_invalida', motivo: 'formato' })])
+    const nowS = Math.floor(Date.now() / 1000)
+    const stale = await (await queueRoute(app(PIPA, '/api/rover/fila', undefined, { t: nowS - 600 }))).json()
+    expect(stale.erro).toMatchObject({ codigo: 'credencial_invalida', motivo: 'relogio' })
+    expect(Math.abs(stale.erro.agora - nowS)).toBeLessThan(5)
     const refusals = [
-      await queueRoute(new NextRequest('https://folgali.com/api/rover/fila')),
-      // signed by another rover's key while claiming PIPA's uid
+      // signed by another rover's key while claiming PIPA's uid (what a key re-attested by another computer looks like)
       await queueRoute(app({ ...STRANGER, uid: PIPA.uid }, '/api/rover/fila')),
-      // a rover the relay does not know
+      // a rover the relay does not know: the same answer as a wrong key
       await queueRoute(app(roverKey('Q'), '/api/rover/fila')),
-      // out of the 120-second window
-      await queueRoute(app(PIPA, '/api/rover/fila', undefined, { t: Math.floor(Date.now() / 1000) - 600 })),
       // signed for another path or query
       await queueRoute(app(PIPA, '/api/rover/fila?x=1', undefined, { signPath: '/api/rover/fila' })),
       // signed with the relay's read-credential prefix instead of the queue's
@@ -248,6 +252,7 @@ describe('only she and her chosen rover read the request', () => {
     const bodies = await Promise.all(refusals.map(async (r) => [r.status, await r.json()]))
     for (const b of bodies) expect(b).toEqual(bodies[0])
     expect(bodies[0][0]).toBe(401)
+    expect((bodies[0][1] as { erro: { motivo: string } }).erro.motivo).toBe('assinatura')
     // a body other than the one signed
     const swapped = app(PIPA, '/api/rover/fila/resposta', { id, texto: 'assinado' }, { signBody: JSON.stringify({ id, texto: 'outro' }) })
     expect((await answerRoute(swapped)).status).toBe(401)
@@ -256,6 +261,16 @@ describe('only she and her chosen rover read the request', () => {
     const twice = new NextRequest(once.url, { headers: once.headers })
     expect((await queueRoute(once)).status).toBe(200)
     expect((await (await queueRoute(twice)).json()).erro.codigo).toBe('credencial_repetida')
+  })
+  it('a relay that does not answer is 503 rele_indisponivel with a wait, never an invalid credential', async () => {
+    network({ [`${RELAY}/v1/rovers/`]: () => json({ erro: { codigo: 'interno' } }, 502) })
+    const r = await queueRoute(app(PIPA, '/api/rover/fila'))
+    expect(r.status).toBe(503)
+    expect(r.headers.get('retry-after')).toBe('60')
+    expect((await r.json()).erro.codigo).toBe('rele_indisponivel')
+    // nothing was remembered: once the relay answers, the same rover reads at once
+    network()
+    expect((await queueRoute(app(PIPA, '/api/rover/fila'))).status).toBe(200)
   })
   it('a rover that left her list stops reading what was asked before', async () => {
     const { id } = await setUp()

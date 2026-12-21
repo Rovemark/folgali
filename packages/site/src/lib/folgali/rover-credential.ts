@@ -46,17 +46,25 @@ function verifyEd25519(message: Buffer, signature: string, publicKey: string): b
   }
 }
 
-type KeyLookup = (uid: string) => Promise<string | null>
+/** What a key lookup returns when the relay could not answer (not "no such rover"): the app is told to wait, never that its key is wrong. */
+export const RELAY_DOWN = Symbol('relay-down')
+type KeyLookup = (uid: string) => Promise<string | null | typeof RELAY_DOWN>
 
 const keyCache = new Map<string, { key: string | null; until: number }>()
 const KEY_CACHE_MS = 60_000
 
-/** The rover's network key, from its attestation on the relay. null when the relay does not know it as a rover. */
+/** The rover's network key, from its attestation on the relay. null when the relay does not know it as a rover, or could not answer. */
 export async function relayKeyOf(uid: string, fetchFn: typeof fetch = fetch, now = Date.now()): Promise<string | null> {
+  const k = await relayKeyLookup(uid, fetchFn, now)
+  return k === RELAY_DOWN ? null : k
+}
+
+/** Like relayKeyOf, but tells "the relay did not answer" (RELAY_DOWN) apart from "no such rover" (null). */
+export async function relayKeyLookup(uid: string, fetchFn: typeof fetch = fetch, now = Date.now()): Promise<string | null | typeof RELAY_DOWN> {
   const hit = keyCache.get(uid)
   if (hit && hit.until > now) return hit.key
   const relay = relayBase()
-  if (!relay) return null
+  if (!relay) return RELAY_DOWN
   let key: string | null = null
   try {
     const r = await fetchFn(`${relay}/v1/rovers/${uid}`, { headers: { accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(8000) })
@@ -66,10 +74,10 @@ export async function relayKeyOf(uid: string, fetchFn: typeof fetch = fetch, now
       if ((j.especie === undefined || j.especie === 'rover') && j.atestado?.uid === uid && typeof k === 'string' && KEY_RE.test(k)) key = k
     } else if (r.status !== 404) {
       // relay trouble: do not remember a refusal that may be wrong
-      return null
+      return RELAY_DOWN
     }
   } catch {
-    return null
+    return RELAY_DOWN
   }
   if (keyCache.size > 2000) keyCache.clear()
   keyCache.set(uid, { key, until: now + KEY_CACHE_MS })
@@ -85,11 +93,22 @@ function firstUse(signature: string, nowS: number): boolean {
   return true
 }
 
-export type CredentialCheck = { ok: true; uid: string } | { ok: false; code: 'credencial_invalida' | 'credencial_repetida' }
+/**
+ * Why a credential was refused, for the app to act on instead of retrying blind. `formato` and `relogio` are decided before any key is
+ * looked up; `assinatura` covers a wrong key, a wrong path or body AND an unknown rover alike, so it still tells nobody whether a rover
+ * exists. The rover itself reads `assinatura` as "the key the relay holds for me is not mine" and compares its key with the public one.
+ */
+export type CredentialReason = 'formato' | 'relogio' | 'assinatura'
+export type CredentialCheck =
+  | { ok: true; uid: string }
+  | { ok: false; code: 'credencial_invalida'; motivo: CredentialReason }
+  | { ok: false; code: 'credencial_repetida' }
+  | { ok: false; code: 'rele_indisponivel' }
 
 /**
- * Checks the credential of one request. `alvo` is the path with the query as the request came, `raw` the raw body. Any problem
- * (format, clock, signature, unknown rover) is the same `credencial_invalida`: nothing tells whether a rover exists or whose it is.
+ * Checks the credential of one request. `alvo` is the path with the query as the request came, `raw` the raw body. Refusals carry a
+ * reason (CredentialReason) that never tells whether a rover exists or whose it is. A relay that does not answer is `rele_indisponivel`,
+ * never an invalid credential: before 20/12/2026 it was the same 401, and the app had no way to tell "wait" from "your key is wrong".
  */
 export async function checkCredential(
   req: { header: string | null; metodo: string; alvo: string; raw: string },
@@ -97,11 +116,13 @@ export async function checkCredential(
 ): Promise<CredentialCheck> {
   const nowS = opts.nowS ?? Math.floor(Date.now() / 1000)
   const c = parseCredential(req.header)
-  if (!c || Math.abs(nowS - c.t) > QUEUE_TOLERANCE_S) return { ok: false, code: 'credencial_invalida' }
-  const key = await (opts.keyOf ?? ((u: string) => relayKeyOf(u)))(c.uid)
-  if (!key) return { ok: false, code: 'credencial_invalida' }
+  if (!c) return { ok: false, code: 'credencial_invalida', motivo: 'formato' }
+  if (Math.abs(nowS - c.t) > QUEUE_TOLERANCE_S) return { ok: false, code: 'credencial_invalida', motivo: 'relogio' }
+  const key = await (opts.keyOf ?? ((u: string) => relayKeyLookup(u)))(c.uid)
+  if (key === RELAY_DOWN) return { ok: false, code: 'rele_indisponivel' }
+  if (!key) return { ok: false, code: 'credencial_invalida', motivo: 'assinatura' }
   const message = Buffer.concat([Buffer.from(QUEUE_DOMAIN, 'utf8'), credentialBytes({ alvo: req.alvo, corpo: bodyHash(req.raw), metodo: req.metodo, t: c.t, uid: c.uid })])
-  if (!verifyEd25519(message, c.a, key)) return { ok: false, code: 'credencial_invalida' }
+  if (!verifyEd25519(message, c.a, key)) return { ok: false, code: 'credencial_invalida', motivo: 'assinatura' }
   if (!firstUse(c.a, nowS)) return { ok: false, code: 'credencial_repetida' }
   return { ok: true, uid: c.uid }
 }

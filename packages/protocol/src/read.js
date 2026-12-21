@@ -25,6 +25,16 @@ export function readReadCredential(header) {
   return m ? { uid: m[1], t: Number(m[2]), assinatura: m[3] } : null
 }
 
+/**
+ * Why a read credential was refused, in words the app can act on, without telling whether the rover exists: `formato` (no header in
+ * the shape above), `relogio` (outside the time window: the reader's clock is off), or `assinatura` (anything else, an unknown rover
+ * included). The rover itself reads `assinatura` as "the key this relay holds for me is not the one I sign with" and compares the two.
+ */
+export function readRefusalReason(credential, now) {
+  if (!credential) return 'formato'
+  return Math.abs(now - credential.t) > LIMITS.readToleranceS ? 'relogio' : 'assinatura'
+}
+
 /** Checks the time window and the signature against the rover's NETWORK key. */
 export function readCredentialMatches(credential, { metodo: method, alvo: target, chave: key, agora: now }) {
   if (Math.abs(now - credential.t) > LIMITS.readToleranceS) return false

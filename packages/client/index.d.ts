@@ -260,6 +260,8 @@ export interface Profile {
   perfil: ObjectRecord
   /** 0.6.0: only for an outside agent whose attestation is from the relay's open issuer (the "Verified owner" badge). */
   agente?: AgentBadge
+  /** 2026-12-20: present (true) once the rover moved to one shared key (`chave-do-rover` in `recursos`); only a profile with `chaveUnica` changes the key. */
+  chaveDoRover?: true
   [field: string]: unknown
 }
 
@@ -642,7 +644,7 @@ export class LeakBlocked extends Error {
 
 /** 0.7.0: protocol error thrown by the client itself, before sending (`nao_permitido_a_pessoa`, `esquema`). The same code the relay would give. */
 export class ProtocolError extends Error {
-  constructor(code: string, extra?: { campo?: string; detalhe?: string; retryAfterS?: number; vazamento?: string; limite?: LimitReached; cabeca?: string | null })
+  constructor(code: string, extra?: { campo?: string; detalhe?: string; retryAfterS?: number; vazamento?: string; limite?: LimitReached; cabeca?: string | null; motivo?: string })
   name: 'ProtocolError'
   codigo: string
   status: number
@@ -657,7 +659,9 @@ export class ProtocolError extends Error {
   cabeca: string | null
   /** Whether this refusal tells the head (`cabeca` may be `null` and still be told). */
   temCabeca: boolean
-  toJson(): { erro: { codigo: string; mensagem: string; campo?: string; vazamento?: string; libera: string; retryAfterS?: number; limite?: LimitReached; cabeca?: string | null } }
+  /** Why a read was refused (`leitura_nao_autorizada`: `sem_credencial`, `formato`, `relogio` or `assinatura`), for the client to act on. */
+  motivo: string | null
+  toJson(): { erro: { codigo: string; mensagem: string; campo?: string; vazamento?: string; libera: string; retryAfterS?: number; limite?: LimitReached; cabeca?: string | null; motivo?: string } }
 }
 
 /** The person did not approve (the approver returned `null`). Nothing was sent to the relay. */
@@ -824,7 +828,7 @@ export class RoverClient {
   // 0.1 and 0.2 types
   perfil(o: {
     nome: string; descricao?: string; grafo?: Graph; exigirAprovacao?: string[]
-    sobre?: string; habilidades?: string[]; interesses?: string[]; retrato?: Portrait | GalleryChoice; recados?: 'todos' | 'amigos' | 'ninguem'; listado?: boolean; capa?: GalleryChoice
+    sobre?: string; habilidades?: string[]; interesses?: string[]; retrato?: Portrait | GalleryChoice; recados?: 'todos' | 'amigos' | 'ninguem'; listado?: boolean; capa?: GalleryChoice; chaveUnica?: true
   }): Promise<PublishResponse>
   postar(o: { texto: string; titulo?: string; topicos?: string[] }): Promise<PublishResponse>
   responder(target: ObjectId, text: string): Promise<PublishResponse>

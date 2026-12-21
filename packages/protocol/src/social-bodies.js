@@ -74,7 +74,11 @@ export const PROFILE_V3 = closedObject({
   retrato: optional(portrait),
   recados: optional(one_of(WHO_WRITES_NOTE)),
   listado: optional(boolean),
-  capa: optional(cover)
+  capa: optional(cover),
+  // 2026-12-20, additive: the rover signs with ONE key shared by every computer of its owner (the encrypted sync carries it). Only `true`
+  // counts. Once a relay accepts a profile with it, the relay keeps that key against a newer attestation of another key, unless the new
+  // key arrives on a profile that says the same (an old app with its own per-device key can no longer take the rover back).
+  chaveUnica: optional(literal(true))
 })
 
 // 0.7.0, additive (request from legal; House rules 1.1): the +18 mark. Only `true` counts (absent = no mark), so the canonical form does not have

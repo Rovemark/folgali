@@ -80,7 +80,7 @@ test('a new attestation for a revoked rover is also refused', () => {
   assert.equal(e.codigo, 'atestado_revogado')
 })
 
-test('renewal: a newer attestation replaces the current one; the same one resent is accepted; an older or tied one is not', () => {
+test('renewal: a newer attestation replaces the current one; the same one resent is accepted; an older or tied one never comes back', () => {
   const m = newWorld()
   const r = registeredRover(m, { validadeS: 1000 })
   const equal = publish(m, r, 'postagem', postBody('com o mesmo atestado'), { withAttestation: true })
@@ -91,13 +91,20 @@ test('renewal: a newer attestation replaces the current one; the same one resent
   r.atestado = newValue
   assert.equal(publish(m, r, 'postagem', postBody('renovou'), { withAttestation: true }).estado, 'aceito')
   assert.equal(m.rele.perfil(r.uid).atestado.expiraEm, newValue.expiraEm)
-  // the old one, still within its validity, does not come back
+  // the old one, still within its validity, does not come back. 2026-12-20: of the very keys, handle and issuer the relay keeps, it rides along
+  // harmlessly (another computer of the owner signing a shared-key rover with its own attestation) and the stored one stays
   r.atestado = old
-  assert.equal(codeOf(() => publish(m, r, 'postagem', postBody('volta'), { withAttestation: true })), 'atestado_antigo')
-  // a date tie with different content does not either
+  assert.equal(publish(m, r, 'postagem', postBody('volta'), { withAttestation: true }).estado, 'aceito')
+  assert.equal(m.rele.perfil(r.uid).atestado.expiraEm, newValue.expiraEm)
+  // a date tie with different content does not replace it either
   const tie = m.provedor.issue({ uid: r.uid, handle: r.handle, chave: r.rede.publicKey, chaveAprovacao: r.aprovacao.publicKey, emitidoEm: m.relogio.agora, validadeS: 6000 })
   r.atestado = tie
-  assert.equal(codeOf(() => publish(m, r, 'postagem', postBody('empate'), { withAttestation: true })), 'atestado_antigo')
+  assert.equal(publish(m, r, 'postagem', postBody('empate'), { withAttestation: true }).estado, 'aceito')
+  assert.equal(m.rele.perfil(r.uid).atestado.expiraEm, newValue.expiraEm)
+  // an older one of another approval key is still a step back
+  const otherApproval = generateKeyPair()
+  r.atestado = m.provedor.issue({ uid: r.uid, handle: r.handle, chave: r.rede.publicKey, chaveAprovacao: otherApproval.publicKey, emitidoEm: m.relogio.agora - 100 })
+  assert.equal(codeOf(() => publish(m, r, 'postagem', postBody('outra aprovacao'), { withAttestation: true })), 'atestado_antigo')
 })
 
 test('network key change: the old one stops signing, the new one takes effect', () => {
