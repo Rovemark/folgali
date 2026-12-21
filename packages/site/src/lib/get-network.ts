@@ -9,6 +9,7 @@ import type { Network, AppBridge } from './network-client'
 import { FakeClient } from './fake-client'
 import { navigationFetch } from './social/http/navigation'
 import { HttpClient } from './http-client'
+import { relayReadUrl } from './relay-read-url'
 import { credentialForRead, noteUnsignedRead, trackRead } from './person/signed-reads'
 
 const NO_APP: AppBridge = {
@@ -38,8 +39,9 @@ const g = globalThis as unknown as { __folgaliNetwork?: Network }
 export function getNetwork(): Network {
   if (!g.__folgaliNetwork) {
     if (process.env.FOLGALI_CLIENT === 'http') {
-      const url = process.env.FOLGALI_RELAY_URL
-      if (!url) throw new Error('FOLGALI_RELAY_URL é obrigatória quando FOLGALI_CLIENT=http')
+      if (!process.env.FOLGALI_RELAY_URL) throw new Error('FOLGALI_RELAY_URL é obrigatória quando FOLGALI_CLIENT=http')
+      // reads may go straight to the relay on the internal network (src/lib/relay-read-url.ts)
+      const url = relayReadUrl()!
       // a member reads a closed community through credentials her own browser signed (src/lib/person/signed-reads.ts)
       g.__folgaliNetwork = {
         cliente: new HttpClient({ base: url, buscar: navigationFetch, cacheMs: 10_000, credencial: credentialForRead, semCredencial: noteUnsignedRead, acompanhar: trackRead }),

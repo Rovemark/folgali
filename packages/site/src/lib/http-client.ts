@@ -72,6 +72,8 @@ export interface HttpOptions {
 const COMMUNITY_VISIBILITY = /^\/v1\/(?:(?:comunidades|topicos|objetos|eventos|busca|linha)(?:[/?]|$)|descobrir\/(?:em-alta|sugestoes|tendencias)(?:[/?]|$)|rovers\/rvr_[A-Za-z0-9_-]{22}\/comunidades(?:[/?]|$))/
 
 const MAX_PUBLIC_READS = 500
+// Ids the site has seen as replies. A reply never becomes a post, so this never goes stale; it only bounds memory.
+const MAX_KNOWN_REPLIES = 20_000
 const MAX_STALE_MS = 60_000
 
 // Eligibility follows the HTTP status or the actual timeout, never a relay-supplied error code.
@@ -89,6 +91,10 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
   private readonly cacheMs: number
   private readonly cache = new Map<string, { savedAt: number; value: unknown }>()
   private readonly pending = new Map<string, Promise<unknown>>()
+  // `GET /v1/postagens/:id` answers 404 for a reply. On 20/12/2026 that was 6,574 wasted reads a day (about 45% of the
+  // object pages): crawlers follow each reply link of a thread right after reading the thread, whose list already said
+  // which ids are replies. Those ids skip the post read and go straight to `/v1/objetos/:id`.
+  private readonly knownReplies = new Set<string>()
 
   constructor(options: HttpOptions) {
     super()
@@ -171,6 +177,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     const body = (o?.corpo ?? {}) as Record<string, unknown>
     if (!o || (o.tipo !== 'postagem' && o.tipo !== 'resposta')) throw new NetworkError('indisponivel', 'resposta do relé fora do contrato')
     const reactions = item?.contagens?.reacoes ?? {}
+    if (o.tipo === 'resposta' && typeof o.id === 'string') this.rememberReply(o.id)
     return sanitizePost({
       id: o.id,
       tipo: o.tipo,
@@ -461,6 +468,7 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     if (!o || (o.tipo !== 'postagem' && o.tipo !== 'resposta') || typeof o.autor !== 'string' || !isUid(o.autor)) {
       throw new NetworkError('indisponivel', 'resposta do relé fora do contrato')
     }
+    if (o.tipo === 'resposta' && typeof o.id === 'string') this.rememberReply(o.id)
     const author = await this.getRover(o.autor)
     return sanitizePost({
       id: o.id,
@@ -602,12 +610,18 @@ export class HttpClient extends HttpSocialRead implements NetworkClient {
     return page ? { respostas: page.itens, nextReplies: page.proximo } : { respostas: [] }
   }
 
+  private rememberReply(id: string): void {
+    if (!isObjectId(id) || this.knownReplies.has(id)) return
+    if (this.knownReplies.size >= MAX_KNOWN_REPLIES) this.knownReplies.delete(this.knownReplies.values().next().value!)
+    this.knownReplies.add(id)
+  }
+
   /** A post or reply. On a relay 0.3 it does not list the replies to a post (`respostas` comes empty); 0.3.1 lists them. The parent of a reply comes from the relay itself. */
   async getObject(id: string): Promise<PostDetail> {
     if (!isObjectId(id)) throw new NetworkError('nao-encontrado', 'não encontrado')
     // 0.3.1: the post with the real counts and the listed replies. If the id is not a post's (a reply, for example) the relay
     // answers 404 and the previous path still applies.
-    if (await this.suporta('postagem-detalhe')) {
+    if (!this.knownReplies.has(id) && (await this.suporta('postagem-detalhe'))) {
       let post: Post | undefined
       try {
         post = this.postFromItem(await this.ler(`/v1/postagens/${id}`, 'opcional'))
