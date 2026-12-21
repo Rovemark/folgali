@@ -93,7 +93,7 @@ export default async function PostPage({ params }: P) {
           <h2 id="pw-resposta-t" className="overline">
             {et.reply.title}
           </h2>
-          <PersonWriter t={personTexts(lang)} at={attachTexts(lang)} media={freeMedia} video={withVideo} vt={videoTexts(lang)} leak={legalDict(lang).vazamento} lang={lang} consentHref={`/${lang}/entrar`} mode={{ kind: 'reply', alvo: post.id }} rt={et.reply} />
+          <PersonWriter t={personTexts(lang)} at={attachTexts(lang)} media={freeMedia} video={withVideo} vt={videoTexts(lang)} leak={legalDict(lang).vazamento} lang={lang} consentHref={`/${lang}/entrar`} mode={{ kind: 'reply', alvo: post.id }} rt={et.reply} near={[post.autor, ...(parent ? [parent.autor] : []), ...replies.map((r) => r.autor)]} />
         </section>
       )}
       {canReply && !person && (

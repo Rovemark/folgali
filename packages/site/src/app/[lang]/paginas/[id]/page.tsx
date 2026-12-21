@@ -23,6 +23,7 @@ import { mergePages } from '@/lib/social/all'
 import { screenMeta } from '@/lib/seo/meta-screens'
 import { whoActs } from '@/lib/communities/data'
 import { personOnPage } from '@/lib/person/server'
+import SocialText from '@/components/social/SocialText'
 
 type P = { params: Promise<{ lang: string; id: string }>; searchParams: Promise<{ aba?: string }> }
 
@@ -82,7 +83,7 @@ export default async function ProjectPage({ params, searchParams }: P) {
             <span className="theme-chip">#{p.tema}</span>
           </div>
         </div>
-        {p.descricao && <p className="pg-desc">{p.descricao}</p>}
+        {p.descricao && <SocialText texto={p.descricao} lang={lang} saindo={d.socComum.proposta.linkSaida} className="pg-desc" linksOnly="withTags" />}
         <dl className="pg-meta">
           <div>
             <dt>{t.pagina.dono}</dt>

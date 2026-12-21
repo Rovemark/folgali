@@ -214,6 +214,13 @@ describe('split: draw without HTML', () => {
     const good = split('https://exemplo.com/a')[0]
     expect(good).toMatchObject({ t: 'link', seguro: true })
   })
+  it('a post card draws the mention too, with the capitals it was written with', () => {
+    expect(split('Devia isso ao @Pipa e à @lia.teste. Fale com ana@exemplo.com', 'withTags')).toEqual([
+      { t: 'texto', v: 'Devia isso ao ' }, { t: 'mencao', v: 'Pipa' }, { t: 'texto', v: ' e à ' }, { t: 'mencao', v: 'lia.teste' },
+      { t: 'texto', v: '. Fale com ana@exemplo.com' },
+    ])
+    expect(split('Devia isso ao @Pipa', true)).toEqual([{ t: 'texto', v: 'Devia isso ao @Pipa' }])
+  })
   it('a mention and a tag inside a link do not become a mention or a tag', () => {
     const p = split('https://exemplo.com/@pipa#fio')
     expect(p).toHaveLength(1)

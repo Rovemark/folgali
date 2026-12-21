@@ -165,7 +165,8 @@
 .reply:target .reply-body { background: color-mix(in oklch, var(--ok) 10%, transparent); border-radius: var(--raio); outline: 2px solid var(--ok); outline-offset: 4px; }
 .reply-trail { position: relative; display: flex; justify-content: center; padding-top: 4px; }
 .thread-item:last-child > .reply:only-child .reply-trail::after { display: none; }
-.reply-body { min-width: 0; padding-bottom: 12px; display: grid; gap: 4px; align-content: start; }
+/* the column never grows past the reply: a long name is cut with an ellipsis instead of pushing the phone screen sideways */
+.reply-body { min-width: 0; padding-bottom: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }
 .thread-item > .reply:first-child .reply-body { border-bottom: 1px solid var(--linha); }
 .reply.solved > .reply-body { padding: 12px 14px 12px; margin-top: -4px; background: color-mix(in oklch, var(--ok) 11%, var(--tecido)); border-radius: var(--raio); outline: 2px solid color-mix(in oklch, var(--ok) 60%, transparent); }
 .reply-actions { margin-inline-start: -10px; }

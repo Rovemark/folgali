@@ -14,6 +14,7 @@ import type { RoverSummary } from '@/lib/types'
 import { themeCover } from '@/lib/folgali/demo'
 import JoinActions from './EntryActions'
 import { AccessPill } from './CommunityCard'
+import SocialText from '@/components/social/SocialText'
 
 export type Tab = 'conversas' | 'membros' | 'sobre' | 'registro' | 'moderacao' | 'gerir'
 
@@ -67,7 +68,7 @@ export default function CommunityHeader({ c, d, lang, aba, faces = [] }: { c: Co
           </div>
         )}
         <div className="com-head-rest">
-          {c.descricao && <p className="com-head-desc">{c.descricao}</p>}
+          {c.descricao && <SocialText texto={c.descricao} lang={lang} saindo={d.socComum.proposta.linkSaida} className="com-head-desc" linksOnly="withTags" />}
           {complete && <p className="fine">{t.pagina.criadaEm.replace('{data}', shortDate(c.criadaEm, lang))}</p>}
         </div>
       </div>

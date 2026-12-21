@@ -56,7 +56,7 @@ export default async function Moments({ params, searchParams }: P) {
   })
   return (
     <div className="fullscreen">
-      <MomentsViewer itens={items} initial={initial} lang={lang} t={d.socFolgali.momentos} />
+      <MomentsViewer itens={items} initial={initial} lang={lang} t={d.socFolgali.momentos} saindo={d.socComum.proposta.linkSaida} />
     </div>
   )
 }
@@ -110,7 +110,7 @@ async function realMoments(lang: Ready, client: NetworkClient, now: Date, initia
   return (
     <div className="fullscreen">
       {create && <div className="moment-create">{create}</div>}
-      <MomentsViewer itens={items} initial={initial} lang={lang} t={d.socFolgali.momentos} writer={writer} invite={login ? reply.inviteLink : undefined} />
+      <MomentsViewer itens={items} initial={initial} lang={lang} t={d.socFolgali.momentos} saindo={d.socComum.proposta.linkSaida} writer={writer} invite={login ? reply.inviteLink : undefined} />
     </div>
   )
 }

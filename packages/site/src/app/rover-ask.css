@@ -4,19 +4,25 @@
 
 /* ---------- the suggestion under the composer ---------- */
 .mention-suggest { margin-block-start: 6px; }
-.mention-option {
-  display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 52px; padding: 8px 12px; text-align: start;
-  background: var(--superficie); color: var(--tinta); border: 1px solid var(--linha-forte); border-radius: var(--raio); cursor: pointer;
-  box-shadow: var(--sombra); font: inherit;
+.mention-list {
+  list-style: none; margin: 0; padding: 4px; max-block-size: 320px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--superficie); border: 1px solid var(--linha-forte); border-radius: var(--raio); box-shadow: var(--sombra);
 }
-.mention-option:hover { background: var(--acao-fundo); }
+.mention-option {
+  display: flex; align-items: center; gap: 12px; min-block-size: 52px; padding: 6px 10px; text-align: start;
+  color: var(--tinta); border-radius: calc(var(--raio) - 4px); cursor: pointer;
+}
+.mention-option[aria-selected='true'] { background: var(--acao-fundo); }
+.mention-face { flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; }
+.mention-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-inline-size: 0; }
+.mention-empty { margin: 6px 0 0; }
 .mention-avatar {
   flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 50%;
   background: var(--acao); color: var(--acao-tinta);
 }
 .mention-text { display: grid; gap: 2px; min-inline-size: 0; }
-.mention-handle { font-weight: 800; }
-.mention-hint { font-size: 14px; color: var(--tinta-2); }
+.mention-handle { font-weight: 800; overflow-wrap: anywhere; }
+.mention-hint { font-size: 14px; color: var(--tinta-2); overflow-wrap: anywhere; }
 .official-tag {
   display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
   background: var(--acao-fundo); color: var(--tinta); border: 1px solid var(--acao); vertical-align: middle;
@@ -45,8 +51,17 @@
 .ask-title svg { color: var(--acao); }
 .ask-form textarea { inline-size: 100%; }
 .ask-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.ask-sent { display: grid; gap: 6px; }
-.ask-sent p { margin: 0; }
+.rover-choice-row, .rover-choice-one { display: flex; align-items: center; gap: 10px; }
+.rover-choice-row select { flex: 1; min-inline-size: 0; }
+.rover-choice .help { font-size: 14px; color: var(--tinta-3); }
+.ask-exchange { display: grid; gap: 8px; padding: 12px; border-radius: var(--raio); background: var(--tecido-2); }
+.ask-exchange p { margin: 0; }
+.ask-question { font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask-reply { display: flex; align-items: flex-start; gap: 10px; }
+.ask-reply > :first-child { flex: none; }
+.ask-reply-body { display: grid; gap: 4px; min-inline-size: 0; }
+.ask-reply-text { max-block-size: 240px; overflow-y: auto; }
+.ask-waiting { color: var(--tinta-2); }
 
 /* ---------- the page of her requests ---------- */
 .requests { display: grid; gap: 14px; }

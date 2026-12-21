@@ -6,6 +6,7 @@ import { PHOTOS, events } from '@/lib/folgali/demo'
 import { eventHour, dayBadge } from '@/lib/folgali/dates'
 import { fmt, plural, type Dictionary, type Ready } from '@/lib/i18n'
 import type { MemberItem, Community } from '@/lib/social/types'
+import SocialText from '@/components/social/SocialText'
 
 /**
  * The right column of a community, as in the reference screen: About, Next event and Moderators. About and the team come from the
@@ -20,7 +21,7 @@ export default function CommunitySide({ c, team, d, lang, demonstration, nextEve
     <aside className="com-side" aria-label={t.lado}>
       <section className="box lat-block" aria-labelledby="com-lado-sobre">
         <h2 id="com-lado-sobre" className="lat-title">{t.sobre}</h2>
-        <p className="com-side-text">{c.descricao}</p>
+        <SocialText texto={c.descricao} lang={lang} saindo={d.socComum.proposta.linkSaida} className="com-side-text" linksOnly="withTags" />
         {/* how one gets in, in the words the community-creation screen already uses (all 12 languages) */}
         <p className="fine com-side-access">
           <strong>{d.socComum.acessos[c.acesso].nome}.</strong> {d.socComum.acessos[c.acesso].texto}

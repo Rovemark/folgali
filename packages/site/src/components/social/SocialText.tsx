@@ -15,7 +15,7 @@ export default function SocialText({ texto: text, lang, saindo: leaving, classNa
         if (p.t === 'texto') return p.v
         if (p.t === 'mencao')
           return (
-            <Link key={i} href={`/${lang}/r/${p.v}`} className="mention">
+            <Link key={i} href={`/${lang}/r/${p.v.toLowerCase()}`} className="mention">
               @{p.v}
             </Link>
           )

@@ -158,6 +158,8 @@ export type Part = { t: 'texto'; v: string } | { t: 'mencao'; v: string } | { t:
 /**
  * Splits the text for the screen to draw. Nothing becomes HTML: the screen receives parts and chooses the element. A
  * link is only "safe" (clickable) if it passes every rule; the rest shows as plain text.
+ * `linksOnly: true` leaves mentions and tags as written. `'withTags'` is what a post card draws: links, mentions and
+ * tags, both with the capitals they were written with (the addresses they point to are lowercased by the screen).
  */
 export function split(text: string, linksOnly: boolean | 'withTags' = false): Part[] {
   const marks: { ini: number; fim: number; part: Part }[] = []
@@ -165,10 +167,10 @@ export function split(text: string, linksOnly: boolean | 'withTags' = false): Pa
     const l = cleanEnd(m[0])
     marks.push({ ini: m.index, fim: m.index + l.length, part: { t: 'link', v: l, dominio: linkDomain(l), seguro: linkProblem(l) === null } })
   }
-  if (!linksOnly) {
+  if (linksOnly !== true) {
     for (const m of text.matchAll(RE_MENTION)) {
       const h = m[1].replace(/[._]+$/, '')
-      if (h.length >= 3 && h.length <= 30) marks.push({ ini: m.index, fim: m.index + 1 + h.length, part: { t: 'mencao', v: h.toLowerCase() } })
+      if (h.length >= 3 && h.length <= 30) marks.push({ ini: m.index, fim: m.index + 1 + h.length, part: { t: 'mencao', v: linksOnly === 'withTags' ? h : h.toLowerCase() } })
     }
   }
   if (linksOnly !== true) {

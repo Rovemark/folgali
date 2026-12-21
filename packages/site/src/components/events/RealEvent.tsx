@@ -18,6 +18,7 @@ import ReaderTime from './ReaderTime'
 import RsvpList from './RsvpList'
 import EventRsvp from './EventRsvp'
 import '@/app/folgali-events.css'
+import SocialText from '@/components/social/SocialText'
 
 /** An https link written as the place of an online event, or null (anything else is shown as text, never as a link). */
 export function callLink(place: string | null): string | null {
@@ -133,9 +134,7 @@ export default async function RealEvent({ lang, id }: { lang: Ready; id: string 
               {t.about}
             </h2>
             {e.descricao ? (
-              <p className="ev-desc evr-desc" dir="auto">
-                {e.descricao}
-              </p>
+              <SocialText texto={e.descricao} lang={lang} saindo={d.socComum.proposta.linkSaida} className="ev-desc evr-desc" linksOnly="withTags" />
             ) : (
               <p className="fine">{t.noDescription}</p>
             )}

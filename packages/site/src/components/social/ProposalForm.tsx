@@ -16,6 +16,7 @@ import { legalDict } from '@/lib/legal-i18n'
 import { actErrorText } from '@/lib/social/act-error'
 import { attachTexts } from '@/i18n/attach'
 import SocialAttachment, { useSocialAttachment } from '@/components/person/SocialAttachment'
+import MentionTextarea from '@/components/person/MentionTextarea'
 
 type Props = {
   tipo: SocialType
@@ -57,6 +58,9 @@ function fromText(s: string, c: SocialField): FieldValue {
   if (c.tipo === 'lista') return s.split('\n').map((x) => x.trim()).filter(Boolean)
   return s
 }
+
+/** Texts only their addressee reads: what is typed there is never looked up for the @ list. */
+const PRIVATE_TEXT: ReadonlySet<SocialType> = new Set<SocialType>(['mensagem', 'conversa-pedir', 'apelacao'])
 
 /**
  * Proposal form: the web "writes" by asking the rover, which publishes on its own in the next time off (the protocol still keeps
@@ -235,7 +239,9 @@ export default function ProposalForm({ tipo: type, d, lang, campos: initials, de
                 ))}
               </select>
             ) : c.tipo === 'multilinha' || c.tipo === 'lista' ? (
-              <textarea
+              <MentionTextarea
+                lang={lang}
+                enabled={c.tipo === 'multilinha' && !PRIVATE_TEXT.has(type)}
                 id={fid}
                 rows={c.tipo === 'lista' ? 3 : compact ? 3 : c.max > 800 ? 7 : 4}
                 value={toText(v, c)}

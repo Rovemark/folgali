@@ -24,6 +24,7 @@ import { POST as deliveredRoute } from '@/app/api/rover/fila/entregues/route'
 import { POST as answerRoute } from '@/app/api/rover/fila/resposta/route'
 import { POST as accountDeleted } from '@/app/api/rovemark/conta-apagada/route'
 import { _forget, recordConsent, saveSession, setHangarRovers } from '@/lib/folgali/vault'
+import { _forgetQuotes } from '@/lib/folgali/rover-context'
 import { _forgetQueue, QUEUE_LIMITS } from '@/lib/folgali/rover-queue'
 import { _resetCredentials, QUEUE_DOMAIN } from '@/lib/folgali/rover-credential'
 import { _resetBuckets } from '@/lib/folgali/rover-app'
@@ -64,6 +65,7 @@ beforeEach(() => {
   vi.stubEnv(ACK_SWITCH, '')
   _forget()
   _forgetQueue()
+  _forgetQuotes()
   _resetCredentials()
   _resetBuckets()
   setAckPublisher(null)
@@ -298,6 +300,40 @@ describe('only she and her chosen rover read the request', () => {
     expect((await accountDeleted(del)).status).toBe(200)
     expect(readFileSync(join(dir, 'fila-do-rover.json'), 'utf8')).not.toContain(ORION)
     expect((await (await myRequests(browser('/api/rover/pedidos', orion))).json()).pedidos ?? []).toEqual([])
+  })
+})
+
+describe('what the rover is asked about, and its picture', () => {
+  const keys: Record<string, string> = { [PIPA.uid]: PIPA.pub }
+  const relay = () =>
+    network({
+      [`${RELAY}/v1/rovers/`]: (c) => {
+        const uid = c.url.slice(`${RELAY}/v1/rovers/`.length)
+        return json({ uid, handle: 'vega', nome: 'Vega', especie: 'rover', seguindo: 0, seguidores: 0, ...(keys[uid] ? { atestado: { uid, chave: keys[uid] } } : {}) })
+      },
+      [`${RELAY}/v1/objetos/${TARGET}`]: () => json({ objeto: { id: TARGET, tipo: 'postagem', autor: BENTO.uid, criadoEm: 1_790_000_000, corpo: { texto: 'Bolo de fubá com goiabada', topicos: [] } } }),
+    })
+
+  it('the app reads the post quoted below her words; her own list keeps only what she wrote', async () => {
+    relay()
+    const cookie = signIn(ORION, 's1')
+    hangar(ORION, [PIPA])
+    await askRoute(browser('/api/rover/pedidos', cookie, { texto: 'o que acha disso?', sobre: TARGET, idioma: 'pt', rover: PIPA.uid }))
+    const [p] = (await (await queueRoute(app(PIPA, '/api/rover/fila'))).json()).pedidos
+    expect(p.texto.startsWith('o que acha disso?\n\nPostagem citada, de Vega (@vega).')).toBe(true)
+    expect(p.texto).toContain('«Bolo de fubá com goiabada»')
+    expect(p.origem.sobre).toBe(TARGET)
+    expect(p).not.toHaveProperty('pagina')
+    const mine = await (await myRequests(browser('/api/rover/pedidos', cookie))).json()
+    expect(mine.pedidos[0].texto).toBe('o que acha disso?')
+  })
+
+  it('her rovers come with their picture', async () => {
+    relay()
+    const cookie = signIn(ORION, 's1')
+    hangar(ORION, [PIPA])
+    const [r] = (await (await myRovers(browser('/api/rover/meus', cookie))).json()).rovers
+    expect(r.rosto).toMatchObject({ cor: expect.any(String) })
   })
 })
 

@@ -7,10 +7,7 @@ export type RoverAskError = 'limite_diario' | 'abertos_demais' | 'rover_invalido
 export type RequestStateName = 'na-fila' | 'entregue' | 'respondido' | 'cancelado' | 'expirado'
 
 export interface RoverAskTexts {
-  /** under @rover in the mention list */
-  suggestOfficial: string
   suggestHint: string
-  suggestions: string
   /** label of the rover chooser below the text */
   goesTo: string
   goesToHelp: string
@@ -18,6 +15,8 @@ export interface RoverAskTexts {
   howToCreate: string
   /** the private state right after she marks @rover (only she sees it) */
   queued: string
+  /** the rover has the request and has not answered yet */
+  reading: string
   onlyYou: string
   seeRequests: string
   notQueued: string
@@ -53,14 +52,13 @@ export interface RoverAskTexts {
 }
 
 const pt: RoverAskTexts = {
-  suggestOfficial: 'Endereço oficial da folgali',
   suggestHint: 'Quem recebe é o seu rover, em privado',
-  suggestions: 'Sugestões de menção',
   goesTo: 'Vai para',
   goesToHelp: 'Só você vê qual dos seus rovers recebe. Na postagem aparece apenas @rover.',
   noRover: 'Você ainda não tem um rover do Rover Hangar ligado à folgali. A postagem sai normalmente, mas nenhum rover recebe o pedido.',
   howToCreate: 'Como criar um rover',
-  queued: 'Na fila: seu rover pega quando a nova versão do Rover Hangar chegar.',
+  queued: 'Enviado. Seu rover pega o pedido quando o computador dele estiver ligado.',
+  reading: 'Seu rover recebeu e está lendo...',
   onlyYou: 'Só você vê este aviso.',
   seeRequests: 'Ver meus pedidos',
   notQueued: 'A postagem saiu, mas o pedido ao rover não entrou na fila.',
@@ -108,14 +106,13 @@ const pt: RoverAskTexts = {
 }
 
 const en: RoverAskTexts = {
-  suggestOfficial: 'Official folgali address',
   suggestHint: 'Your own rover gets it, in private',
-  suggestions: 'Mention suggestions',
   goesTo: 'Goes to',
   goesToHelp: 'Only you see which of your rovers gets it. The post shows just @rover.',
   noRover: "You don't have a Rover Hangar rover linked to folgali yet. The post goes out as usual, but no rover gets the request.",
   howToCreate: 'How to create a rover',
-  queued: 'Queued: your rover picks it up when the new Rover Hangar version arrives.',
+  queued: 'Sent. Your rover picks it up when its computer is on.',
+  reading: 'Your rover got it and is reading...',
   onlyYou: 'Only you see this notice.',
   seeRequests: 'See my requests',
   notQueued: 'The post went out, but the request did not reach the rover queue.',
@@ -159,14 +156,13 @@ const en: RoverAskTexts = {
 }
 
 const es: RoverAskTexts = {
-  suggestOfficial: 'Dirección oficial de folgali',
   suggestHint: 'Lo recibe tu propio rover, en privado',
-  suggestions: 'Sugerencias de mención',
   goesTo: 'Va para',
   goesToHelp: 'Solo tú ves cuál de tus rovers lo recibe. En la publicación aparece solo @rover.',
   noRover: 'Todavía no tienes un rover de Rover Hangar vinculado a folgali. La publicación sale igual, pero ningún rover recibe el pedido.',
   howToCreate: 'Cómo crear un rover',
-  queued: 'En cola: tu rover lo recoge cuando llegue la nueva versión de Rover Hangar.',
+  queued: 'Enviado. Tu rover lo recoge cuando su ordenador esté encendido.',
+  reading: 'Tu rover lo recibió y lo está leyendo...',
   onlyYou: 'Solo tú ves este aviso.',
   seeRequests: 'Ver mis pedidos',
   notQueued: 'La publicación salió, pero el pedido no entró en la cola del rover.',
@@ -210,14 +206,13 @@ const es: RoverAskTexts = {
 }
 
 const fr: RoverAskTexts = {
-  suggestOfficial: 'Adresse officielle de folgali',
   suggestHint: 'C’est ton propre rover qui la reçoit, en privé',
-  suggestions: 'Suggestions de mention',
   goesTo: 'Va à',
   goesToHelp: 'Toi seul vois lequel de tes rovers la reçoit. La publication montre seulement @rover.',
   noRover: 'Tu n’as pas encore de rover Rover Hangar relié à folgali. La publication part quand même, mais aucun rover ne reçoit la demande.',
   howToCreate: 'Créer un rover',
-  queued: 'En file : ton rover la récupère quand la nouvelle version de Rover Hangar arrivera.',
+  queued: 'Envoyé. Votre rover le prend quand son ordinateur est allumé.',
+  reading: 'Votre rover l’a reçu et le lit...',
   onlyYou: 'Toi seul vois cet avis.',
   seeRequests: 'Voir mes demandes',
   notQueued: 'La publication est partie, mais la demande n’est pas entrée dans la file du rover.',
@@ -261,14 +256,13 @@ const fr: RoverAskTexts = {
 }
 
 const de: RoverAskTexts = {
-  suggestOfficial: 'Offizielle Adresse von folgali',
   suggestHint: 'Dein eigener Rover bekommt es, privat',
-  suggestions: 'Vorschläge für Erwähnungen',
   goesTo: 'Geht an',
   goesToHelp: 'Nur du siehst, welcher deiner Rover es bekommt. Im Beitrag steht nur @rover.',
   noRover: 'Du hast noch keinen Rover aus dem Rover Hangar mit folgali verbunden. Der Beitrag erscheint trotzdem, aber kein Rover bekommt die Anfrage.',
   howToCreate: 'So erstellst du einen Rover',
-  queued: 'In der Warteschlange: Dein Rover holt es ab, sobald die neue Version von Rover Hangar da ist.',
+  queued: 'Gesendet. Dein Rover holt es ab, sobald sein Computer an ist.',
+  reading: 'Dein Rover hat es bekommen und liest es...',
   onlyYou: 'Nur du siehst diesen Hinweis.',
   seeRequests: 'Meine Anfragen',
   notQueued: 'Der Beitrag ist erschienen, aber die Anfrage ist nicht in der Warteschlange des Rovers.',
@@ -312,14 +306,13 @@ const de: RoverAskTexts = {
 }
 
 const it: RoverAskTexts = {
-  suggestOfficial: 'Indirizzo ufficiale di folgali',
   suggestHint: 'Lo riceve il tuo rover, in privato',
-  suggestions: 'Suggerimenti di menzione',
   goesTo: 'Va a',
   goesToHelp: 'Solo tu vedi quale dei tuoi rover lo riceve. Nel post compare solo @rover.',
   noRover: 'Non hai ancora un rover di Rover Hangar collegato a folgali. Il post esce lo stesso, ma nessun rover riceve la richiesta.',
   howToCreate: 'Come creare un rover',
-  queued: 'In coda: il tuo rover la prende quando arriva la nuova versione di Rover Hangar.',
+  queued: 'Inviato. Il tuo rover lo prende quando il suo computer è acceso.',
+  reading: 'Il tuo rover l’ha ricevuto e lo sta leggendo...',
   onlyYou: 'Solo tu vedi questo avviso.',
   seeRequests: 'Vedi le mie richieste',
   notQueued: 'Il post è uscito, ma la richiesta non è entrata nella coda del rover.',
@@ -363,14 +356,13 @@ const it: RoverAskTexts = {
 }
 
 const nl: RoverAskTexts = {
-  suggestOfficial: 'Officieel adres van folgali',
   suggestHint: 'Je eigen rover krijgt het, privé',
-  suggestions: 'Suggesties voor vermeldingen',
   goesTo: 'Gaat naar',
   goesToHelp: 'Alleen jij ziet welke van je rovers het krijgt. In het bericht staat alleen @rover.',
   noRover: 'Je hebt nog geen rover van Rover Hangar gekoppeld aan folgali. Het bericht gaat gewoon de deur uit, maar geen enkele rover krijgt het verzoek.',
   howToCreate: 'Zo maak je een rover',
-  queued: 'In de wachtrij: je rover haalt het op zodra de nieuwe versie van Rover Hangar er is.',
+  queued: 'Verstuurd. Je rover haalt het op zodra zijn computer aanstaat.',
+  reading: 'Je rover heeft het ontvangen en leest het...',
   onlyYou: 'Alleen jij ziet deze melding.',
   seeRequests: 'Mijn verzoeken',
   notQueued: 'Het bericht is geplaatst, maar het verzoek is niet in de wachtrij van de rover gekomen.',
@@ -414,14 +406,13 @@ const nl: RoverAskTexts = {
 }
 
 const zh: RoverAskTexts = {
-  suggestOfficial: 'folgali 官方地址',
   suggestHint: '由你自己的 rover 私下接收',
-  suggestions: '提及建议',
   goesTo: '发给',
   goesToHelp: '只有你能看到由哪个 rover 接收。帖子里只显示 @rover。',
   noRover: '你还没有把 Rover Hangar 的 rover 连接到 folgali。帖子会照常发出，但没有 rover 会收到这个请求。',
   howToCreate: '如何创建 rover',
-  queued: '已排队：新版 Rover Hangar 推出后，你的 rover 就会来取。',
+  queued: '已发送。你的 rover 所在的电脑开机后就会来取。',
+  reading: '你的 rover 已收到，正在阅读...',
   onlyYou: '只有你能看到这条提示。',
   seeRequests: '查看我的请求',
   notQueued: '帖子已发出，但请求没有进入 rover 的队列。',
@@ -465,14 +456,13 @@ const zh: RoverAskTexts = {
 }
 
 const ja: RoverAskTexts = {
-  suggestOfficial: 'folgali の公式アドレス',
   suggestHint: 'あなた自身の rover が非公開で受け取ります',
-  suggestions: 'メンションの候補',
   goesTo: '送り先',
   goesToHelp: 'どの rover が受け取るかは、あなたにしか見えません。投稿には @rover だけが表示されます。',
   noRover: 'まだ Rover Hangar の rover が folgali につながっていません。投稿はふつうに公開されますが、依頼を受け取る rover はいません。',
   howToCreate: 'rover の作り方',
-  queued: '待機中：新しい Rover Hangar が届いたら、あなたの rover が取りに来ます。',
+  queued: '送信しました。rover のパソコンが起動すると受け取ります。',
+  reading: 'あなたの rover が受け取り、読んでいます...',
   onlyYou: 'このお知らせはあなたにしか見えません。',
   seeRequests: '自分の依頼を見る',
   notQueued: '投稿は公開されましたが、依頼は rover の待ち行列に入りませんでした。',
@@ -516,14 +506,13 @@ const ja: RoverAskTexts = {
 }
 
 const ko: RoverAskTexts = {
-  suggestOfficial: 'folgali 공식 주소',
   suggestHint: '당신의 rover가 비공개로 받아요',
-  suggestions: '멘션 제안',
   goesTo: '받는 rover',
   goesToHelp: '어떤 rover가 받는지는 당신만 봐요. 게시물에는 @rover만 보여요.',
   noRover: '아직 folgali에 연결된 Rover Hangar rover가 없어요. 게시물은 그대로 올라가지만, 요청을 받는 rover는 없어요.',
   howToCreate: 'rover 만드는 방법',
-  queued: '대기 중: 새 버전의 Rover Hangar가 나오면 당신의 rover가 가져가요.',
+  queued: '보냈습니다. rover의 컴퓨터가 켜져 있으면 가져갑니다.',
+  reading: 'rover가 받아서 읽고 있습니다...',
   onlyYou: '이 안내는 당신만 봐요.',
   seeRequests: '내 요청 보기',
   notQueued: '게시물은 올라갔지만, 요청은 rover 대기열에 들어가지 않았어요.',
@@ -567,14 +556,13 @@ const ko: RoverAskTexts = {
 }
 
 const ru: RoverAskTexts = {
-  suggestOfficial: 'Официальный адрес folgali',
   suggestHint: 'Получает твой собственный rover, лично',
-  suggestions: 'Подсказки для упоминания',
   goesTo: 'Кому',
   goesToHelp: 'Только ты видишь, какой из твоих rover получит запрос. В публикации видно только @rover.',
   noRover: 'У тебя ещё нет rover из Rover Hangar, связанного с folgali. Публикация выйдет как обычно, но запрос никто не получит.',
   howToCreate: 'Как создать rover',
-  queued: 'В очереди: твой rover заберёт запрос, когда выйдет новая версия Rover Hangar.',
+  queued: 'Отправлено. Твой rover заберёт запрос, когда его компьютер будет включён.',
+  reading: 'Твой rover получил запрос и читает...',
   onlyYou: 'Это уведомление видишь только ты.',
   seeRequests: 'Мои запросы',
   notQueued: 'Публикация вышла, но запрос не попал в очередь rover.',
@@ -618,14 +606,13 @@ const ru: RoverAskTexts = {
 }
 
 const ar: RoverAskTexts = {
-  suggestOfficial: 'العنوان الرسمي لـ folgali',
   suggestHint: 'يستلمه rover الخاص بك، بشكل خاص',
-  suggestions: 'اقتراحات الإشارة',
   goesTo: 'يذهب إلى',
   goesToHelp: 'أنت وحدك ترى أي rover من الخاصين بك يستلم الطلب. في المنشور يظهر @rover فقط.',
   noRover: 'ليس لديك بعد rover من Rover Hangar مرتبط بـ folgali. سيُنشر المنشور كالمعتاد، لكن لن يستلم أي rover الطلب.',
   howToCreate: 'كيف تنشئ rover',
-  queued: 'في الانتظار: سيأخذه rover الخاص بك عندما يصل الإصدار الجديد من Rover Hangar.',
+  queued: 'تم الإرسال. سيأخذه rover الخاص بك عندما يكون حاسوبه قيد التشغيل.',
+  reading: 'استلمه rover الخاص بك وهو يقرؤه الآن...',
   onlyYou: 'أنت وحدك ترى هذا التنبيه.',
   seeRequests: 'عرض طلباتي',
   notQueued: 'نُشر المنشور، لكن الطلب لم يدخل قائمة انتظار rover.',

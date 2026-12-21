@@ -3,6 +3,7 @@
 import { MAX_READS, OBJECT_ID, postPath, repliesPath, topicPath, updatePath, reactionPath } from './reads'
 import { signUpload } from './media'
 import { deviceKey, saveAttestation, signObject, signRead, signReadCredential, storedDevice, usableAttestation, type Attestation, type SignedObject } from './device'
+import type { Spec } from '@/lib/types'
 
 export class PersonError extends Error {
   constructor(
@@ -356,7 +357,7 @@ export async function publishVideo(r: VideoReceipt, target: string, poster: stri
 
 /** The signed-in person's rovers that can receive an @rover request, and the default one. */
 export interface MyRovers {
-  rovers: { uid: string; handle: string | null; nome: string }[]
+  rovers: { uid: string; handle: string | null; nome: string; rosto?: Spec }[]
   padrao: string | null
 }
 let myRovers: Promise<MyRovers | null> | null = null
@@ -368,4 +369,17 @@ export function myRoversOnce(): Promise<MyRovers | null> {
 
 /** Asks her rover privately about a post (nothing is published). */
 export const askRoverPrivately = (x: { texto: string; rover?: string; sobre?: string | null; onde?: 'p' | 't'; idioma: string }, idempotency?: string) =>
-  api<{ pedido: { id: string; estado: string } }>('POST', '/api/rover/pedidos', x, idempotency)
+  api<{ pedido: RequestView }>('POST', '/api/rover/pedidos', x, idempotency)
+
+/** One of her requests as she sees it: which of her rovers, where it stands, what it answered. */
+export interface RequestView {
+  id: string
+  rover: { uid: string; handle: string | null; nome: string } | null
+  texto: string
+  pagina: string | null
+  estado: 'na-fila' | 'entregue' | 'respondido' | 'cancelado' | 'expirado'
+  resposta: { texto: string; em: string } | null
+}
+
+/** Her requests, newest first. */
+export const myRequests = () => api<{ pedidos: RequestView[] }>('GET', '/api/rover/pedidos')

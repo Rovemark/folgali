@@ -1,11 +1,12 @@
 // "Rover requests": what the signed-in person asked her rovers through @rover, with the state of each one and the private answer.
-// Only her session reads it (src/lib/folgali/rover-queue.ts); never indexed (src/lib/seo/policy.ts). The page says honestly that a
-// queued request waits for the new Rover Hangar.
+// Only her session reads it (src/lib/folgali/rover-queue.ts); never indexed (src/lib/seo/policy.ts). A queued request waits for
+// her rover's computer to pick it up.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import CancelRequest from '@/components/person/CancelRequest'
 import SignInInvite from '@/components/person/SignInInvite'
+import SocialText from '@/components/social/SocialText'
 import { roverAskTexts } from '@/i18n/rover-ask'
 import { issuersReady } from '@/lib/folgali/issuers'
 import { rovemarkTargets } from '@/lib/folgali/rovemark'
@@ -61,15 +62,11 @@ export default async function RoverRequests({ params }: P) {
                     <span>{p.origem.tipo === 'mencao' ? t.mentionIn : t.privateQuestion}</span>
                     <time dateTime={p.criadoEm}>{relativeTime(p.criadoEm, d, now)}</time>
                   </div>
-                  <p className="request-text" dir="auto">
-                    {p.texto}
-                  </p>
+                  <SocialText texto={p.texto} lang={lang} saindo={d.socComum.proposta.linkSaida} className="request-text" linksOnly="withTags" />
                   {p.resposta && (
                     <>
                       <p className="overline">{t.answer}</p>
-                      <p className="request-answer" dir="auto">
-                        {p.resposta.texto}
-                      </p>
+                      <SocialText texto={p.resposta.texto} lang={lang} saindo={d.socComum.proposta.linkSaida} className="request-answer" linksOnly="withTags" />
                     </>
                   )}
                   <div className="request-foot">

@@ -500,6 +500,44 @@ try {
   })
   await lia.shots4('13-selo-dado', '.pf-badge-list')
 
+  // ── the @ list of the composer: Orion types the start of Lia's @, picks her with Enter and publishes; the card links to her ──
+  await sleep(5000)
+  await orion.goto(`${SITE}/pt/linha`)
+  await orion.waitFor(`(()=>{const e=document.querySelector('.pw-box textarea');return !!e&&Object.keys(e).some((k)=>k.startsWith('__reactProps'))})()`)
+  await orion.ev(`document.querySelector('.pw-box textarea').focus()`)
+  await orion.set('.pw-box textarea', 'Café com @li')
+  await check('typing @ offers Lia from the network search', async () => {
+    await orion.waitFor(`[...document.querySelectorAll('.mention-option')].some((x)=>x.textContent.includes('@${PEOPLE.lia.want}'))`)
+  })
+  await orion.shots4('14-marcar-lista', '.pw-box')
+  await check('Enter writes her @ and keeps the cursor right after it', async () => {
+    for (const type of ['keyDown', 'keyUp']) await orion.pilot.page.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 })
+    await orion.waitFor(`(()=>{const e=document.querySelector('.pw-box textarea');return e.value==='Café com @${PEOPLE.lia.want} '&&e.selectionStart===e.value.length&&!document.querySelector('.mention-option')})()`)
+  })
+  await clickReadySel(orion, '.pw-box button[type=submit]')
+  const marked = `.post-text a.mention[href="/pt/r/${PEOPLE.lia.want}"]`
+  await check('the published card links her @, and the click opens her profile', async () => {
+    await orion.waitFor(`/Publicado\\./.test(document.querySelector('.pw-box').innerText)`)
+    await orion.goto(`${SITE}/pt/linha?ordem=novas`)
+    await orion.waitFor(`!!document.querySelector(${JSON.stringify(marked)})`)
+    // keep the card clear of the sticky header in the photos
+    await orion.ev(`document.documentElement.style.scrollPaddingTop='150px'`)
+    await orion.shots4('15-cartao-marcado', `article.post:has(${marked})`)
+    await clickReadySel(orion, marked)
+    await orion.waitFor(`location.pathname==='/pt/r/${PEOPLE.lia.want}'`)
+  })
+
+  // in a topic the @ offers the official @rover and then who is in the conversation, before the friends and the search
+  await sleep(5000)
+  await lia.goto(`${SITE}/pt/t/${TID}`)
+  await lia.waitFor(`(()=>{const e=document.querySelector('section.card .pw-box textarea');return !!e&&Object.keys(e).some((k)=>k.startsWith('__reactProps'))})()`)
+  await lia.ev(`document.querySelector('section.card .pw-box textarea').focus()`)
+  await lia.set('section.card .pw-box textarea', 'Vai ter café, @')
+  await check('in a topic, typing @ offers @rover and then its author', async () => {
+    await lia.waitFor(`(()=>{const o=[...document.querySelectorAll('.mention-option')];return o.length>1&&o[0].textContent.includes('@rover')&&o[1].textContent.includes('@${PEOPLE.orion.want}')})()`)
+  })
+  await lia.shots4('16-marcar-no-topico', 'section.card')
+
   console.log(`\n${n} checks passed${photos ? `, photos in ${photos}` : ''}`)
 
 } catch (e) {

@@ -3,6 +3,7 @@
 import type { NextRequest } from 'next/server'
 import { NOT_READY, SIGNED_OUT, answer, refuse } from '@/lib/folgali/api'
 import { issuersReady } from '@/lib/folgali/issuers'
+import { roverFace } from '@/lib/folgali/rover-context'
 import { defaultRover, roversOf } from '@/lib/folgali/rover-queue'
 import { accessFromRequest } from '@/lib/folgali/session'
 
@@ -12,6 +13,11 @@ export async function GET(req: NextRequest) {
   if (!issuersReady()) return refuse(NOT_READY)
   const who = await accessFromRequest(req)
   if (!who) return refuse(SIGNED_OUT)
-  const rovers = roversOf(who.pessoa).map((r) => ({ uid: r.id, handle: r.handle ?? null, nome: r.nome }))
+  const rovers = await Promise.all(
+    roversOf(who.pessoa).map(async (r) => {
+      const rosto = await roverFace(r.id)
+      return { uid: r.id, handle: r.handle ?? null, nome: r.nome, ...(rosto ? { rosto } : {}) }
+    }),
+  )
   return answer({ rovers, padrao: defaultRover(who.pessoa)?.id ?? null })
 }

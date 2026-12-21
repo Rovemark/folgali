@@ -21,6 +21,7 @@ import PhotoUpload from './PhotoUpload'
 import Portrait from '@/components/Portrait'
 import { PERSON_BODY } from '@/lib/rover/person'
 import type { AttachTexts } from '@/i18n/attach'
+import MentionTextarea from './MentionTextarea'
 
 type Leak = Record<'chave' | 'senha' | 'contato' | 'documento' | 'interno', string>
 type Stage = { s: 'loading' } | { s: 'out' } | { s: 'off'; error: unknown } | { s: 'unsupported' } | { s: 'consent' } | { s: 'noprofile' } | { s: 'form'; st: PersonState }
@@ -192,7 +193,7 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
       </div>
       <div className="field">
         <label htmlFor={`${id}-s`}>{t.aboutLabel}</label>
-        <textarea id={`${id}-s`} rows={4} value={about} onChange={(e) => setAbout(e.target.value)} maxLength={600} />
+        <MentionTextarea lang={lang} id={`${id}-s`} rows={4} value={about} onChange={(e) => setAbout(e.target.value)} maxLength={600} />
       </div>
       {found && <p className="notice-leak" role="alert">{leak[LEAK_GROUP[found.tipo]]}</p>}
       <div className="field">

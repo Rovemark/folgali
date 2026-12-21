@@ -18,6 +18,7 @@ import { PLACE_MIN, TITLE_MIN } from '@/lib/events/types'
 import { GALLERY_COVERS, galleryAlt } from '@/lib/folgali/gallery'
 import { fmt } from '@/lib/i18n-base'
 import { PersonError, personState } from '@/lib/person/client'
+import MentionTextarea from '@/components/person/MentionTextarea'
 
 export type FormMode = { kind: 'new'; community?: string } | { kind: 'edit'; event: EventCard }
 
@@ -173,7 +174,7 @@ export default function EventFormView({ lang, t, leak, limits, mode, consentHref
 
       <div className="field">
         <label htmlFor={`${id}-desc`}>{f.description}</label>
-        <textarea id={`${id}-desc`} name="descricao" value={form.descricao} onChange={(e) => set('descricao', e.target.value)} rows={5} dir="auto" {...invalid('descricao')} />
+        <MentionTextarea lang={lang} id={`${id}-desc`} name="descricao" value={form.descricao} onChange={(e) => set('descricao', e.target.value)} rows={5} dir="auto" {...invalid('descricao')} />
         <LeakNotice text={form.descricao} leak={leak} field={`${id}-desc`} />
         {problemsOf('descricao')}
       </div>

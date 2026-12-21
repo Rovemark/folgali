@@ -25,19 +25,25 @@ export function mentionsRover(text: string): boolean {
 
 /**
  * The @ being typed right before the caret, for the suggestion list: `{ start, query }` where `start` is the index of the @ and
- * `query` what follows it (possibly empty). null when the caret is not right after an @word.
+ * `query` what follows it (possibly empty). Letters with accents count, so "@João" still finds João. null when the caret is not
+ * right after an @word.
  */
 export function mentionAtCaret(text: string, caret: number): { start: number; query: string } | null {
   const before = text.slice(0, caret)
-  const m = /(?:^|[^\p{L}\p{N}._@/])@([A-Za-z0-9._]{0,30})$/u.exec(before)
+  const m = /(?:^|[^\p{L}\p{N}._@/])@([\p{L}\p{N}._]{0,30})$/u.exec(before)
   if (!m) return null
   return { start: caret - m[1].length - 1, query: m[1].toLowerCase() }
 }
 
-/** The text with `@<query>` at `start` replaced by `@rover ` and where the caret goes after it. */
-export function insertRover(text: string, start: number, caret: number): { text: string; caret: number } {
-  const after = text.slice(caret).replace(/^[A-Za-z0-9._]*/, '')
-  const glue = after.startsWith(' ') ? '' : ' '
-  const next = `${text.slice(0, start)}@${ROVER_HANDLE}${glue}${after}`
-  return { text: next, caret: start + ROVER_HANDLE.length + 1 + glue.length }
+/**
+ * The text with `@<query>` at `start` replaced by `@<handle> ` and where the caret goes after it. The rest of the word under
+ * the caret goes too; punctuation after it stays, with no space before it.
+ */
+export function insertMention(text: string, start: number, caret: number, handle: string): { text: string; caret: number } {
+  const after = text.slice(caret).replace(/^(?:[\p{L}\p{N}_]|\.(?=[\p{L}\p{N}_]))*/u, '')
+  const glue = /^[\s.,;:!?)\]}…、。，！？]/u.test(after) ? '' : ' '
+  const next = `${text.slice(0, start)}@${handle}${glue}${after}`
+  return { text: next, caret: start + handle.length + 1 + glue.length }
 }
+
+export const insertRover = (text: string, start: number, caret: number) => insertMention(text, start, caret, ROVER_HANDLE)

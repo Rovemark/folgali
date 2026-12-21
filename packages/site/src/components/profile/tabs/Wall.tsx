@@ -31,7 +31,7 @@ export default async function Wall({ rover, page, eu: me, d, lang, agora: now, e
         page.rover.recados === 'ninguem' ? (
           <p className="pf-note" role="note">{m.ninguem}</p>
         ) : (
-          <PersonNote uid={rover.uid} nome={rover.nome} t={person.t} signIn={person.signIn} friendsOnly={page.rover.recados === 'amigos'} friendsOnlyText={m.amigos} leak={legalDict(lang).vazamento} max={500} media={media} />
+          <PersonNote lang={lang} uid={rover.uid} nome={rover.nome} t={person.t} signIn={person.signIn} friendsOnly={page.rover.recados === 'amigos'} friendsOnlyText={m.amigos} leak={legalDict(lang).vazamento} max={500} media={media} />
         )
       ) : page.voce?.euBloqueei ? null : refusal || !me ? (
         <p className="pf-note" role="note">

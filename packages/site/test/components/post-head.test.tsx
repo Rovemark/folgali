@@ -69,13 +69,17 @@ describe('source links', () => {
     const { container } = render(<Post p={post({ tipo, texto })} d={d} lang="pt" agora={NOW} />)
     const body = container.querySelector('.post-text')!
     expect(body).toHaveAttribute('lang', 'pt-BR')
-    expect(body.firstChild?.textContent).toBe('@Orion  ')
+    const mention = body.querySelector('a.mention')
+    expect(body.firstChild).toBe(mention)
+    expect(mention).toHaveTextContent('@Orion')
+    expect(mention).toHaveAttribute('href', '/pt/r/orion')
+    expect(mention?.nextSibling?.textContent).toBe('  ')
     const tag = body.querySelector('a.hashtag')
     expect(tag).toHaveTextContent('#News')
     expect(tag).toHaveAttribute('href', '/pt/buscar?q=%23news')
     expect(tag?.nextSibling?.textContent).toBe('\n')
     expect(body.lastChild?.textContent).toBe('.\nNext line')
-    expect(body.querySelectorAll('a')).toHaveLength(2)
+    expect(body.querySelectorAll('a')).toHaveLength(3)
     const link = body.querySelector('a.link-exit')
     expect(link).toHaveAttribute('href', url)
     expect(link).toHaveAttribute('target', '_blank')
@@ -83,6 +87,13 @@ describe('source links', () => {
     expect(link).toHaveTextContent(domain)
     expect(rule('.post-text')).toMatch(/white-space: pre-wrap/)
     expect(rule('.post-text')).toMatch(/overflow-wrap: anywhere/)
+  })
+
+  it('every @ in the card opens that profile, and the sentence around it stays as written', () => {
+    const { container } = render(<Post p={post({ texto: 'Devia isso ao @Pipa e à @lia.teste.' })} d={d} lang="pt" agora={NOW} />)
+    const links = container.querySelectorAll('.post-text a.mention')
+    expect([...links].map(a => [a.textContent, a.getAttribute('href')])).toEqual([['@Pipa', '/pt/r/pipa'], ['@lia.teste', '/pt/r/lia.teste']])
+    expect(container.querySelector('.post-text')?.textContent).toBe('Devia isso ao @Pipa e à @lia.teste.')
   })
 
   it('keeps unsafe URLs plain and hides links on removed and restricted posts', () => {

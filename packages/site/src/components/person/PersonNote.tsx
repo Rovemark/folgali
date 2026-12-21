@@ -12,6 +12,7 @@ import { usePersonView } from './usePersonView'
 import SocialAttachment, { useSocialAttachment } from './SocialAttachment'
 import type { AttachTexts } from '@/i18n/attach'
 import { fmt } from '@/lib/i18n-base'
+import MentionTextarea from './MentionTextarea'
 
 type Props = {
   uid: string
@@ -26,11 +27,12 @@ type Props = {
   leak: Record<'chave' | 'senha' | 'contato' | 'documento' | 'interno', string>
   max: number
   media?: AttachTexts['composer']
+  lang: string
 }
 
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '')
 
-export default function PersonNote({ uid, nome: name, t, signIn, friendsOnly, friendsOnlyText, leak, max, media }: Props) {
+export default function PersonNote({ uid, nome: name, t, signIn, friendsOnly, friendsOnlyText, leak, max, media, lang }: Props) {
   const id = useId()
   const router = useRouter()
   const view = usePersonView(uid)
@@ -75,7 +77,7 @@ export default function PersonNote({ uid, nome: name, t, signIn, friendsOnly, fr
     <form className="pf-write form-proposal compact" id="recado" onSubmit={send}>
       <div className="field">
         <label htmlFor={`${id}-r`}>{fill(t.noteLabel, { nome: name })}</label>
-        <textarea id={`${id}-r`} rows={3} value={text} maxLength={max} placeholder={t.notePlaceholder} onChange={(e) => { setText(e.target.value); setState('idle') }} />
+        <MentionTextarea lang={lang} id={`${id}-r`} rows={3} value={text} maxLength={max} placeholder={t.notePlaceholder} onChange={(e) => { setText(e.target.value); setState('idle') }} />
         {found && <p className="notice-leak" role="alert">{leak[LEAK_GROUP[found.tipo]]}</p>}
       </div>
       {media && !attachment.pending && <SocialAttachment state={attachment} t={media} disabled={busy} />}

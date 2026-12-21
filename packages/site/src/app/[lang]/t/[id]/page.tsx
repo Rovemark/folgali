@@ -415,6 +415,7 @@ export default async function TopicPage({ params, searchParams }: P) {
               consentHref={`/${lang}/entrar`}
               mode={{ kind: 'forum', topico: id, em: null, comunidade: topic.comunidade, acesso: access }}
               rt={et.reply}
+              near={[topic.autor, ...(resp.ok ? resp.valor.itens : []).flatMap((r) => [r.autor, ...(childrenById[r.id] ?? []).map((c) => c.autor)])]}
             />
           </section>
         ) : respond ? (

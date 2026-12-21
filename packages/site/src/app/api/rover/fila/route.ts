@@ -4,6 +4,7 @@
 import type { NextRequest } from 'next/server'
 import { answer } from '@/lib/folgali/api'
 import { roverFromRequest } from '@/lib/folgali/rover-app'
+import { withQuote } from '@/lib/folgali/rover-context'
 import { currentPublisher, publicAckOn } from '@/lib/folgali/rover-ack'
 import { requestsForRover } from '@/lib/folgali/rover-queue'
 
@@ -16,5 +17,7 @@ const NOTICE =
 export async function GET(req: NextRequest) {
   const r = await roverFromRequest(req)
   if (!r.ok) return r.res
-  return answer({ pedidos: requestsForRover(r.uid), aviso: NOTICE, respostaPublica: publicAckOn() && currentPublisher() !== null })
+  // the app reads only `texto`: what each request is about goes quoted inside it
+  const pedidos = await Promise.all(requestsForRover(r.uid).map(({ pagina, ...p }) => withQuote(p, pagina)))
+  return answer({ pedidos, aviso: NOTICE, respostaPublica: publicAckOn() && currentPublisher() !== null })
 }

@@ -102,6 +102,8 @@
 .moment-head { position: absolute; inset: 26px 14px auto; z-index: 2; display: flex; align-items: center; gap: 10px; color: white; font-size: 15px; }
 .moment-head strong { font-family: var(--f-display); font-weight: 900; }
 .moment-caption { position: absolute; inset: auto 16px 84px; z-index: 2; color: white; font-family: var(--f-display); font-weight: 800; font-size: 20px; line-height: 1.25; text-wrap: balance; }
+.moment-caption.social-text { white-space: normal; }
+.moment-caption :is(.mention, .hashtag, .link-exit) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .moment-bottom { position: absolute; inset: auto 12px 14px; z-index: 2; display: grid; gap: 6px; max-height: 85%; overflow: auto; }
 /* a drawn moment card (real relay, 4:5): shown whole and centered in the frame, never cropped (the rover's text is drawn on it), over a
    blurred and dimmed copy of itself that fills the bands above and below; bars, author and pause stay on top. `translate` (not

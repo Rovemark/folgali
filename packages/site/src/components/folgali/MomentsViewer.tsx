@@ -12,6 +12,7 @@ import PersonWriter from '@/components/person/PersonWriter'
 import { IcRight, IcLeft, IcClose } from './Icons'
 import type { Photo as TPhoto } from '@/lib/folgali/demo'
 import type { Spec, ReactionCounts } from '@/lib/types'
+import SocialText from '@/components/social/SocialText'
 
 /** A drawn moment card from the relay (`/midia/<hash>.<ext>`, same domain), with the accessible name of its image. */
 export type MomentCard = { src: string; alt: string; largura: number; altura: number }
@@ -27,7 +28,7 @@ const swap = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 type Writer = Pick<ComponentProps<typeof PersonWriter>, 't' | 'at' | 'leak' | 'rt'>
 
 /** The moments in full screen: the list on the left, the moment in the middle, arrows and keyboard (← →, Esc closes). */
-export default function MomentsViewer({ itens: items, initial, lang, t, writer, invite }: { writer?: Writer; invite?: string; itens: VisibleMoment[]; initial: number; lang: string; t: Labels }) {
+export default function MomentsViewer({ itens: items, initial, lang, t, writer, invite, saindo: leaving }: { writer?: Writer; invite?: string; saindo: string; itens: VisibleMoment[]; initial: number; lang: string; t: Labels }) {
   const [current, setCurrent] = useState(items[Math.min(Math.max(0, initial), items.length - 1)].chave)
   const i = Math.max(0, items.findIndex((item) => item.chave === current))
   const [replyTo, setReplyTo] = useState<string | null>(null)
@@ -104,7 +105,7 @@ export default function MomentsViewer({ itens: items, initial, lang, t, writer, 
             <Portrait ficha={m.ficha} nome={m.nome} tamanho={40} decorative />
             <span><strong>{m.nome}</strong> · {m.quando}</span>
           </figcaption>
-          {m.legenda && <p className="moment-caption" dir="auto">{m.legenda}</p>}
+          {m.legenda && <SocialText key={m.chave} texto={m.legenda} lang={lang} saindo={leaving} className="moment-caption" linksOnly="withTags" />}
           {m.cartao && m.counts && (
             <div key={m.chave} className="moment-bottom">
               {writer ? (

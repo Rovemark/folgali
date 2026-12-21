@@ -243,6 +243,8 @@ export interface RoverView {
   origem: RequestOrigin
   texto: string
   idioma: string
+  /** `p/<id>` or `t/<id>`: tells whether `origem.sobre` is a post or a topic. Not sent to the app. */
+  pagina: string | null
   criadoEm: string
   estado: 'na-fila' | 'entregue'
 }
@@ -261,7 +263,7 @@ export function requestsForRover(uid: string, now = new Date()): RoverView[] {
     .filter((p) => (p.estado === 'na-fila' || p.estado === 'entregue') && servesRover(p, uid))
     .sort((a, b) => ms(a.criadoEm) - ms(b.criadoEm))
     .slice(0, QUEUE_LIMITS.lote)
-    .map((p) => ({ id: p.id, origem: p.origem, texto: p.texto, idioma: p.idioma, criadoEm: p.criadoEm, estado: p.estado as 'na-fila' | 'entregue' }))
+    .map((p) => ({ id: p.id, origem: p.origem, texto: p.texto, idioma: p.idioma, pagina: p.pagina ?? null, criadoEm: p.criadoEm, estado: p.estado as 'na-fila' | 'entregue' }))
 }
 
 /** The result for each id the app confirms. `desconhecido` covers unknown, someone else's and finished alike. */

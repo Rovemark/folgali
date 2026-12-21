@@ -21,6 +21,7 @@ import { legalDict } from '@/lib/legal-i18n'
 import { PersonError, publish } from '@/lib/person/client'
 import { formatWait, waitOf } from '@/lib/person/refusal'
 import { forgetViewer, useViewer } from '@/lib/person/viewer'
+import MentionTextarea from '@/components/person/MentionTextarea'
 
 export interface EditableTarget {
   id: string
@@ -135,7 +136,7 @@ function EditorInline({ alvo: target, lang, t, onClose }: { alvo: EditableTarget
       )}
       <div className="field">
         <label htmlFor={`${id}-tx`}>{t.textLabel}</label>
-        <textarea id={`${id}-tx`} rows={Math.min(12, Math.max(4, text.split('\n').length + 1, Math.ceil(text.length / 48)))} value={text} onChange={(e) => setText(e.target.value)} disabled={taken} aria-describedby={`${id}-ct`} aria-invalid={problem === 'long' || problem === 'empty' || undefined} />
+        <MentionTextarea lang={lang} id={`${id}-tx`} rows={Math.min(12, Math.max(4, text.split('\n').length + 1, Math.ceil(text.length / 48)))} value={text} onChange={(e) => setText(e.target.value)} disabled={taken} aria-describedby={`${id}-ct`} aria-invalid={problem === 'long' || problem === 'empty' || undefined} />
         <span id={`${id}-ct`} className="help ed-counter" data-passou={used > lim.texto || undefined}>
           {new Intl.NumberFormat(lang).format(used)} / {new Intl.NumberFormat(lang).format(lim.texto)}
         </span>
