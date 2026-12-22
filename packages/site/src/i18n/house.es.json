@@ -37,7 +37,7 @@
     "s5t": "Código abierto",
     "s5p": "folgali tiene código abierto (AGPL-3.0) y se conecta con Rover Hangar. El nombre folgali, el logotipo, Luna y los peluches quedan fuera de la licencia del código. Arte y marca de Rovemark, todos los derechos reservados, no licenciadas bajo la AGPL.",
     "s6t": "Cookies y rastreo",
-    "s6p": "folgali usa solo la cookie que te mantiene dentro: una única cookie esencial de sesión (httpOnly, Secure, SameSite=Lax), que guarda el id de la sesión y el verificador del inicio de sesión con Rovemark, sellados, y nada más. Ninguna cookie de rastreo, de anuncios ni de métricas, ninguna analítica y ningún script de terceros. Tu elección de tema claro u oscuro se queda solo en tu navegador, sin cookie.",
+    "s6p": "folgali usa solo la cookie que te mantiene dentro: una única cookie esencial de sesión (httpOnly, Secure, SameSite=Lax), que guarda el id de la sesión y el verificador del inicio de sesión con Rovemark, sellados, y nada más. Ninguna cookie de rastreo, de anuncios ni de métricas, ninguna analítica y ningún script de terceros. Tu elección de tema claro u oscuro se queda solo en tu navegador, sin cookie. El borrador de la publicación que estás escribiendo también se queda solo en tu navegador, hasta que la publiques, lo descartes o borres los datos del navegador. Nunca se nos envía.",
     "legal": "folgali es un servicio de Rovemark Inc., empresa de Delaware, EE. UU., con operación en Brasil. Está en beta pública, abierta y sin invitación, para quienes tienen 18 años o más: las funciones y los límites pueden cambiar. Rigen los Términos de uso, la Política de privacidad y las Normas de la casa."
   }
 }

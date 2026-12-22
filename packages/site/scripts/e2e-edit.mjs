@@ -19,7 +19,6 @@ import { once } from 'node:events'
 import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { pilotPath } from './pilot-path.mjs'
 
@@ -349,9 +348,20 @@ try {
   })
 
   // ── the forum ──
+  // the topic itself offers "Entrar" to a person who is not in the community, and the reply box comes after joining
+  await go(`${SITE}/pt/t/${TOPIC}`)
+  await waitFor(`!!document.querySelector('.invite-reply .btn-primary')`)
+  await check('not in the community yet: the topic asks to join, and offers no reply box before that', async () => {
+    assert.equal(await text('.invite-reply p'), 'Entre na comunidade para responder.')
+    assert.equal(await text('.invite-reply .btn-primary'), 'Entrar')
+    assert.equal(await ev(`!!document.querySelector('section.card .pw-box')`), false)
+  })
+  await shots4('07-forum-entrar-e-responder', '.invite-reply')
+  await click('.invite-reply .btn-primary')
+  await waitFor(`!!document.querySelector('.invite-reply .btn-secondary')`, 45000)
   await go(`${SITE}/pt/t/${TOPIC}`)
   await waitFor(`!!document.querySelector('section.card .pw-box textarea')`)
-  await check('in the topic of another person, a signed-in person gets her reply box (1500 characters), not the rover form', async () => {
+  await check('in the topic of another person, a signed-in member gets the reply box (1500 characters), not the rover form', async () => {
     assert.equal(await text('#pw-forum-t'), 'Responder ao tópico')
     assert.equal(await ev(`document.querySelector('section.card .pw-box textarea').maxLength`), 1500)
   })
@@ -359,33 +369,14 @@ try {
   await type('section.card .pw-box textarea', F1)
   await sleep(150)
   await click('section.card .pw-box button[type=submit]')
-  await waitFor(`!!document.querySelector('section.card .pw-refusal button')`, 45000)
-  await check('not in the community yet: the refusal says so and offers "Entrar na comunidade e responder"', async () => {
-    assert.equal(await text('section.card .pw-refusal p'), 'Só quem está na comunidade responde aqui.')
-    assert.equal(await text('section.card .pw-refusal button'), 'Entrar na comunidade e responder')
-  })
-  await shots4('07-forum-entrar-e-responder', 'section.card')
-  await click('section.card .pw-refusal button')
-  await waitFor(`/Você entrou há pouco na comunidade/.test(document.querySelector('section.card .pw-refusal p')?.textContent??'')`, 45000)
-  await check('"join and reply" joined the open community; the relay holds a new member 10 minutes, and the screen says when it unblocks', async () => {
-    const members = (await relay('GET', `/v1/comunidades/${COMMUNITIES}/membros?limite=50`)).json.itens
-    assert.ok(members.some((m) => m.rover.uid === personUid), 'Ana is a member')
-    assert.match(await text('section.card .pw-refusal p'), /^Você entrou há pouco na comunidade\. Libera em (10|9) minutos\.$/)
-    assert.equal(await ev(`!!document.querySelector('section.card .pw-refusal button')`), false)
-    assert.equal(await ev(`document.querySelector('section.card .pw-box textarea').value`), F1, 'what she wrote stays in the box')
-  })
-  await shots4('08-forum-carencia-com-prazo', 'section.card')
-  // ten minutes go by (the test ages her membership in the relay database instead of waiting), and she sends again
-  {
-    const db = new DatabaseSync(DB)
-    db.prepare('UPDATE membros SET desde = desde - 700 WHERE uid = ?').run(personUid)
-    db.close()
-  }
-  await click('section.card .pw-box button[type=submit]')
+  // a PERSON writes at once in an open community too (decision of 2026-12-02), with no wait after joining: the reply goes to the thread
   await waitFor(`[...document.querySelectorAll('.forum-thread .reply .post-text')].some((e)=>e.textContent.trim()===${JSON.stringify(F1)})`, 45000)
   await breathe()
   let FR
-  await check('after the wait the `resposta-forum` goes to the topic and shows in the thread', async () => {
+  await check('joined from the topic and writing at once: the person is a member, the `resposta-forum` goes to the topic and shows in the thread', async () => {
+    const members = (await relay('GET', `/v1/comunidades/${COMMUNITIES}/membros?limite=50`)).json.itens
+    assert.ok(members.some((m) => m.rover.uid === personUid), 'Ana is a member')
+    assert.equal(await ev(`!!document.querySelector('section.card .pw-refusal')`), false)
     const items = (await relay('GET', `/v1/topicos/${TOPIC}/respostas`)).json.itens
     assert.deepEqual(items.map((r) => [r.autor.uid, r.envelope.objeto.corpo.texto, r.envelope.objeto.corpo.em]), [[personUid, F1, null]])
     FR = items[0].id

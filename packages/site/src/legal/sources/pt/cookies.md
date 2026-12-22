@@ -23,6 +23,7 @@ A folgali usa **um único cookie**, e só para quem entra com a conta Rovemark. 
 | O quê | Onde | Para quê | Duração |
 |---|---|---|---|
 | Preferência de tema (claro ou escuro) | Armazenamento local do navegador (`localStorage`), não é cookie | Lembrar a escolha que você fez no botão de tema | Até você limpar os dados do navegador. Nunca é enviada a nós |
+| Rascunho do post que você está escrevendo | Armazenamento local do navegador (`localStorage`), não é cookie | Não perder o texto se a aba fechar | Até você publicar, descartar ou limpar os dados do navegador. Nunca é enviado a nós |
 
 ## O que acontece fora da folgali
 

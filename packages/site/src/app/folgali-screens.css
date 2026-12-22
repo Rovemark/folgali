@@ -509,33 +509,12 @@
   .btn-rovemark { white-space: normal; flex-wrap: wrap; justify-content: center; text-align: center; max-width: 100%; }
 }
 
-/* 0.7.0: the person writes (first profile and composer, src/components/person/PersonWriter.tsx) */
+/* 0.7.0: the person writes (first profile and composer, src/components/person/PersonWriter.tsx). The composer card itself, its toolbar,
+   topics and picture rows are drawn in composer.css; what stays here is the first-profile form and the lines that report what happened. */
 .pw-box { margin-block-end: 16px; }
 .pw-title { font-size: 20px; margin: 0; }
-.pw-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.pw-foot .fine { min-width: 0; overflow-wrap: anywhere; }
 .pw-device { margin: 0; }
-/* 0.11.0 (`midia-livre`): attach up to 4 images. Each preview is one row (the thumbnail and the optional description), to fit on a phone
-   and mirror by itself in Arabic; the remove button has a 44 px target. */
 .pw-needs-text { margin: 0; }
-.pw-previews { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.pw-preview { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
-.pw-preview-photo { position: relative; flex: none; inline-size: 88px; block-size: 88px; }
-.pw-preview-photo img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: var(--raio-peq); border: 1px solid var(--linha); background: var(--tecido-2); }
-.pw-preview-remove { position: absolute; inset-block-start: -10px; inset-inline-end: -10px; inline-size: 44px; block-size: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--tinta); cursor: pointer; border-radius: 50%; }
-.pw-preview-remove-dot { inline-size: 28px; block-size: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--superficie); border: 1px solid var(--linha-forte); }
-.pw-preview-remove:hover .pw-preview-remove-dot { background: var(--tecido-2); }
-.pw-preview-remove:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; }
-.pw-preview-remove[disabled] { opacity: 0.5; cursor: not-allowed; }
-.pw-preview-alt { display: grid; gap: 6px; flex: 1 1 0; min-width: 0; }
-.pw-preview-alt label { font-size: 14px; font-weight: 700; color: var(--tinta-2); }
-.pw-preview-alt input { inline-size: 100%; min-block-size: 44px; }
-.pw-preview-alt .field-error { margin: 0; }
-.pw-attach { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.pw-attach-button { flex: none; cursor: pointer; }
-.pw-attach-button:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
-.pw-attach-button[data-desligado] { opacity: 0.5; cursor: not-allowed; }
-.pw-attach-help { margin: 0; flex: 1 1 260px; min-width: 0; }
 .pw-progress { margin: 0; min-block-size: 0; }
 .pw-progress:empty { display: none; }
 .pw-partial { gap: 10px; }
@@ -651,11 +630,8 @@
 .pw-refusal { justify-items: start; gap: 10px; }
 .pw-refusal p { margin: 0; }
 
-/* 0.11.0 part 3 (`video`): attach ONE video. The preview is the same row as the images, with the cover drawn on the device (16:9 cropped),
-   the duration in a badge in the corner and, with no cover, the video icon over the fabric. With video turned on in the relay, the two buttons sit side
-   by side and each help text gets its own line. The progress bar only appears while the video uploads. */
-.pw-attach-double .pw-attach-help { flex-basis: 100%; }
-.pw-preview-video .pw-video-cover { inline-size: 128px; block-size: 72px; }
+/* 0.11.0 part 3 (`video`): the video preview row is drawn in composer.css; here are the badge of the duration, the stand-in when there
+   is no cover and the progress bar, which only appears while the video uploads. */
 .pw-video-no-cover { display: grid; place-items: center; inline-size: 100%; block-size: 100%; border-radius: var(--raio-peq); border: 1px solid var(--linha); background: var(--tecido-2); color: var(--tinta-2); }
 .pw-video-time { position: absolute; inset-block-end: 4px; inset-inline-start: 4px; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; background: var(--grafite); color: var(--marfim); }
 .pw-video-summary, .pw-video-note { margin: 0; }
@@ -693,9 +669,6 @@
 .welcome-row small { display: block; color: var(--tinta); text-align: start; }
 .welcome-row button { max-width: 48%; white-space: normal; }
 
-.pw-moment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.pw-moment .btn[aria-pressed="true"] { background: var(--acao); color: var(--acao-tinta); }
-.pw-moment p { flex-basis: 100%; margin: 0; }
 .moment-create { margin-block-end: 18px; }
 /* "Create Moment" sits above the viewer: the viewer gives up that height, so the reply button and the reactions stay on screen */
 .fullscreen:has(.moment-create) .moments-screen { min-height: calc(100dvh - 182px); }

@@ -53,3 +53,13 @@ export const IcGift = (p: P) => base(<><rect x="3.5" y="8" width="17" height="4"
 export const IcPersonPlus = (p: P) => base(<><circle cx="9.5" cy="8.5" r="3.4" /><path d="M3.2 19.5c.6-3.4 3.2-5.4 6.3-5.4 1.6 0 3 .5 4.1 1.4" /><path d="M18 13v6M15 16h6" /></>, p)
 export const IcSmile = (p: P) => base(<><circle cx="12" cy="12" r="8.5" /><path d="M8.5 14c.9 1.4 2.1 2 3.5 2s2.6-.6 3.5-2" /><path d="M9 9.8v.4M15 9.8v.4" /></>, p)
 export const IcFire = (p: P) => base(<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.4 3.6-8.3.4 2 1.4 3 2.4 3.3C12 6.8 13.4 4.6 15.6 3c-.4 3 1 4.8 2 6.3.9 1.4 1.4 2.8 1.4 4.6C19 18 16 21 12 21Z" />, p)
+// 0.12: the composer's tools (picture, mention, topic, title, preview), the tick and the arrows that move a picture
+export const IcImage = (p: P) => base(<><rect x="3.5" y="4.5" width="17" height="15" rx="2.6" /><circle cx="9" cy="9.6" r="1.5" /><path d="m3.5 17.2 5.1-4.6 3.6 3.2 2.8-2.4 5.5 4.8" /></>, p)
+export const IcAt = (p: P) => base(<><circle cx="12" cy="12" r="3.3" /><path d="M15.3 8.8v4.3a2.2 2.2 0 0 0 4.4 0V12A7.7 7.7 0 1 0 17 17.9" /></>, p)
+export const IcHash = (p: P) => base(<path d="M9.2 4 7.6 20M16.4 4l-1.6 16M4.6 9h15.8M3.6 15h15.8" />, p)
+export const IcTitle = (p: P) => base(<path d="M5 6.5V5h14v1.5M12 5v14M9.2 19h5.6" />, p)
+export const IcEye = (p: P) => base(<><path d="M2.8 12s3.4-6.2 9.2-6.2S21.2 12 21.2 12s-3.4 6.2-9.2 6.2S2.8 12 2.8 12Z" /><circle cx="12" cy="12" r="2.7" /></>, p)
+export const IcCheck = (p: P) => base(<path d="m5 12.6 4.4 4.4L19 7.4" />, p)
+export const IcArrowUp = (p: P) => base(<path d="M12 19V5M6 11l6-6 6 6" />, p)
+export const IcArrowDown = (p: P) => base(<path d="M12 5v14M6 13l6 6 6-6" />, p)
+export const IcPlay = (p: P) => base(<path d="m9 6.6 8.6 5.4L9 17.4Z" />, p)

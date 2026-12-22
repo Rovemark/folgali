@@ -33,9 +33,12 @@
   --ok-fundo: color-mix(in oklab, var(--menta) 32%, white);
   --aviso: color-mix(in oklab, var(--manga) 30%, var(--grafite));
   --aviso-fundo: color-mix(in oklab, var(--manga) 30%, white);
-  --perigo: color-mix(in oklab, var(--laranja) 30%, var(--grafite) 40%, red 30%);
+  /* two colors per mix: a mix of three (the way these two were written) is taken by no browser, and a token that does not parse lets the
+     property fall back to the inherited color, so a danger text or an online dot silently lost its color. Mixing two and then the third
+     is the same color in oklab */
+  --perigo: color-mix(in oklab, color-mix(in oklab, var(--laranja) 42.857%, var(--grafite)) 70%, red);
   --perigo-fundo: color-mix(in oklab, var(--rosa) 22%, white);
-  --online: color-mix(in oklab, var(--menta) 55%, var(--grafite) 25%, green 20%);
+  --online: color-mix(in oklab, color-mix(in oklab, var(--menta) 68.75%, var(--grafite)) 80%, green);
   --foco: var(--azul-hangar);
   --manga-fundo: color-mix(in oklab, var(--manga) 38%, white);
   --rosa-fundo: color-mix(in oklab, var(--rosa) 30%, white);

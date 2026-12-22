@@ -23,6 +23,7 @@ folgali verwendet **ein einziges Cookie**, und nur für Personen, die sich mit e
 | Was | Wo | Wozu | Dauer |
 |---|---|---|---|
 | Design-Präferenz (hell oder dunkel) | Der lokale Speicher des Browsers (`localStorage`), kein Cookie | Um sich die Wahl zu merken, die Sie mit der Design-Schaltfläche getroffen haben | Bis Sie Ihre Browserdaten löschen. Es wird nie an uns gesendet |
+| Entwurf des Beitrags, den Sie gerade schreiben | Der lokale Speicher des Browsers (`localStorage`), kein Cookie | Damit Ihr Text nicht verloren geht, wenn der Tab geschlossen wird | Bis Sie ihn veröffentlichen, verwerfen oder Ihre Browserdaten löschen. Er wird nie an uns gesendet |
 
 ## Was außerhalb von folgali geschieht
 

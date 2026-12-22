@@ -23,6 +23,7 @@ folgali gebruikt **één enkele cookie**, en alleen voor wie inlogt met een Rove
 | Wat | Waar | Waarvoor | Duur |
 |---|---|---|---|
 | Themavoorkeur (licht of donker) | De lokale opslag van de browser (`localStorage`), geen cookie | Om de keuze te onthouden die u met de themaknop hebt gemaakt | Totdat u uw browsergegevens wist. Deze wordt nooit naar ons verzonden |
+| Concept van de post die u schrijft | De lokale opslag van de browser (`localStorage`), geen cookie | Om uw tekst niet kwijt te raken als het tabblad sluit | Totdat u het publiceert, weggooit of uw browsergegevens wist. Het wordt nooit naar ons verzonden |
 
 ## Wat er buiten folgali gebeurt
 

@@ -1,0 +1,243 @@
+/* folgali · the post box (src/components/person/PersonWriter.tsx and composer/*): one card with the person on top, the text that grows,
+   topics, pictures, a toolbar and the publish button. Tokens only (no literal color): light and dark come from the theme, logical
+   properties keep right-to-left right, and the card is a container so the layout follows ITS width, not the screen's. */
+
+.pw-box.cp {
+  --cp-pad: 16px;
+  position: relative; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; container: cp / inline-size;
+  transition: border-color var(--vida-medio) ease, box-shadow var(--vida-medio) ease;
+}
+.pw-box.cp.cp-compact { --cp-pad: 12px; }
+.cp:focus-within { border-color: color-mix(in oklab, var(--acao) 60%, var(--linha)); box-shadow: var(--sombra), 0 0 0 4px color-mix(in oklab, var(--acao) 14%, transparent); }
+.cp [hidden] { display: none !important; }
+
+/* ---------- who writes, and post or moment ---------- */
+/* on a phone: the person and "Ver Momentos" on the first line, the choice post/moment across the whole second line */
+.cp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 16px var(--cp-pad) 4px; }
+.cp-id { display: flex; align-items: center; gap: 12px; min-inline-size: 0; }
+.cp-who { display: grid; gap: 1px; margin: 0; min-inline-size: 0; line-height: 1.25; }
+.cp-who strong { font-family: var(--f-display); font-weight: 800; font-size: 17px; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.cp-who > span:not(.reader-only) { font-family: var(--f-mono); font-size: 13px; color: var(--tinta-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-as { margin: 0; padding: 12px var(--cp-pad) 0; }
+
+.cp-kinds { display: contents; }
+.cp-kind { grid-column: 1 / -1; grid-row: 2; display: flex; margin: 10px 0 0; padding: 3px; border: 0; min-inline-size: 0; border-radius: 999px; background: var(--tecido-2); }
+.cp-kind[disabled] { opacity: 0.55; }
+.cp-kind-opt { position: relative; display: inline-flex; flex: 1 1 0; min-inline-size: 0; cursor: pointer; }
+.cp-kind[disabled] .cp-kind-opt { cursor: not-allowed; }
+.cp-kind-opt > span {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; inline-size: 100%; min-block-size: 36px; padding: 0 14px; border-radius: 999px;
+  font-weight: 800; font-size: 14px; color: var(--tinta-2);
+  transition: background-color var(--vida-rapido) ease, color var(--vida-rapido) ease, box-shadow var(--vida-rapido) ease;
+}
+/* the pill is 36 px; the touch target is 44 */
+.cp-kind-opt > span::after { content: ''; position: absolute; inset-block: -4px; inset-inline: 0; }
+.cp-kind-opt:hover > span { color: var(--tinta); }
+.cp-kind-opt:has(input:checked) > span { background: var(--superficie); color: var(--acao); box-shadow: var(--sombra); }
+.cp-kind-opt:has(input:focus-visible) > span { outline: 3px solid var(--foco); outline-offset: 1px; }
+.cp-moments-link { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 4px; font-size: 14px; font-weight: 800; color: var(--acao); white-space: nowrap; }
+.cp-moments-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.cp-note { display: flex; align-items: flex-start; gap: 10px; margin: 8px var(--cp-pad) 0; padding: 10px 12px; border-radius: var(--raio); background: var(--acao-fundo); color: var(--tinta); font-size: 14px; line-height: 1.45; }
+.cp-note svg { flex: none; margin-block-start: 1px; color: var(--acao); }
+.cp-note-adult { margin: 0; align-items: center; background: var(--tecido-2); }
+.cp-restored { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px var(--cp-pad) 0; padding: 8px 12px; border-radius: var(--raio); background: var(--ok-fundo); color: var(--ok); font-size: 14px; font-weight: 700; }
+.cp-restored svg { flex: none; }
+.cp-link { margin-inline-start: auto; margin-block: -9px; min-block-size: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- the writing ---------- */
+.cp-body { display: grid; gap: 12px; min-inline-size: 0; padding: 6px var(--cp-pad) 0; }
+.cp-compact .cp-body { padding-block-start: 10px; }
+.cp-title-row { position: relative; display: grid; gap: 4px; }
+.pw-box.cp textarea.cp-title {
+  display: block; inline-size: 100%; min-block-size: 44px; padding: 6px 52px 6px 0; border: 0; border-block-end: 1px solid var(--linha); border-radius: 0; background: transparent; resize: none; overflow: hidden; color: var(--tinta);
+  font-family: var(--f-display); font-weight: 800; font-size: 22px; line-height: 1.25; letter-spacing: -0.02em;
+}
+[dir='rtl'] .pw-box.cp textarea.cp-title { padding: 6px 0 6px 52px; }
+.pw-box.cp textarea.cp-title::placeholder { color: var(--tinta-3); font-weight: 700; }
+.pw-box.cp textarea.cp-title:focus-visible { outline: none; border-color: transparent; border-block-end-color: var(--acao); box-shadow: 0 1px 0 var(--acao); }
+.cp-title-n { position: absolute; inset-inline-end: 0; inset-block-start: 14px; font-family: var(--f-mono); font-size: 12px; font-weight: 700; color: var(--tinta-3); pointer-events: none; }
+
+.cp-editor { position: relative; display: grid; }
+.pw-box.cp textarea.cp-text {
+  inline-size: 100%; min-block-size: 96px; max-block-size: 420px; padding: 6px 0; border: 0; border-radius: 0; background: transparent; resize: none; overflow-y: auto; color: var(--tinta);
+  font-family: var(--f-corpo); font-size: 19px; line-height: 1.55;
+}
+.cp-compact textarea.cp-text { min-block-size: 72px; font-size: 17px; }
+.cp textarea.cp-text::placeholder { color: var(--tinta-3); }
+.cp textarea.cp-text:focus-visible { outline: none; }
+/* the list of people opens over what is below the text (the toolbar), it does not push it down */
+.cp-editor .mention-suggest { position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 30; margin: 0; }
+.cp-editor .mention-list { box-shadow: 0 14px 34px color-mix(in oklab, var(--grafite) 22%, transparent), var(--sombra); }
+.cp-editor .mention-empty { position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 30; padding: 10px 12px; border-radius: var(--raio); background: var(--superficie); border: 1px solid var(--linha-forte); }
+
+/* a moment starts with its picture: the whole tile is the button */
+.cp-pick {
+  display: grid; justify-items: center; align-content: center; gap: 8px; min-block-size: 176px; padding: 16px; text-align: center;
+  border: 2px dashed var(--linha-forte); border-radius: var(--raio-grande); background: var(--campo); color: var(--tinta-2); font-weight: 800; cursor: pointer;
+  transition: border-color var(--vida-rapido) ease, background-color var(--vida-rapido) ease, color var(--vida-rapido) ease;
+}
+.cp-pick:hover:not([data-desligado]) { border-color: var(--acao); background: var(--acao-fundo); color: var(--acao); }
+.cp-pick:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.cp-pick[data-desligado] { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- topics ---------- */
+.cp-topics { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--campo); transition: border-color var(--vida-rapido) ease; }
+.cp-topics:focus-within { border-color: var(--acao); }
+.cp-topics-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cp-chip { display: inline-flex; align-items: center; gap: 4px; min-block-size: 34px; padding-inline: 10px 4px; border-radius: 999px; background: var(--acao-fundo); color: var(--acao); font-family: var(--f-mono); font-size: 14px; font-weight: 700; }
+.cp-chip svg { flex: none; }
+.cp-chip-x { position: relative; display: grid; place-items: center; inline-size: 26px; block-size: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.cp-chip-x::after { content: ''; position: absolute; inset: -9px; }
+.cp-chip-x:hover { background: color-mix(in oklab, var(--acao) 18%, transparent); }
+.cp-chip-x:disabled { opacity: 0.5; cursor: not-allowed; }
+.pw-box.cp input.cp-topic-input[type='text'] { flex: 1 1 140px; inline-size: auto; min-inline-size: 120px; min-block-size: 36px; padding: 0 4px; border: 0; border-radius: 0; background: transparent; font-size: 16px; text-overflow: ellipsis; }
+.pw-box.cp input.cp-topic-input[type='text']:focus-visible { outline: none; }
+.cp-topics-help { display: flex; justify-content: space-between; gap: 12px; margin: 0; }
+.cp-topics-n { flex: none; font-family: var(--f-mono); font-weight: 700; white-space: nowrap; }
+.cp-topics-note { margin: 0; color: var(--aviso); font-size: 14px; font-weight: 700; }
+.cp-sugg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cp-sugg-label { margin-inline-end: 2px; font-size: 13px; font-weight: 800; color: var(--tinta-3); }
+.cp-sugg-chip { position: relative; display: inline-flex; align-items: center; gap: 4px; min-block-size: 32px; padding-inline: 10px; border: 1px dashed var(--linha-forte); border-radius: 999px; background: transparent; color: var(--tinta-2); font-family: var(--f-mono); font-size: 13px; font-weight: 700; cursor: pointer; }
+.cp-sugg-chip::after { content: ''; position: absolute; inset: -6px -2px; }
+.cp-sugg-chip:hover:not(:disabled) { border-style: solid; border-color: var(--acao); background: var(--acao-fundo); color: var(--acao); }
+.cp-sugg-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- pictures and video ---------- */
+.cp-media { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cp-media-item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; min-inline-size: 0; padding: 10px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--campo); }
+.cp-thumb { position: relative; inline-size: 80px; block-size: 80px; flex: none; }
+.cp-thumb img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; border: 1px solid var(--linha); border-radius: var(--raio-peq); background: var(--tecido-2); }
+.cp-media[data-moment] .cp-thumb { inline-size: 96px; block-size: 120px; }
+/* the video: on a phone the poster takes the line and the fields go under it; wider, they sit side by side */
+.cp-media-video { grid-template-columns: minmax(0, 1fr); }
+.cp-thumb-video { inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; max-inline-size: 420px; }
+.cp-thumb-video img, .cp-thumb-video .pw-video-no-cover { inline-size: 100%; block-size: 100%; }
+.cp-thumb-n { position: absolute; inset-block-start: 6px; inset-inline-start: 6px; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--tinta); color: var(--fundo); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cp-thumb-x { position: absolute; inset-block-start: -10px; inset-inline-end: -10px; display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--tinta); cursor: pointer; }
+.pw-preview-remove-dot { display: grid; place-items: center; inline-size: 26px; block-size: 26px; border: 1px solid var(--linha-forte); border-radius: 50%; background: var(--superficie); box-shadow: var(--sombra); transition: background-color var(--vida-rapido) ease, color var(--vida-rapido) ease; }
+.cp-thumb-x:hover:not(:disabled) .pw-preview-remove-dot { border-color: var(--perigo); background: var(--perigo-fundo); color: var(--perigo); }
+.cp-thumb-x:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; }
+.cp-thumb-x:disabled { opacity: 0.5; cursor: not-allowed; }
+.cp-media-fields { display: grid; gap: 6px; min-inline-size: 0; }
+.cp-media-fields label { font-size: 14px; font-weight: 700; color: var(--tinta-2); }
+.cp-media-fields input { inline-size: 100%; min-block-size: 44px; text-overflow: ellipsis; }
+/* the label above already says what the field is, so the hint can be smaller and is not cut in the middle of a word on a phone;
+   the field itself stays at 16px, so iOS does not zoom the page when it takes focus */
+.cp-media-fields input::placeholder { font-size: 14px; }
+.cp-media-fields .field-error { margin: 0; }
+.cp-media-move { grid-column: 1 / -1; display: flex; gap: 8px; }
+.cp-icon-btn { display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--superficie); color: var(--tinta-2); cursor: pointer; transition: background-color var(--vida-rapido) ease, color var(--vida-rapido) ease, border-color var(--vida-rapido) ease; }
+.cp-icon-btn:hover:not(:disabled) { border-color: var(--acao); background: var(--acao-fundo); color: var(--acao); }
+.cp-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.cp-limits { color: var(--tinta-3); font-size: 14px; }
+.cp-limits summary { display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; list-style: none; font-weight: 700; color: var(--tinta-3); cursor: pointer; }
+.cp-limits summary::-webkit-details-marker { display: none; }
+.cp-limits summary::after { content: ''; inline-size: 7px; block-size: 7px; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; rotate: 45deg; translate: 0 -2px; transition: rotate var(--vida-rapido) ease; }
+.cp-limits[open] summary::after { rotate: 225deg; translate: 0 1px; }
+.cp-limits summary:hover { color: var(--tinta); }
+.cp-limits p { margin: 0 0 6px; }
+
+/* ---------- the toolbar ---------- */
+.cp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-block-start: 10px; padding: 8px 12px 12px; border-block-start: 1px solid var(--linha); }
+.cp-compact .cp-bar { margin-block-start: 4px; }
+.cp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.cp-tool {
+  position: relative; display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: var(--raio); background: transparent; color: var(--tinta-2); cursor: pointer;
+  transition: background-color var(--vida-rapido) ease, color var(--vida-rapido) ease;
+}
+.cp-tool:hover:not(:disabled, [data-desligado]) { background: var(--acao-fundo); color: var(--acao); }
+.cp-tool[aria-pressed='true'] { background: var(--acao-fundo); color: var(--acao); }
+.cp-tool:disabled, .cp-tool[data-desligado] { opacity: 0.4; cursor: not-allowed; }
+.cp-tool:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 1px; }
+.cp-tool-text { inline-size: auto; min-inline-size: 44px; padding-inline: 8px; font-family: var(--f-mono); font-size: 14px; font-weight: 800; letter-spacing: 0.02em; }
+.cp-tool-n { position: absolute; inset-block-start: 5px; inset-inline-end: 4px; display: grid; place-items: center; min-inline-size: 16px; block-size: 16px; padding-inline: 4px; border-radius: 999px; background: var(--acao); color: var(--acao-tinta); font-size: 11px; font-weight: 800; line-height: 1; }
+.cp-actions { display: flex; align-items: center; gap: 10px 14px; margin-inline-start: auto; }
+.cp-hint { display: none; font-size: 13px; color: var(--tinta-3); }
+.cp-publish { gap: 8px; padding-inline: 18px; }
+.cp-publish svg { flex: none; }
+.cp-ring { position: relative; display: inline-flex; align-items: center; gap: 6px; color: var(--tinta-3); }
+.cp-ring svg { display: block; }
+.cp-ring-track { fill: none; stroke: var(--linha); stroke-width: 2.6; }
+.cp-ring-bar { fill: none; stroke: var(--acao); stroke-width: 2.6; stroke-linecap: round; transition: stroke-dasharray var(--vida-medio) ease, stroke var(--vida-medio) ease; }
+.cp-ring-n { min-inline-size: 3ch; font-family: var(--f-mono); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cp-ring[data-level='warn'] .cp-ring-bar { stroke: var(--aviso); }
+.cp-ring[data-level='near'] .cp-ring-bar, .cp-ring[data-level='full'] .cp-ring-bar { stroke: var(--perigo); }
+.cp-ring[data-level='warn'] .cp-ring-n { color: var(--aviso); }
+.cp-ring[data-level='near'] .cp-ring-n, .cp-ring[data-level='full'] .cp-ring-n { color: var(--perigo); }
+
+/* the line under the text: the limits of the pictures on the left, "draft saved" on the right (only the check on a phone) */
+.cp-foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 12px; }
+.cp-foot .cp-limits { flex: 1 1 auto; min-inline-size: 0; }
+.cp-saved { position: relative; display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto; min-block-size: 40px; font-size: 13px; color: var(--tinta-3); }
+.cp-saved svg { flex: none; color: var(--ok); }
+.cp-saved-t { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* what happens after: progress, refusals, the partial attach, the answer of the rover, "published" */
+.cp-feedback { display: grid; gap: 10px; padding-inline: var(--cp-pad); }
+.cp-feedback > :not(.pw-progress:empty):last-child { margin-block-end: 14px; }
+
+/* ---------- the preview ---------- */
+.cp-preview { display: grid; gap: 8px; }
+.cp-preview-cap { margin: 0; font-size: 13px; font-weight: 800; color: var(--tinta-3); }
+.cp-pv-post { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--linha); border-radius: var(--raio-grande); background: var(--tecido); }
+.cp-pv-head { display: flex; align-items: center; gap: 10px; }
+.cp-pv-head .brand-18 { margin-inline-start: auto; }
+.cp-pv-who { display: grid; min-inline-size: 0; line-height: 1.25; }
+.cp-pv-who strong { font-family: var(--f-display); font-weight: 800; overflow-wrap: anywhere; }
+.cp-pv-who span { font-family: var(--f-mono); font-size: 13px; color: var(--tinta-3); }
+.cp-pv-post .post-title { margin: 0; }
+.cp-pv-post .post-text { margin: 0; }
+.cp-pv-post .labels { margin: 0; }
+.cp-pv-media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; overflow: hidden; border-radius: var(--raio); }
+.cp-pv-media img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; aspect-ratio: 1; }
+.cp-pv-media[data-n='1'] { grid-template-columns: minmax(0, 1fr); }
+.cp-pv-media[data-n='1'] img { aspect-ratio: auto; max-block-size: 360px; }
+.cp-pv-moment .cp-pv-media[data-n='1'] img { aspect-ratio: 4 / 5; max-block-size: 420px; }
+.cp-pv-video { position: relative; background: var(--grafite); }
+.cp-pv-video img { aspect-ratio: 16 / 9; }
+.cp-pv-play { position: absolute; inset: 0; display: grid; place-items: center; inline-size: 52px; block-size: 52px; margin: auto; border-radius: 50%; background: color-mix(in oklab, var(--grafite) 70%, transparent); color: var(--marfim); }
+
+/* ---------- the notice after publishing ---------- */
+.pw-box.cp p.callout-ok { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.pw-box.cp .callout a:not(.btn) { font-weight: 800; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+/* ---------- drag a file over the card ---------- */
+.cp-drop {
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; border: 2px dashed var(--acao); border-radius: inherit; pointer-events: none;
+  background: color-mix(in oklab, var(--acao-fundo) 90%, transparent); color: var(--acao); font-family: var(--f-display); font-size: 20px; font-weight: 800;
+}
+
+/* ---------- the narrowest phones: the name and the @ take the whole first line, "Ver Momentos" goes under the choice ---------- */
+@container cp (max-width: 329px) {
+  .cp-head { grid-template-columns: minmax(0, 1fr); }
+  .cp-moments-link { grid-column: 1; grid-row: 3; justify-self: end; min-block-size: 40px; }
+}
+
+/* ---------- wider than a phone: the card's width decides, not the screen's ---------- */
+@container cp (min-width: 520px) {
+  .cp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .cp-id { flex: 1 1 220px; }
+  .cp-kinds { display: flex; align-items: center; gap: 6px 14px; }
+  .cp-kind { display: inline-flex; margin: 0; }
+  .cp-kind-opt { flex: none; }
+  .cp-kind-opt > span { inline-size: auto; }
+  .cp-moments-link { flex: none; }
+  .cp-saved-t { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; }
+  .cp-media-item { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .cp-thumb { inline-size: 96px; block-size: 96px; }
+  .cp-media[data-moment] .cp-thumb { inline-size: 112px; block-size: 140px; }
+  .cp-media-video { grid-template-columns: auto minmax(0, 1fr); }
+  .cp-thumb-video { inline-size: 144px; block-size: 81px; aspect-ratio: auto; }
+  .cp-media-move { grid-column: auto; display: grid; gap: 4px; }
+}
+@container cp (min-width: 760px) {
+  .cp:focus-within .cp-hint { display: inline; }
+}
+
+@media (forced-colors: active) {
+  .cp-kind-opt:has(input:checked) > span, .cp-tool[aria-pressed='true'], .cp-chip { outline: 2px solid Highlight; }
+  .cp textarea.cp-text:focus-visible, .cp textarea.cp-title:focus-visible { outline: 2px solid Highlight; }
+  .cp-ring-bar { stroke: Highlight; }
+  .cp-ring-track { stroke: GrayText; }
+}

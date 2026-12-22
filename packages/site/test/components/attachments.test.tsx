@@ -71,6 +71,8 @@ const n = (file: File) => Number(/\d+/.exec(file.name)?.[0] ?? 0)
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // the box keeps a draft on the device: one test must not hand its text to the next
+  localStorage.clear()
   h.calls.length = 0
   h.personState.mockResolvedValue({ uid: `rvr_${'P'.repeat(22)}`, handle: 'ana', adult: true, head: null, profile: true, name: 'Ana', consent: true })
   h.prepareFile.mockImplementation(async (file: File) => {
@@ -148,7 +150,7 @@ describe('the composer: attach image', { timeout: 30_000 }, () => {
   })
   it('creates a moment with one image and a real caption through the signed post flow', async () => {
     const { user, text, pick, file, publishButton } = await composer()
-    await user.click(screen.getByRole('button', { name: 'Criar Momento' }))
+    await user.click(screen.getByRole('radio', { name: 'Criar Momento' }))
     expect(file().multiple).toBe(false)
     expect(screen.getByText(/^Uma imagem em JPEG, PNG ou WebP/)).toBeInTheDocument()
     await user.type(text, 'Sunrise')
@@ -159,7 +161,8 @@ describe('the composer: attach image', { timeout: 30_000 }, () => {
     await waitFor(() => expect(h.publishAttachment).toHaveBeenCalledTimes(1))
     expect(h.publish).toHaveBeenCalledWith('postagem', { texto: 'Sunrise', topicos: ['momento'] })
     expect(h.calls).toEqual(['upload 1', 'publish postagem', 'attach 1 em post ordem 0 alt ""'])
-    expect(screen.getByRole('button', { name: 'Criar Momento' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('radio', { name: 'Criar Momento' })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Postagem' })).toBeChecked()
   })
 
   it('the text stays required: with images and no text the screen says so and does not publish', async () => {

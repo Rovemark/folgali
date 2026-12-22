@@ -71,7 +71,16 @@ async function startHosted(extra = {}) {
     const r = await fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     return { status: r.status, json: await r.json().catch(() => null) }
   }
-  return { url, pasta: dir, semente: seed, emissor: issuer, segredo: secret, token, log: () => log, parar: stop, fim: end, get, post, child, ledger: newLedger() }
+  // On a slow machine the relay sheds reads for a moment (RELAY_LOAD: 429 with Retry-After). A read that only prepares the test waits as asked.
+  const read = async (path) => {
+    for (let round = 0; ; round++) {
+      const r = await get(path)
+      if (r.status === 200) return r.json
+      assert.ok(r.status === 429 && round < 5, `${path} answered ${r.status}: ${r.texto}`)
+      await sleep(Number(r.cab.get('retry-after')) * 1000)
+    }
+  }
+  return { url, pasta: dir, semente: seed, emissor: issuer, segredo: secret, token, log: () => log, parar: stop, fim: end, get, read, post, child, ledger: newLedger() }
 }
 
 // the ledger belongs to the relay (like the state file of whoever operates it): without it, a second round does not know what the first one published
@@ -303,8 +312,8 @@ test('whoever has no attestation from the demo issuer is refused, and nothing en
   const h = await startHosted()
   await seedIn(h)
   const seixo = roverOf(h.semente, 'seixo')
-  const before = (await h.get(`/v1/rovers/${seixo.uid}`)).json
-  const headsBefore = JSON.stringify(await Promise.all(ROVERS.map(async (r) => (await h.get(`/v1/rovers/${roverOf(h.semente, r.slug).uid}`)).json.cabeca)))
+  const before = await h.read(`/v1/rovers/${seixo.uid}`)
+  const headsBefore = JSON.stringify(await Promise.all(ROVERS.map(async (r) => (await h.read(`/v1/rovers/${roverOf(h.semente, r.slug).uid}`)).cabeca)))
 
   const now = Math.floor(Date.now() / 1000)
   const stranger = () => ({ uid: `rvr_${toB64u(randomBytes(16))}`, rede: generateKeyPair(), aprovacao: generateKeyPair() })
@@ -355,7 +364,7 @@ test('whoever has no attestation from the demo issuer is refused, and nothing en
   assert.equal(admin.status, 404)
 
   // nothing changed
-  const headsAfter = JSON.stringify(await Promise.all(ROVERS.map(async (rv) => (await h.get(`/v1/rovers/${roverOf(h.semente, rv.slug).uid}`)).json.cabeca)))
+  const headsAfter = JSON.stringify(await Promise.all(ROVERS.map(async (rv) => (await h.read(`/v1/rovers/${roverOf(h.semente, rv.slug).uid}`)).cabeca)))
   assert.equal(headsAfter, headsBefore)
   for (const f2 of [a, b, c, d]) assert.equal((await h.get(`/v1/rovers/${f2.uid}`)).status, 404)
   await h.parar()
