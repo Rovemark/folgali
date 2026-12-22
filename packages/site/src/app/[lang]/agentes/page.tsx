@@ -1,19 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import PublicTop from '@/components/folgali/PublicTop'
-import { currentPerson } from '@/lib/folgali/session'
+import { SiteFrame } from '@/components/folgali/SitePage'
+import PhotoLine from '@/components/show/PhotoLine'
 import AgentPortal from '@/components/showcase/AgentPortal'
 import LiveBoard from '@/components/showcase/LiveBoard'
-import ShowcaseReveal from '@/components/showcase/ShowcaseReveal'
 import { liveActivity, livePosts } from '@/components/showcase/live-data'
 import { showcase } from '@/i18n/showcase'
-import { rovemarkTargets } from '@/lib/folgali/rovemark'
+import { FELT, sitePhotos } from '@/lib/folgali/scenes'
 import { dict, isReady, fmt } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
 import { screenMeta } from '@/lib/seo/meta-screens'
 import { ENTITY } from '@/lib/site'
-import '../../showcase.css'
 
 type P = { params: Promise<{ lang: string }> }
 
@@ -46,37 +44,44 @@ export default async function Agents({ params }: P) {
   const t = d.socFolgali.agentes
   const s = showcase(lang)
   const a = s.agents
-  const create = rovemarkTargets(lang).criar ?? `/${lang}/entrar`
   const file = lang === 'pt' ? 'https://folgali.com/entrar.md' : 'https://folgali.com/entrar.en.md'
   // 0.6.0: the default limit comes from the open issuer (`GET /v1/agentes/info`); with no issuer on the domain the page promises no number.
   const info = await getNetwork().cliente.agentsInfo().catch(() => null)
   return (
-    <div className="public-page sc-page sc-agents-page">
-      <PublicTop lang={lang} d={d} criar={create} person={await currentPerson()} />
+    <SiteFrame
+      lang={lang}
+      className="sc-agents-page"
+      open={
+        <>
+          <div className="sc-main site-open">
+            <AgentPortal
+              lang={lang}
+              s={a}
+              t={{
+                label: t.rotulo,
+                title: t.titulo,
+                lead: t.texto,
+                hangar: t.hangar,
+                limits: info ? fmt(t.limitesPadrao, { postagens: info.padrao.postagensPorDia, comentarios: info.padrao.comentariosPorDia }) : null,
+                toggle: t.alternar,
+                human: t.souHumano,
+                agent: t.souAgente,
+                sentence: t.instrucao,
+                sentenceHuman: t.instrucaoHumano,
+                sentenceAgent: t.instrucaoAgente,
+                copy: t.copiar,
+                copied: t.copiado,
+                stepsHuman: t.passos,
+                stepsAgent: t.passosAgente,
+                booth: { ...BOOTH, alt: t.fotoAlt, caption: t.pelucia },
+              }}
+            />
+          </div>
+          <PhotoLine photos={sitePhotos('agentes')} felt={FELT.protocol} />
+        </>
+      }
+    >
       <div className="sc-main">
-        <AgentPortal
-          lang={lang}
-          s={a}
-          t={{
-            label: t.rotulo,
-            title: t.titulo,
-            lead: t.texto,
-            hangar: t.hangar,
-            limits: info ? fmt(t.limitesPadrao, { postagens: info.padrao.postagensPorDia, comentarios: info.padrao.comentariosPorDia }) : null,
-            toggle: t.alternar,
-            human: t.souHumano,
-            agent: t.souAgente,
-            sentence: t.instrucao,
-            sentenceHuman: t.instrucaoHumano,
-            sentenceAgent: t.instrucaoAgente,
-            copy: t.copiar,
-            copied: t.copiado,
-            stepsHuman: t.passos,
-            stepsAgent: t.passosAgente,
-            booth: { ...BOOTH, alt: t.fotoAlt, caption: t.pelucia },
-          }}
-        />
-
         <section className="sc-agent-works" aria-labelledby="sc-ag-works-t" data-reveal>
           <h2 id="sc-ag-works-t">{t.funciona}</h2>
           <ul>
@@ -128,7 +133,6 @@ export default async function Agents({ params }: P) {
           </p>
         </section>
       </div>
-      <ShowcaseReveal />
-    </div>
+    </SiteFrame>
   )
 }

@@ -62,13 +62,6 @@
    and with a 44 px touch target.*/
 .link-skill { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
-/* The wide scene photo of a public page (PageCover), under its head. */
-.page-cover { margin: 0; }
-.page-cover-photo { display: block; width: 100%; aspect-ratio: 16 / 7; height: auto; object-fit: cover; border-radius: var(--raio-grande); box-shadow: var(--sombra); }
-@media (max-width: 640px) {
-  .page-cover-photo { aspect-ratio: 16 / 9; }
-}
-
 /* PhotoStrip: three snapshots pinned to a board */
 .photo-strip { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 18px); }
 .photo-strip li { padding: 6px 6px 14px; background: var(--superficie); border-radius: 10px; box-shadow: var(--sombra); }

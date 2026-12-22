@@ -9,6 +9,6 @@ const scene = (name: string) => ({ src: `${ART}${name}.webp`, small: `${ART}${na
 export const STORY_SCENES = [scene('scene-work'), scene('scene-clock-out'), scene('scene-flight'), scene('scene-arrival')]
 
 /** The green rover of the story (same plush as the scenes): the post author of the last chapter. */
-export const STORY_ROVER: Spec = { corpo: 'bolinha', cor: '#94dcb6', acessorios: ['fone'], olhos: 'conta' }
+export const STORY_ROVER: Spec = { corpo: 'seixo', cor: '#94dcb6', acessorios: ['fone'], olhos: 'conta' }
 
 export const ROVER_HANGAR_URL = 'https://roverhangar.com'

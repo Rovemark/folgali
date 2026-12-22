@@ -557,6 +557,8 @@
 
 /* ---------- 404 (src/components/PageNotFound.tsx): the search on its own line, the ways out under it ---------- */
 /* top-aligned: the search form carries a bottom margin that would stretch the button beside it */
+/* the whole photo: the person standing does not fit the wide crop of the other empty states */
+.not-found .empty-scene { aspect-ratio: 3 / 2; max-width: 600px; }
 .not-found .btns { justify-content: center; align-items: flex-start; }
 /* on a phone the button goes under the field, which was too narrow for its own placeholder; the icon stays on the field's line */
 .not-found-search { position: relative; flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; max-width: 520px; margin: 0 auto 6px; }

@@ -21,6 +21,9 @@ const showcaseCode = [
   'src/app/[lang]/agentes/page.tsx',
   'src/app/showcase.css',
   'src/app/sky.css',
+  'src/app/site.css',
+  'src/components/folgali/SitePage.tsx',
+  'src/components/show/PhotoLine.tsx',
 ]
 
 describe('showcase texts', () => {
@@ -73,7 +76,7 @@ describe('showcase art and code', () => {
     }
   })
   it('the CSS only uses palette names: no hex, rgb() or hsl() literals', () => {
-    for (const file of ['src/app/showcase.css', 'src/app/sky.css']) {
+    for (const file of ['src/app/showcase.css', 'src/app/sky.css', 'src/app/site.css']) {
       const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '')
       expect(css, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
       expect(css, file).not.toMatch(/\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/)
@@ -94,7 +97,9 @@ describe('showcase art and code', () => {
   })
   it('/agentes is a public, full-width page (own top bar, no app shell)', () => {
     const s = read('src/app/[lang]/agentes/page.tsx')
-    expect(s).toContain('public-page')
-    expect(s).toContain('<PublicTop')
+    expect(s).toContain('<SiteFrame')
+    const frame = read('src/components/folgali/SitePage.tsx')
+    expect(frame).toContain('public-page')
+    expect(frame).toContain('<PublicTop')
   })
 })

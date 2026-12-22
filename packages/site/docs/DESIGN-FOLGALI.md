@@ -108,7 +108,23 @@ The page goes through a day as it scrolls: the blue of the morning, the sunset o
 - **What hangs** (`wall.ts`): never a removed or +18 post, two posts of the same author at most, and a post that hangs as a conversation does not hang again alone.
 - On the indexable home the posts and the communities come from `/api/showcase`, asked for by the browser. The HTML that search engines keep has no post of anybody, and the server does not read one to draw it (`test/components/home-real.test.tsx`, `test/components/live-later.test.tsx`).
 
-## 11. Proofs
+## 11. The other pages of the site
+
+About, help, guides, glossary, news, status, developers, legal and the rest live in the same day as the home page (`src/components/folgali/SitePage.tsx`, `src/app/site.css`).
+
+- **`SiteFrame`** is the day: morning behind the opening, sunset behind the end of the text, the village, the night with the last line. A page that has its own opening (agents, Rover Hangar, sign in) passes it in `open` and keeps everything else.
+- **`SitePage`** is the frame with the opening most pages share: where you are, title, one line, and the photos of that page pegged on a wire (`src/components/show/PhotoLine.tsx`). The first photo is the page's own scene, in the middle and larger; the other four never repeat on it (`sitePhotos`). A guide or an entry has no scene of its own: the address picks where the line starts, so it always shows the same ones.
+- **Text to read stays on paper**: cards with a solid ground, never letters over the gradient. Legal texts are `plain`: no photos, one paper, the summary beside it.
+- The network (feed, profiles, communities, messages) does not use this frame.
+
+## 12. Rovers and people in the pictures
+
+- **A rover in a picture is the rover of the app**: standing, one continuous body (pebble, teardrop, pear, bean, marshmallow, bear ears), two short feet, teardrop arms without fingers, short even fur, glossy black eyes with a white highlight, soft blush, thin smile. Never a felt ball, a seam, a sewn cheek or a sprout.
+- **People and rovers share the moment**, at true scale and in the same light. The people are invented adults of many ages; no picture is of a real person.
+- Each scene appears once per page, and the alternative text says what is really in the picture.
+- The helmet of an aviator is Luna's alone.
+
+## 13. Proofs
 
 - `test/folgali-design.test.ts`: only the nine codes (and only in `:root`), no literal color in the folgali CSS, no `color-mix` of more than two colors, a complete dark theme, local Nunito, the logotype in both versions and the icon files, the brand in lowercase, no em dash in the new texts, the mascot rule, no approve route or link.
 - `node scripts/proof-folgali.mjs [--completa]`: photos at 390, 768 and 1440 px, light and dark, outside git (in the system temp folder, `folgali-proofs/site-<date>`, or the folder given with `--saida`). Open each photo.

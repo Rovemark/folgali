@@ -2,7 +2,8 @@
 // the move. The page builds it on the server when it may (closed site); the indexable home asks for it from the visitor's browser
 // (src/app/api/showcase/route.ts), so no user content is in the HTML that search engines keep.
 import 'server-only'
-import { themeCover, type Photo } from '@/lib/folgali/demo'
+import type { Photo } from '@/lib/folgali/demo'
+import { siteCovers } from '@/lib/folgali/scenes'
 import { getNetwork } from '@/lib/get-network'
 import { dict, plural, relativeTime, type Ready } from '@/lib/i18n'
 import { load } from '@/lib/social/load'
@@ -26,8 +27,10 @@ export async function liveWindow(lang: Ready): Promise<LiveWindow | null> {
     Promise.all(talkedAbout(posts).map(async (p) => [p.id, await load(() => client.postReplies(p.id)).then((r) => (r.ok ? r.valor.itens : []))] as [string, Post[]])),
     load(() => client.comunidades({ ordem: 'ativas' })).then((r) => (r.ok ? r.valor.itens.filter((c) => !c.adulto) : [])),
   ])
+  const moving = communities.slice(0, HOME_COMMUNITIES)
+  const covers = siteCovers(moving)
   return {
     wall: wallFrom(posts, new Map(replies), (iso) => relativeTime(iso, d, now), (p) => `/${lang}/p/${p.id}`),
-    communities: communities.slice(0, HOME_COMMUNITIES).map((c) => ({ id: c.id, name: c.nome, members: plural(d.socFolgali.lateral.membros, c.membros), photo: themeCover(c.tema, c.id) })),
+    communities: moving.map((c, i) => ({ id: c.id, name: c.nome, members: plural(d.socFolgali.lateral.membros, c.membros), photo: covers[i] })),
   }
 }

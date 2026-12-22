@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Breadcrumbs } from '@/components/editorial/EditorialPage'
+import SitePage from '@/components/folgali/SitePage'
 import { JsonLd } from '@/components/seo/JsonLd'
 import LegalMarkdown, { headingsOf, titleOf } from '@/components/legal/LegalMarkdown'
 import { effectiveDate, legalLink, legalPage, legalText, legalVersion, LEGAL_PAGES } from '@/legal/pages'
@@ -43,55 +44,53 @@ export function legalPageView(key: string) {
     const trail = [{ nome: metaOf(lang, page.routeId).titulo, href: `/${lang}${page.path}` }]
     const m = metaOf(lang, page.routeId)
     return (
-      <article className="editorial legal">
-        <Breadcrumbs lang={lang} itens={trail} />
-        <header className="page-title">
-          <h1 lang={doc.lang === lang ? undefined : META[doc.lang].html}>{title}</h1>
-        </header>
-        <div className="legal-notice" role="note">
-          <p>{fill(t.pagina.versao, { versao: legalVersion(key), data: dateText(lang, iso, t.pagina.dataAInformar) })}</p>
-          {(doc.machine || doc.lang !== lang) && (
-            <p>
-              {t.pagina.traducao} <Link href={`/pt${page.path}`} lang="pt-BR">{legalDict('pt').pagina.lerPortugues}</Link>
-              {' · '}
-              <Link href={`/en${page.path}`} lang="en">{legalDict('en').pagina.lerIngles}</Link>
-            </p>
+      <SitePage lang={lang} plain title={<span lang={doc.lang === lang ? undefined : META[doc.lang].html}>{title}</span>} trail={<Breadcrumbs lang={lang} itens={trail} />}>
+        <article className="editorial legal">
+          <div className="legal-notice" role="note">
+            <p>{fill(t.pagina.versao, { versao: legalVersion(key), data: dateText(lang, iso, t.pagina.dataAInformar) })}</p>
+            {(doc.machine || doc.lang !== lang) && (
+              <p>
+                {t.pagina.traducao} <Link href={`/pt${page.path}`} lang="pt-BR">{legalDict('pt').pagina.lerPortugues}</Link>
+                {' · '}
+                <Link href={`/en${page.path}`} lang="en">{legalDict('en').pagina.lerIngles}</Link>
+              </p>
+            )}
+          </div>
+          {heads.length > 3 && (
+            <nav className="legal-index" aria-labelledby={`indice-${key}`}>
+              <h2 id={`indice-${key}`} className="overline">{t.pagina.indice}</h2>
+              <ol>
+                {heads.map((h) => (
+                  <li key={h.id}>
+                    <a href={`#${h.id}`}>{h.text.replace(/^\d+(?:\.\d+)*[.)]?\s+/, '')}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
           )}
-        </div>
-        {heads.length > 3 && (
-          <nav className="legal-index" aria-labelledby={`indice-${key}`}>
-            <h2 id={`indice-${key}`} className="overline">{t.pagina.indice}</h2>
-            <ol>
-              {heads.map((h) => (
-                <li key={h.id}>
-                  <a href={`#${h.id}`}>{h.text.replace(/^\d+(?:\.\d+)*[.)]?\s+/, '')}</a>
+          <div className="site-paper" lang={doc.lang === lang ? undefined : META[doc.lang].html}>
+            <LegalMarkdown md={doc.md} link={legalLink(lang)} />
+          </div>
+          <aside className="see-also legal-related" aria-labelledby={`rel-${key}`}>
+            <h2 id={`rel-${key}`}>{t.pagina.relacionados}</h2>
+            <ul>
+              {LEGAL_PAGES.filter((p) => p.key !== key).map((p) => (
+                <li key={p.key}>
+                  <Link href={`/${lang}${p.path}`} className="chip">{labelOf(lang, p.routeId)}</Link>
                 </li>
               ))}
-            </ol>
-          </nav>
-        )}
-        <div lang={doc.lang === lang ? undefined : META[doc.lang].html}>
-          <LegalMarkdown md={doc.md} link={legalLink(lang)} />
-        </div>
-        <aside className="see-also legal-related" aria-labelledby={`rel-${key}`}>
-          <h2 id={`rel-${key}`}>{t.pagina.relacionados}</h2>
-          <ul>
-            {LEGAL_PAGES.filter((p) => p.key !== key).map((p) => (
-              <li key={p.key}>
-                <Link href={`/${lang}${p.path}`} className="chip">{labelOf(lang, p.routeId)}</Link>
-              </li>
-            ))}
-          </ul>
-        </aside>
-        {indexable() && (
-          <JsonLd
-            dados={graph(
-              pageJson(base, { url, titulo: title, descricao: m.descricao, lang: META[doc.lang].html }),
-              breadcrumbsJson([{ nome: instDict(lang).editorial.inicio, url: absoluteUrl(base, lang) }, { nome: m.titulo, url }]),
-            )}
-          />
-        )}
-      </article>
+            </ul>
+          </aside>
+          {indexable() && (
+            <JsonLd
+              dados={graph(
+                pageJson(base, { url, titulo: title, descricao: m.descricao, lang: META[doc.lang].html }),
+                breadcrumbsJson([{ nome: instDict(lang).editorial.inicio, url: absoluteUrl(base, lang) }, { nome: m.titulo, url }]),
+              )}
+            />
+          )}
+        </article>
+      </SitePage>
     )
   }
 }

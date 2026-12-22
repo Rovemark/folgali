@@ -2,22 +2,18 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Rover from '@/components/Rover'
-import PublicTop from '@/components/folgali/PublicTop'
-import { currentPerson } from '@/lib/folgali/session'
+import { SiteFrame } from '@/components/folgali/SitePage'
 import AppTour from '@/components/showcase/AppTour'
 import DayTimeline from '@/components/showcase/DayTimeline'
 import Finale from '@/components/showcase/Finale'
 import ParallaxStage from '@/components/showcase/ParallaxStage'
-import ShowcaseReveal from '@/components/showcase/ShowcaseReveal'
 import StoryScroll from '@/components/showcase/StoryScroll'
 import { ROVER_HANGAR_URL, STORY_ROVER, STORY_SCENES } from '@/components/showcase/assets'
 import { showcase } from '@/i18n/showcase'
-import { rovemarkTargets } from '@/lib/folgali/rovemark'
 import { SCENES } from '@/lib/folgali/scenes'
-import { dict, isReady } from '@/lib/i18n'
+import { isReady } from '@/lib/i18n'
 import type { Spec } from '@/lib/rover/engine'
 import { routeMeta } from '@/lib/seo/metadata'
-import '../../showcase.css'
 
 type P = { params: Promise<{ lang: string }> }
 
@@ -41,62 +37,67 @@ const CREW: { ficha: Spec; depth: number }[] = [
 export default async function RoverHangar({ params }: P) {
   const { lang } = await params
   if (!isReady(lang)) notFound()
-  const d = dict(lang)
   const s = showcase(lang)
   const h = s.hangar
-  const create = rovemarkTargets(lang).criar ?? `/${lang}/entrar`
   return (
-    <div className="public-page sc-page sc-hangar-page">
-      <PublicTop lang={lang} d={d} criar={create} person={await currentPerson()} />
-      <div className="sc-main">
-        <section className="sc-hh" aria-labelledby="sc-hh-t">
-          <div className="sc-hh-text">
-            <p className="sc-eyebrow">{h.eyebrow}</p>
-            <h1 id="sc-hh-t">{h.title}</h1>
-            <p className="sc-hh-sub">{h.subtitle}</p>
-            <p className="sc-hero-lead">{h.text}</p>
-            <p className="sc-hero-actions">
-              <a href={ROVER_HANGAR_URL} className="btn btn-primary btn-large" rel="noopener">{h.download}</a>
-              <Link href={`/${lang}`} className="btn btn-secondary btn-large">{h.seeFolgali}</Link>
-            </p>
-            <p className="sc-hh-platforms">{h.platforms}</p>
-          </div>
-          <ParallaxStage className="sc-hh-stage">
-            <div className="sc-window sc-hh-window">
-              <div className="sc-window-screen">
-                {/* eslint-disable-next-line @next/next/no-img-element -- real app screenshot, already webp */}
-                <img src="/marca/rover-hangar/app/hangar.webp" width={1200} height={800} alt={h.heroAlt} fetchPriority="high" decoding="async" data-on />
-              </div>
+    <SiteFrame
+      lang={lang}
+      className="sc-hangar-page"
+      open={
+        <div className="sc-main site-open">
+          <section className="sc-hh" aria-labelledby="sc-hh-t">
+            <div className="sc-hh-text">
+              <p className="sc-eyebrow">{h.eyebrow}</p>
+              <h1 id="sc-hh-t">{h.title}</h1>
+              <p className="sc-hh-sub">{h.subtitle}</p>
+              <p className="sc-hero-lead">{h.text}</p>
+              <p className="sc-hero-actions">
+                <a href={ROVER_HANGAR_URL} className="btn btn-primary btn-large" rel="noopener">{h.download}</a>
+                <Link href={`/${lang}`} className="btn btn-secondary btn-large">{h.seeFolgali}</Link>
+              </p>
+              <p className="sc-hh-platforms">{h.platforms}</p>
             </div>
-            {CREW.map((c, i) => (
-              <div key={i} className="sc-hh-crew" data-n={i} style={{ '--d': c.depth } as React.CSSProperties} aria-hidden>
-                <Rover ficha={c.ficha} estado="parado" altura={i === 1 ? 150 : 118} phase={i * 0.7} />
+            <ParallaxStage className="sc-hh-stage">
+              <div className="sc-window sc-hh-window">
+                <div className="sc-window-screen">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- real app screenshot, already webp */}
+                  <img src="/marca/rover-hangar/app/hangar.webp" width={1200} height={800} alt={h.heroAlt} fetchPriority="high" decoding="async" data-on />
+                </div>
               </div>
-            ))}
-          </ParallaxStage>
-        </section>
+              {CREW.map((c, i) => (
+                <div key={i} className="sc-hh-crew" data-n={i} style={{ '--d': c.depth } as React.CSSProperties} aria-hidden>
+                  <Rover ficha={c.ficha} estado="parado" altura={i === 1 ? 150 : 118} phase={i * 0.7} />
+                </div>
+              ))}
+            </ParallaxStage>
+          </section>
+        </div>
+      }
+      night={
+        <>
+          <section className="sc-rules" aria-labelledby="sc-rules-t">
+            <h2 id="sc-rules-t" data-reveal>{h.rulesTitle}</h2>
+            <ul>
+              {h.rules.map((r, i) => (
+                <li key={r.title} className="box sc-lift" data-reveal data-tone={['menta', 'ceu', 'manga', 'rosa'][i]}>
+                  <h3>{r.title}</h3>
+                  <p>{r.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
 
+          <Finale t={s.finale} lang={lang} title={h.finaleTitle} text={h.finaleText} photos={[SCENES.peopleArrival, SCENES.peoplePicnic, SCENES.peopleCampfire]} />
+        </>
+      }
+    >
+      <div className="sc-main">
         <StoryScroll t={s.story} scenes={STORY_SCENES} ficha={STORY_ROVER} id="hangar-story" />
 
         <AppTour t={h} />
 
-        <DayTimeline t={h} photos={[SCENES.hangarWorkshop, SCENES.hangarClockOut]} />
-
-        <section className="sc-rules" aria-labelledby="sc-rules-t">
-          <h2 id="sc-rules-t" data-reveal>{h.rulesTitle}</h2>
-          <ul>
-            {h.rules.map((r, i) => (
-              <li key={r.title} className="box sc-lift" data-reveal data-tone={['menta', 'ceu', 'manga', 'rosa'][i]}>
-                <h3>{r.title}</h3>
-                <p>{r.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <Finale t={s.finale} lang={lang} title={h.finaleTitle} text={h.finaleText} photos={[SCENES.signupTrain, SCENES.howCommunity, SCENES.stargazing]} />
+        <DayTimeline t={h} photos={[SCENES.peopleHangar, SCENES.peopleClockOut]} />
       </div>
-      <ShowcaseReveal />
-    </div>
+    </SiteFrame>
   )
 }

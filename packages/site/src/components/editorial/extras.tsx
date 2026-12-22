@@ -23,12 +23,14 @@ export function ExtraHelp({ lang }: A) {
   const groups = t.grupos as Record<string, string>
   const order = [...FAQ_GROUPS, ...new Set(items.map((f) => f.grupo))].filter((g, i, a) => a.indexOf(g) === i)
   const by = (g: string): Faq[] => items.filter((f) => f.grupo === g)
+  const filled = order.filter((g) => by(g).length > 0)
   return (
     <>
       <p>{t.intro}</p>
-      {order
-        .filter((g) => by(g).length > 0)
-        .map((g) => (
+      <nav className="faq-jump" aria-label={instDict(lang).meta.ajuda.titulo}>
+        {filled.map((g) => <a key={g} href={`#g-${g}`}>{groups[g] ?? g}</a>)}
+      </nav>
+      {filled.map((g) => (
           <section key={g} className="faq-group" aria-labelledby={`g-${g}`}>
             <h2 id={`g-${g}`}>{groups[g] ?? g}</h2>
             {by(g).map((f) => (

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { CoverOf, HeadOf } from '@/components/folgali/PageCover'
+import SitePage from '@/components/folgali/SitePage'
 import { JsonLd } from '@/components/seo/JsonLd'
 import type { Source, GuideSection } from '@/content/types'
 import { META, type Ready } from '@/lib/i18n'
@@ -117,9 +117,9 @@ type Props = {
   jsonld?: readonly Data[]
   fontes?: readonly Source[]
   ver?: readonly string[]
-  /** Route id whose illustrated header (src/lib/folgali/scenes.ts, PAGE_ART) opens the page, when it has one. */
+  /** Route id whose photos (src/lib/folgali/scenes.ts, PAGE_ART) hang on the line that opens the page. Without it, the address picks them. */
   cover?: string
-  /** Comes right under the head, before the short answer. */
+  /** Comes first in the text, before the short answer. */
   top?: ReactNode
   children?: ReactNode
 }
@@ -134,27 +134,26 @@ export default function EditorialPage({ lang, titulo: title, respostaCurta: shor
     ...breadcrumbs.map((item) => ({ nome: item.nome, url: `${base}${item.href}` })),
   ])
   return (
-    <article className="editorial">
-      <Breadcrumbs lang={lang} itens={breadcrumbs} />
-      <HeadOf id={cover} title={title} />
-      {cover && <CoverOf id={cover} />}
-      {top}
-      <section className="reply-short" aria-labelledby="resposta-curta-t">
-        <h2 id="resposta-curta-t" className="overline">
-          {e.respostaCurta}
-        </h2>
-        <p>{shortReply}</p>
-      </section>
-      {draft && (
-        <p className="pending-legal" role="note">
-          {e.rascunhoJuridico}
-        </p>
-      )}
-      {children}
-      <Sources lang={lang} fontes={sources} />
-      {updatedAt && <UpdateDate lang={lang} iso={updatedAt} />}
-      <SeeAlso lang={lang} ids={view} />
-      {structured && <JsonLd dados={graph(trail(), ...(jsonld ?? []))} />}
-    </article>
+    <SitePage lang={lang} title={title} id={cover} seed={current?.href.replace(`/${lang}`, '')} trail={<Breadcrumbs lang={lang} itens={breadcrumbs} />}>
+      <article className="editorial">
+        {top}
+        <section className="reply-short" aria-labelledby="resposta-curta-t">
+          <h2 id="resposta-curta-t" className="overline">
+            {e.respostaCurta}
+          </h2>
+          <p>{shortReply}</p>
+        </section>
+        {draft && (
+          <p className="pending-legal" role="note">
+            {e.rascunhoJuridico}
+          </p>
+        )}
+        {children}
+        <Sources lang={lang} fontes={sources} />
+        {updatedAt && <UpdateDate lang={lang} iso={updatedAt} />}
+        <SeeAlso lang={lang} ids={view} />
+        {structured && <JsonLd dados={graph(trail(), ...(jsonld ?? []))} />}
+      </article>
+    </SitePage>
   )
 }

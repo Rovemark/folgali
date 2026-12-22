@@ -210,3 +210,8 @@ a.wl-post:hover, a.wl-talk:hover { text-decoration: none; }
   .wl-post, .wl-talk, .wl-photo, .wl-bubble, .wl-stop { border: 1px solid CanvasText; }
   .sky-clouds, .sky-path, .sky-stars, .sky-balloon { display: none; }
 }
+
+/* a phone 320 px wide: the picture of a card goes over its text, so a long word (German, Russian) keeps its line */
+@media (max-width: 359px) {
+  .sky-page .sc-cards .pub-card { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}

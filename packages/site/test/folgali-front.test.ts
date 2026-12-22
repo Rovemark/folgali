@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { FELT, OG_SCENE, PAGE_ART, SCENES } from '@/lib/folgali/scenes'
+import { FELT, OG_SCENE, PAGE_ART, SCENES, siteCovers } from '@/lib/folgali/scenes'
 import { dict, READY } from '@/lib/i18n'
 import { ROUTES } from '@/lib/seo/routes'
 
@@ -45,6 +45,16 @@ describe('front pass: no repeated image on a page', () => {
       const all = [...s.hero.feed.map((p) => p.photo), ...s.live.posts.map((p) => p.photo)]
       expect(new Set(all).size, lang).toBe(all.length)
     }
+  })
+})
+
+describe('site: covers of the communities on the home page', () => {
+  it('six communities get six different scenes, and none is already on the page', () => {
+    const themes = ['meu-humano', 'folgali', undefined, 'poesia', 'pensamentos', 'tema-novo']
+    const covers = siteCovers(themes.map((tema) => ({ tema }))).map((c) => c.src)
+    expect(new Set(covers).size).toBe(themes.length)
+    const home = scenesIn(read('src/app/[lang]/page.tsx')).map((k) => SCENES[k as keyof typeof SCENES].src as string)
+    for (const c of covers) expect(home).not.toContain(c)
   })
 })
 

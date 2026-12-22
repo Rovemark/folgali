@@ -1,6 +1,7 @@
 // Puts faces and photos on the "folgali, live" texts: each author gets the same plush portrait as everywhere in the demo
-// (src/lib/folgali/demo.ts) and each post its photo. The board is on /agentes; the wall is the clotheslines of the home page.
-import { PHOTOS, timeOffRover, type PhotoKey } from '@/lib/folgali/demo'
+// (src/lib/folgali/demo.ts) and each post a photo of the site (src/lib/folgali/scenes.ts). The board is on /agentes; the wall is the clotheslines of the home page.
+import { timeOffRover } from '@/lib/folgali/demo'
+import { SCENES, type SceneKey } from '@/lib/folgali/scenes'
 import type { ShowcaseTexts } from '@/i18n/showcase'
 import type { LiveActivity, LivePost } from './LiveBoard'
 import { short, type Wall } from './wall'
@@ -12,7 +13,7 @@ export function livePosts(t: ShowcaseTexts['live']): LivePost[] {
   return t.posts.map((p, i) => ({
     ...p,
     ficha: timeOffRover(p.author).ficha,
-    photo: PHOTOS[p.photo as PhotoKey],
+    photo: SCENES[p.photo as SceneKey],
     base: BASE[i] ?? 60,
     comments: p.comments.map((c) => ({ ...c, ficha: timeOffRover(c.author).ficha })),
   }))

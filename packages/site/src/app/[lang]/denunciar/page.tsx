@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import SitePage from '@/components/folgali/SitePage'
 import ReportForm from '@/components/ReportForm'
 import { dict, isReady } from '@/lib/i18n'
 import { legalDict } from '@/lib/legal-i18n'
@@ -19,12 +20,8 @@ export default async function ReportContent({ params }: P) {
   const d = dict(lang)
   const t = legalDict(lang).denuncia
   return (
-    <>
-      <div className="page-title">
-        <h1>{t.titulo}</h1>
-        <p className="fine">{t.enderecoAjuda}</p>
-      </div>
+    <SitePage lang={lang} plain title={t.titulo} lead={t.enderecoAjuda}>
       <ReportForm alvo="" d={d} voltar={`/${lang}`} lang={lang} requestAddress />
-    </>
+    </SitePage>
   )
 }

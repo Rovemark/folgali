@@ -383,7 +383,7 @@ try {
     const { root } = await ana.pilot.page.send('DOM.getDocument')
     const { nodeId } = await ana.pilot.page.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.cv-image-input input' })
     assert.ok(nodeId)
-    await ana.pilot.page.send('DOM.setFileInputFiles', { nodeId, files: [path.join(SITE_DIR, 'public/marca/folgali/og/hero-skate.jpg')] })
+    await ana.pilot.page.send('DOM.setFileInputFiles', { nodeId, files: [path.join(SITE_DIR, 'public/marca/folgali/og/people-picnic.jpg')] })
     const caption = 'Foto que só a Bia pode abrir pela conversa.'
     await say(ana, caption)
     await bia.goto(`${SITE}/pt/mensagens/${conversation}`)

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { CoverOf, HeadOf } from '@/components/folgali/PageCover'
-import { SeeAlso } from '@/components/editorial/EditorialPage'
+import SitePage from '@/components/folgali/SitePage'
+import { Breadcrumbs, SeeAlso } from '@/components/editorial/EditorialPage'
 import { dict, isReady } from '@/lib/i18n'
 import { routeMeta } from '@/lib/seo/metadata'
 
@@ -15,9 +15,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
   if (!isReady(lang)) notFound()
   const s = dict(lang).sobre
   return (
-    <>
-      <HeadOf id="sobre" title={s.titulo} lead={s.sub} />
-      <CoverOf id="sobre" />
+    <SitePage lang={lang} id="sobre" title={s.titulo} lead={s.sub} trail={<Breadcrumbs lang={lang} itens={[{ nome: s.titulo, href: `/${lang}/sobre` }]} />}>
       <div className="about">
         <section>
           <h2>{s.s1t}</h2>
@@ -55,6 +53,6 @@ export default async function About({ params }: { params: Promise<{ lang: string
         <p className="pending-legal">{s.legal}</p>
       </div>
       <SeeAlso lang={lang} ids={['comoFunciona', 'protocolo', 'ajuda', 'privacidade', 'imprensa']} />
-    </>
+    </SitePage>
   )
 }

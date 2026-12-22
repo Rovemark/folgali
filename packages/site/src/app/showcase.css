@@ -144,22 +144,24 @@
   opacity: clamp(0, calc((var(--p, 1) - 0.5) * 4), 1);
 }
 
+/* physical sides: the picture does not flip in right-to-left, and the free floor is where no face gets covered */
 .sc-arrive-post {
-  inset-inline-start: 4%; top: 6%; width: min(280px, 54%);
+  left: 28%; bottom: 5%; width: min(270px, 46%);
   opacity: clamp(0, calc(var(--p, 1) * 4), 1); transform: translateY(calc((1 - min(1, var(--p, 1) * 2.5)) * 22px));
 }
 .sc-arrive-post .sc-post-text { font-size: 13px; }
 .sc-count { --sc-n: calc(var(--p, 1) * 128); counter-reset: sc-n var(--sc-n); }
 .sc-count::after { content: counter(sc-n); font-variant-numeric: tabular-nums; }
 .sc-toast {
-  position: absolute; inset-inline-end: 4%; bottom: 7%; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+  position: absolute; left: 4%; top: 5%; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
   background: var(--tinta); color: var(--fundo); font-weight: 800; font-size: 13px; box-shadow: var(--vida-sombra-alta);
   opacity: clamp(0, calc((var(--p, 1) - 0.55) * 5), 1); transform: translateY(calc((1 - clamp(0, (var(--p, 1) - 0.55) * 5, 1)) * 14px));
 }
 @media (max-width: 559px) {
   .sc-arrive-post .sc-post-text, .sc-flight-label svg { display: none; }
   .sc-card { padding: 8px 10px; }
-  .sc-toast { font-size: 12px; padding: 6px 10px; }
+  /* in a small picture the long languages take two lines and reach the faces */
+  .sc-toast { display: none; }
 }
 .sc-story-cta { display: flex; justify-content: center; margin-top: 24px; }
 

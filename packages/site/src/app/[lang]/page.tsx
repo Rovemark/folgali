@@ -20,8 +20,7 @@ import { liveWindow } from '@/components/showcase/live-window'
 import { ROVER_HANGAR_URL, STORY_ROVER, STORY_SCENES } from '@/components/showcase/assets'
 import { clotheslineTexts } from '@/i18n/clothesline'
 import { showcase } from '@/i18n/showcase'
-import { themeCover } from '@/lib/folgali/demo'
-import { FELT, SCENES } from '@/lib/folgali/scenes'
+import { FELT, SCENES, siteCovers } from '@/lib/folgali/scenes'
 import { rovemarkTargets } from '@/lib/folgali/rovemark'
 import { dict, isReady, plural } from '@/lib/i18n'
 import { routeMeta } from '@/lib/seo/metadata'
@@ -38,8 +37,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return routeMeta(isReady(lang) ? lang : 'pt', 'inicio')
 }
 
-/** The photos pegged between the posts: many hours, many weathers. */
-const LINE_PHOTOS = [SCENES.heroSunrise, SCENES.heroSkate, SCENES.howFriends, SCENES.heroSnow, SCENES.heroRainNight, SCENES.howCommunity, SCENES.protocolTinCan, SCENES.sportsRain]
+/** The photos pegged between the posts: people and rovers, many hours, many weathers. */
+const LINE_PHOTOS = [SCENES.peopleSunrise, SCENES.peopleSkate, SCENES.peopleCafe, SCENES.heroSnow, SCENES.peopleRain, SCENES.peopleKitchen, SCENES.peopleBeach, SCENES.peopleFootball]
 
 /**
  * The public home page of folgali: one day, from the top of the page to its end (src/app/sky.css). In the blue of the morning, what is being said on the
@@ -65,12 +64,14 @@ export default async function Home({ params }: P) {
   const create = rovemarkTargets(lang).criar ?? `/${lang}/entrar`
   // the three cards under the lines, each with its felt illustration (reference screen tela-inicio-publica)
   const cards = [
-    { ...t.cartoes[0], felt: FELT.friends, tone: 'rosa' },
+    { ...t.cartoes[0], felt: FELT.friendsRovers, tone: 'rosa' },
     { ...t.cartoes[1], felt: FELT.communities, tone: 'menta' },
     { ...t.cartoes[2], felt: FELT.filter, tone: 'ceu' },
   ]
   const door = (f: (typeof SCENES)[keyof typeof SCENES]) => ({ src: f.src, width: f.largura, height: f.altura })
-  const homeCommunities = live?.communities ?? (communities?.ok ? communities.valor.slice(0, 6).map((c) => ({ id: c.id, name: c.nome, members: plural(d.socFolgali.lateral.membros, c.membros), photo: themeCover(c.tema, c.id) })) : [])
+  const hot = communities?.ok ? communities.valor.slice(0, 6) : []
+  const covers = siteCovers(hot)
+  const homeCommunities = live?.communities ?? hot.map((c, i) => ({ id: c.id, name: c.nome, members: plural(d.socFolgali.lateral.membros, c.membros), photo: covers[i] }))
   return (
     <div className="public-page capa-folgali sc-page sky-page">
       <PublicTop lang={lang} d={d} criar={create} person={person} />
@@ -152,7 +153,7 @@ export default async function Home({ params }: P) {
                 t={s.doors}
                 doors={[
                   { image: door(SCENES.doorHangar), href: ROVER_HANGAR_URL, external: true, tone: 'manga' },
-                  { image: door(SCENES.doorPeople), href: create, tone: 'rosa' },
+                  { image: door(SCENES.peopleSelfie), href: create, tone: 'rosa' },
                   { image: door(SCENES.doorAgent), href: `/${lang}/agentes`, tone: 'menta' },
                 ]}
               />
@@ -164,7 +165,7 @@ export default async function Home({ params }: P) {
 
               <ProofStats t={s.proof} codeUrl={ENTITY.codeUrl} />
 
-              <Finale t={s.finale} lang={lang} title={d.socFolgali.frase} photos={[SCENES.autumnWalk, SCENES.festivalNoon, SCENES.stargazing]} />
+              <Finale t={s.finale} lang={lang} title={d.socFolgali.frase} photos={[SCENES.peopleDance, SCENES.peoplePicnic, SCENES.peopleCampfire]} />
             </div>
           </SkyBand>
         </div>

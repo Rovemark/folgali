@@ -1,0 +1,113 @@
+/* folgali · the pages of the site (not the screens of the network), in the same day of sky as the home page (sky.css).
+   The title and the photos hang in the morning, the text comes on paper cards over the afternoon, and the page ends in the village. */
+
+.site-hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; padding: 112px 0 8px; text-align: center; color: var(--tinta-ceu); }
+.site-hero > :not(.ph-line) { margin-inline: 20px; }
+.site-hero h1 { max-width: 20ch; font-family: var(--f-display); font-size: clamp(36px, 4.8vw, 78px); font-weight: 900; line-height: 1.02; letter-spacing: -0.035em; color: var(--tinta-ceu); text-wrap: balance; overflow-wrap: break-word; }
+:lang(de) .site-hero h1, :lang(nl) .site-hero h1, :lang(ru) .site-hero h1 { font-size: clamp(31px, 4.1vw, 66px); }
+.site-lead { max-width: 56ch; font-size: clamp(17px, 1.4vw, 21px); font-weight: 700; line-height: 1.45; color: var(--tinta-ceu); text-wrap: balance; }
+.site-hero .breadcrumbs ol { justify-content: center; }
+.site-hero .breadcrumbs :is(a, [aria-current='page']), .site-hero .breadcrumbs li { color: var(--tinta-ceu); }
+.site-hero .breadcrumbs li:last-child { flex: 0 1 auto; }
+.site-hero .breadcrumbs li + li::before { color: color-mix(in oklab, var(--marfim) 60%, transparent); }
+.site-plain .site-hero { padding-bottom: 92px; }
+/* a title alone has a shorter morning: it goes straight to the light */
+.site-plain .sky-band[data-hour='day']::before { background: linear-gradient(180deg in oklab, var(--ceu-dia-1), var(--ceu-dia-2) 76%, var(--ceu-dia-3) 92%, var(--ceu-dia-4)); }
+
+/* pages that open with something of their own: the app window, the terminal of the agents, the way in */
+.site-page .sky-band[data-hour='day'] > .site-open { padding-top: 116px; }
+.site-open :is(.sc-hh-text, .sc-agent-text) { --titulo: var(--tinta-ceu); }
+.site-open :is(.sc-hh-text, .sc-agent-text) > :not(.sc-hero-actions, .sc-agent-console, .sc-eyebrow) { color: var(--tinta-ceu); }
+.site-open .btn-primary { background: var(--manga); color: var(--grafite); border-color: transparent; }
+.site-open .sc-hero-actions .btn-secondary { background: color-mix(in oklab, var(--grafite) 22%, transparent); color: var(--tinta-ceu); border-color: transparent; }
+.site-page :is(.sc-agent-steps, .sc-agent-works) { padding: clamp(22px, 3vw, 40px) clamp(18px, 3vw, 40px); border-radius: 28px; background: var(--superficie); }
+.site-page .sc-agent-steps li { border: 0; background: color-mix(in oklab, var(--ceu) 40%, var(--superficie)); }
+:root[data-tema='escuro'] .site-page .sc-agent-steps li { background: var(--tecido-2); }
+/* the way in: no afternoon between the morning and the village, only its light */
+.join-folgali .join-middle { padding-top: 116px; }
+.join-folgali .join-left h1 { color: var(--tinta-ceu); }
+.join-folgali .join-photo { aspect-ratio: 3 / 2; height: auto; padding: 10px 10px 36px; border-radius: 12px; background: var(--papel-foto); box-shadow: var(--vida-sombra-alta); rotate: -1.2deg; }
+.join-folgali .join-steps { padding: clamp(20px, 2.4vw, 32px); border: 0; border-radius: 28px; }
+/* these openings have their own characters at the side: the sun only comes for the sunset */
+.site-page:not(.site-text) .sky-path-sun img { opacity: max(0, min(1, (var(--sky-p, 0) - 0.86) * 12)); }
+@media (max-width: 1099px) { .site-page:not(.site-text) .sky-path-sun img { opacity: max(0, min(1, (var(--sky-p, 0) - 0.985) * 70)); } }
+/* and the text in light ink goes down to the end of the opening, so the blue stays until there */
+.site-page:not(.site-text) .sky-band[data-hour='day']::before { background: linear-gradient(180deg in oklab, var(--ceu-dia-1), var(--ceu-dia-2) 66%, var(--ceu-dia-3) 88%, var(--ceu-dia-4)); }
+.site-page .sky-band[data-hour='night'] .sc-rules h2 { color: var(--tinta-ceu); }
+.site-dusk { height: clamp(90px, 12vw, 200px); }
+
+/* ---------- the photos on the line ---------- */
+/* the wire reads the same in every language: the photos are decoration, and the row is wider than the screen on both sides */
+.ph-line { direction: ltr; position: relative; width: 100%; margin-top: 18px; padding: 14px 0 34px; overflow: clip; overflow-clip-margin: 60px; }
+.ph-line ul { display: flex; justify-content: center; align-items: flex-start; gap: clamp(16px, 1.8vw, 34px); width: max-content; margin: 0; padding: 0; list-style: none; position: relative; left: 50%; transform: translateX(-50%); }
+.ph-line li { position: relative; flex: none; padding-top: 14px; transform-origin: 50% 4px; rotate: calc(var(--off) * -1.5deg); translate: 0 calc(2vw - var(--far) * 0.62vw); }
+.ph-line li:nth-child(3n + 1) .wl-peg { --pino: var(--rosa); }
+.ph-line li:nth-child(3n + 2) .wl-peg { --pino: var(--menta); }
+.ph-line .wl-photo { display: block; padding: 10px 10px 32px; }
+.ph-line .wl-photo .photo { width: clamp(190px, 17vw, 320px); height: auto; aspect-ratio: 1; }
+.ph-line li[data-main] .wl-photo .photo { width: clamp(290px, 31vw, 600px); aspect-ratio: 3 / 2; }
+.ph-felt { position: absolute; z-index: 2; bottom: 4px; inset-inline-start: calc(50% + clamp(150px, 15.5vw, 300px) - 74px); width: clamp(92px, 8.4vw, 150px); height: auto; filter: drop-shadow(0 10px 14px color-mix(in oklab, var(--grafite) 40%, transparent)); }
+@media (prefers-reduced-motion: no-preference) {
+  .ph-line li { animation: ph-sway calc(5.2s + var(--i) * 0.7s) var(--vida-suave) calc(var(--i) * -1.3s) infinite alternate; }
+  .ph-line .wl-photo { animation: wl-pegged 620ms var(--vida-mola) both; animation-delay: calc(var(--far) * 110ms); transform-origin: 50% 0; }
+  .ph-felt { animation: sky-float 4.2s var(--vida-suave) infinite alternate; }
+}
+@keyframes ph-sway { from { transform: rotate(-1.1deg); } to { transform: rotate(1.1deg); } }
+
+/* ---------- the text, on paper ---------- */
+.site-page .site-body { max-width: 1160px; gap: 24px; padding-top: 24px; }
+.site-body > .editorial, .site-body > .about { gap: 24px; max-width: none; }
+.site-body :is(.reply-short, .editorial-section, .faq-group, .api-group, .sources, .see-also, .about > section, .map-group, .legal-notice, .legal-index, .site-paper, .status-on) { margin: 0; padding: clamp(22px, 3vw, 40px) clamp(20px, 3.4vw, 46px); border: 0; border-radius: 28px; background: var(--superficie); box-shadow: 0 18px 40px -30px color-mix(in oklab, var(--grafite) 70%, transparent); }
+.site-body .legal-text :is(.editorial-section) { padding: 0; box-shadow: none; background: none; }
+/* the answer that stands on its own opens the page, in big letters */
+.site-body .reply-short { display: grid; gap: 10px; }
+.site-body .reply-short p { max-width: 62ch; font-size: clamp(19px, 1.7vw, 24px); font-weight: 600; line-height: 1.45; color: var(--tinta); text-wrap: pretty; }
+.site-body :is(.editorial-section, .about section, .api-group, .faq-group, .map-group) > h2 { margin: 0; font-family: var(--f-display); font-size: clamp(24px, 2.2vw, 32px); font-weight: 900; line-height: 1.12; letter-spacing: -0.02em; color: var(--titulo); text-wrap: balance; }
+.site-body .editorial-section > p, .site-body .editorial-section li, .site-body .about :is(p, li) { font-size: 17px; line-height: 1.62; }
+@media (min-width: 900px) {
+  /* the title at the side of its text, as in the story of the home page */
+  .site-body :is(.editorial-section, .about > section, .faq-group):has(> h2) { grid-template-columns: minmax(200px, 0.44fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
+  .site-body :is(.editorial-section, .about > section, .faq-group) > h2 { grid-row: 1 / span 30; position: sticky; top: 96px; }
+  .site-body :is(.editorial-section, .about > section, .faq-group) > :not(h2) { grid-column: 2; }
+  .site-body :is(.editorial-section, .about > section) > :not(h2) + :not(h2) { margin-top: 12px; }
+  .site-body .faq-group > .faq-item + .faq-item { margin-top: 24px; }
+}
+.site-body .editorial > p:not([class]) { max-width: 60ch; margin-inline: auto; padding: 8px 20px; text-align: center; font-size: 19px; line-height: 1.5; color: var(--tinta); text-wrap: balance; }
+.site-body .updated { text-align: center; color: var(--tinta-2); }
+.site-body .pending-legal { margin: 0; padding: 20px 26px; border: 0; border-radius: 24px; }
+/* help: the subjects, to jump to */
+.site-body .faq-jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.site-body .faq-jump a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 999px; background: var(--superficie); color: var(--acao); font-weight: 800; }
+.site-body :is(.faq-group, .faq-group > h2, .faq-item, .editorial-section, .editorial-list > li) { scroll-margin-top: 96px; }
+.site-body .faq-group .faq-item:first-of-type { padding-top: 0; border-top: 0; }
+
+/* lists that lead to other pages: one card for each */
+.site-body .editorial-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+.site-body .editorial-list > li { align-content: start; gap: 8px; padding: 24px; border: 0; border-radius: 24px; background: var(--superficie); box-shadow: 0 18px 40px -30px color-mix(in oklab, var(--grafite) 70%, transparent); }
+.site-body .editorial-list > li > a { font-family: var(--f-display); font-size: 21px; font-weight: 900; line-height: 1.2; color: var(--titulo); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .site-body .editorial-list > li { transition: transform var(--vida-medio) var(--vida-mola-suave); }
+  .site-body .editorial-list > li:hover { transform: translateY(-4px) rotate(-0.4deg); }
+}
+
+/* where to go from here */
+.site-body .see-also h2, .site-body .sources h2 { font-family: var(--f-display); font-size: 20px; font-weight: 900; letter-spacing: -0.01em; text-transform: none; color: var(--tinta); }
+.site-body .see-also ul { display: flex; flex-wrap: wrap; gap: 10px; }
+.site-body .see-also li a { min-height: 46px; padding: 0 20px; border-radius: 999px; background: var(--acao-fundo); color: var(--acao); font-weight: 800; }
+.site-body .see-also li:nth-child(3n + 2) a { background: var(--rosa-fundo); color: var(--tinta); }
+.site-body .see-also li:nth-child(3n) a { background: var(--menta-fundo); color: var(--tinta); }
+
+.site-body .sitemap { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.site-body .map-group > h2 { margin-bottom: 8px; font-size: 21px; letter-spacing: -0.01em; text-transform: none; overflow-wrap: break-word; hyphens: auto; }
+.site-body .news-line { max-width: 880px; margin-inline: auto; }
+.site-body .legal-text { max-width: 860px; margin-inline: auto; }
+
+@media (forced-colors: active) {
+  .site-body :is(.reply-short, .editorial-section, .faq-group, .api-group, .sources, .see-also, .about > section, .map-group, .site-paper, .editorial-list > li), .ph-line .wl-photo { border: 1px solid CanvasText; }
+}
+
+/* a phone 320 px wide: the picture goes over the text, so a long word (German, Russian) keeps its line */
+@media (max-width: 359px) {
+  .site-page .sc-agent-steps li { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .site-page .sc-agent-steps li .sc-agent-step-icon { grid-row: auto; }
+}

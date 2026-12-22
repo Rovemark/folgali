@@ -6,9 +6,10 @@ import { notFound } from 'next/navigation'
 import Portrait from '@/components/Portrait'
 import RovemarkButton from '@/components/folgali/RovemarkButton'
 import Photo from '@/components/folgali/Photo'
-import PublicTop from '@/components/folgali/PublicTop'
+import { SiteFrame } from '@/components/folgali/SitePage'
 import { signIn } from '@/i18n/join'
-import { PHOTOS, timeOffRover } from '@/lib/folgali/demo'
+import { timeOffRover } from '@/lib/folgali/demo'
+import { SCENES } from '@/lib/folgali/scenes'
 import { rovemarkTargets } from '@/lib/folgali/rovemark'
 import { currentPerson } from '@/lib/folgali/session'
 import { consentOf } from '@/lib/folgali/vault'
@@ -43,12 +44,11 @@ export default async function Join({ params, searchParams }: Params) {
   // the example rovers belong to the demonstration: in real mode step 2 keeps only the text
   const example = isDemo(getNetwork().cliente.modo) ? ['lumi', 'juju', 'otto'].map(timeOffRover) : []
   return (
-    <div className="public-page join-folgali">
-      <PublicTop lang={lang} d={d} criar={destinations.criar ?? `/${lang}/entrar`} simple person={person} />
+    <SiteFrame lang={lang} className="join-folgali" simple person={person} night={null} open={
       <div className="join-middle">
         <div className="join-left">
           <h1>{t.titulo}</h1>
-          <Photo foto={PHOTOS.arrival} alt={t.fotoAlt} prioridade className="join-photo" sizes="(min-width: 960px) 55vw, 100vw" />
+          <Photo foto={SCENES.peopleArrival} alt="" prioridade className="join-photo" sizes="(min-width: 960px) 55vw, 100vw" />
         </div>
         <section className="box join-steps" aria-labelledby="ent-p1">
           <div className="join-step">
@@ -105,6 +105,6 @@ export default async function Join({ params, searchParams }: Params) {
           </p>
         </section>
       </div>
-    </div>
+    } />
   )
 }
