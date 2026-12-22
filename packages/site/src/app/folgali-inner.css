@@ -123,7 +123,7 @@
 /* the head of one page: the photo of its card, wide */
 .pg-cover, .pg-cover:hover { padding: 0 0 20px; border-radius: 24px; background: var(--superficie); box-shadow: var(--sombra); overflow: hidden; }
 .pg-cover-band { overflow: hidden; aspect-ratio: 16 / 6; }
-.pg-cover-band .photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pg-cover-band .photo { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .pg-cover > :not(.pg-cover-band) { margin-inline: 22px; }
 .pg-cover-name h1 { font-family: var(--f-display); font-weight: 900; line-height: 1.05; }
 .pg-person { min-height: 44px; }

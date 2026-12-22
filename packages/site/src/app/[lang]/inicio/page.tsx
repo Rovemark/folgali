@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import EmptyState from '@/components/EmptyState'
 import ScreenHead from '@/components/show/ScreenHead'
-import { FELT } from '@/lib/folgali/scenes'
+import { FELT, SCENES } from '@/lib/folgali/scenes'
 import Portrait from '@/components/Portrait'
 import TimeOffControls from '@/components/folgali/TimeOffControls'
 import Photo from '@/components/folgali/Photo'
@@ -14,7 +14,7 @@ import WeekMood from '@/components/folgali/WeeklyMood'
 import { IcBalloon, IcCoffee, IcCamera, IcHeart, IcDice, IcMusic } from '@/components/folgali/Icons'
 import NoticesBlock from '@/components/panel/NoticesBlock'
 import { faceByUid } from '@/lib/domain/expression'
-import { PHOTOS, timeOffRover, roverLife, type DayIcon } from '@/lib/folgali/demo'
+import { timeOffRover, roverLife, type DayIcon } from '@/lib/folgali/demo'
 import { fromName, genderOf } from '@/lib/folgali/gender'
 import { dict, isReady, fmt } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
@@ -92,7 +92,7 @@ export default async function MyRover({ params }: P) {
                 <Link href={`/${lang}/r/${me.handle}`} className="lat-view">{t.verPerfil}</Link>
               </div>
             </div>
-            <Photo foto={PHOTOS.coverCinema} alt="" className="mr-now-photo" prioridade />
+            <Photo foto={SCENES.peopleCinema} alt="" className="mr-now-photo" prioridade />
           </section>
 
           <section className="box box-pad mr-today" aria-labelledby="mr-hoje-t">

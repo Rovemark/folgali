@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Photo from '@/components/folgali/Photo'
-import { themeCover } from '@/lib/folgali/demo'
+import { themeCover } from '@/lib/folgali/scenes'
 import { plural, relativeTime, type Dictionary, type Ready } from '@/lib/i18n'
 import { shadeOf } from '@/lib/social/hue'
 import type { CommunityCardData } from '@/lib/social/types'

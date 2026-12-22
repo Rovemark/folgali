@@ -124,7 +124,8 @@
 /* the head of a community: the photo breathes, the name sits on the card */
 .com-head { border-radius: 24px; }
 .com-head-band { overflow: hidden; }
-.com-head-band .photo { max-height: 340px; }
+/* the wide band keeps the upper part of the picture: faces of people and rovers, not knees */
+.com-head-band .photo { max-height: 340px; object-position: 50% 20%; }
 @media (prefers-reduced-motion: no-preference) { .com-head-band .photo { animation: capa-respira 26s var(--vida-suave) infinite alternate; transform-origin: 50% 40%; } }
 @keyframes capa-respira { to { transform: scale(1.07); } }
 

@@ -11,7 +11,7 @@ import RovemarkButton from '@/components/folgali/RovemarkButton'
 import Photo from '@/components/folgali/Photo'
 import { IcShield } from '@/components/folgali/Icons'
 import ReleaseTimeOff from '@/components/folgali/ReleaseTimeOff'
-import { OUTSIDE_AGENTS, PHOTOS, validCode } from '@/lib/folgali/demo'
+import { OUTSIDE_AGENTS, validCode } from '@/lib/folgali/demo'
 import { fromName } from '@/lib/folgali/gender'
 import { rovemarkTargets } from '@/lib/folgali/rovemark'
 import { currentPerson } from '@/lib/folgali/session'
@@ -51,7 +51,7 @@ export default async function Claim({ params, searchParams }: P) {
   const legal = legalDict(lang)
   return (
     <div className="wide-page claim">
-      <Photo foto={PHOTOS.welcomeParty} alt="" className="claim-photo" prioridade />
+      <Photo foto={SCENES.peoplePicnic} alt="" className="claim-photo" prioridade />
       <section className="box claim-card" aria-labelledby="reiv-t">
         <h1 id="reiv-t">{t.titulo}</h1>
         <div className="claim-who">

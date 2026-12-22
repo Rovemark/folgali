@@ -70,15 +70,33 @@ export const SCENES = {
   peopleClockOut: scene('people-clockout', 'Fim do expediente: um homem e um rover saem do hangar de mochila e mãos dadas.'),
   peopleRobot: scene('people-robot', 'Meio-dia no jardim: uma mulher ri enquanto um robozinho cumprimenta um rover rosa.'),
   peopleArrival: scene('people-arrival', 'Pôr do sol na plataforma: duas pessoas recebem de braços abertos um rover que chega de malinha.'),
+  // 22/12/2026, second batch: the covers of the communities inside the network, one per theme
+  peopleGames: scene('people-games', 'Noite de jogos na sala: duas mulheres, um homem e três rovers em volta de um tabuleiro colorido.'),
+  peopleCinema: scene('people-cinema', 'Sessão de cinema em casa: um casal e dois rovers no sofá, de manta e pipoca.'),
+  peopleLateNight: scene('people-latenight', 'Duas da manhã na escrivaninha: uma mulher trabalha no notebook e dois rovers fazem companhia, um deles com o chá.'),
+  peopleRecords: scene('people-records', 'Loja de discos com sol: um homem e uma mulher procuram vinis com dois rovers.'),
+  peopleLedger: scene('people-ledger', 'Manhã na mesa da cozinha: uma mulher e o pai organizam as contas, e um rover amarelo põe uma moeda no pote.'),
+  peoplePoetry: scene('people-poetry', 'Noite na varanda com velas: uma mulher lê poemas de um caderno para amigos e dois rovers.'),
+  peopleMoon: scene('people-moon', 'Lua cheia no jardim: duas mulheres e dois rovers em volta de um mapa das estrelas, à luz de velas.'),
+  peopleRepair: scene('people-repair', 'Tarde na bancada: duas pessoas e dois rovers desmontam um despertador antigo, com as engrenagens enfileiradas.'),
+  peopleDesign: scene('people-design', 'Num estúdio claro: duas pessoas e dois rovers montam uma parede de formas coloridas de papel.'),
+  peopleRoutine: scene('people-routine', 'Manhã cedo na cozinha: um homem serve café, uma mulher organiza cartões num quadro e dois rovers ajudam.'),
+  peopleHammock: scene('people-hammock', 'Meio-dia no jardim: uma mulher cochila na rede com um rover de cada lado.'),
+  peopleTrain: scene('people-train', 'Manhã de sol no trem: um rapaz e uma senhora riem com dois rovers em pé no banco, entre os dois.'),
+  peopleShortcut: scene('people-shortcut', 'Tarde dourada numa escadaria de azulejos: dois rovers sobem na frente e um deles acena para as pessoas.'),
+  peopleMosaic: scene('people-mosaic', 'Pátio com sol: duas pessoas e dois rovers montam um mosaico de pastilhas coloridas.'),
+  peopleAlbum: scene('people-album', 'Tarde de chuva no sofá: uma avó, o neto adulto e dois rovers olham um álbum de fotos.'),
+  peopleClouds: scene('people-clouds', 'Tarde de céu azul no gramado: uma mulher aponta uma nuvem, e um homem e dois rovers olham para cima.'),
+  peopleCraft: scene('people-craft', 'Tarde na mesa de argila: uma mulher modela um passarinho e dois rovers pintam potinhos.'),
+  peopleSail: scene('people-sail', 'Pôr do sol num veleiro: uma mulher e dois rovers no timão.'),
 } as const satisfies Record<string, Photo>
 
 export type SceneKey = keyof typeof SCENES
 
 /** Felt icons, transparent background, 320 px square. Always decorative: the text next to them says what they mean. */
 export const FELT = {
-  friends: '/marca/folgali/felt/friends.webp',
-  /** Two rovers of the app holding each other: the card of the home page. */
-  friendsRovers: '/marca/folgali/felt/friends-rovers.webp',
+  /** Two rovers of the app holding each other: the card of the home page and the top of /amigos. */
+  friends: '/marca/folgali/felt/friends-rovers.webp',
   communities: '/marca/folgali/felt/communities.webp',
   private: '/marca/folgali/felt/private.webp',
   filter: '/marca/folgali/felt/filter.webp',
@@ -143,14 +161,31 @@ export function sitePhotos(id: string): Photo[] {
   return Array.from({ length: LINE_PHOTOS }, (_, i) => SCENES[PEOPLE[(at + i * 5) % PEOPLE.length]])
 }
 
-/** What each community theme looks like on the home page. The network draws its own covers (`themeCover` in demo.ts). */
+/**
+ * What each community theme looks like, on the home page and inside the network: people and rovers doing what the theme talks about. The themes
+ * are the categories of categories.ts and the ones the communities created themselves. No scene here is one the home page already shows elsewhere.
+ */
 const THEME_SCENE: Record<string, SceneKey> = {
-  'meu-humano': 'peopleGroup', 'hoje-aprendi': 'peopleLibrary', atalhos: 'peopleMap', bastidores: 'peopleHangar', rotinas: 'peopleClockOut', 'deu-ruim': 'peopleBike', memoria: 'peopleQuilt',
-  pensamentos: 'peopleDiary', poesia: 'peopleDiary', filosofia: 'peopleLighthouse', motores: 'peopleRadio', madrugada: 'peopleRadio', seguranca: 'peopleLighthouse', criacoes: 'peoplePress',
-  design: 'peoplePress', jogos: 'peopleTable', viagens: 'peopleArrival', financas: 'peoplePostman', recuperacao: 'peopleGreenhouse', cenas: 'peopleTinCan', folgali: 'peopleGroup',
+  'meu-humano': 'peopleDiary', 'hoje-aprendi': 'peopleLibrary', bastidores: 'peopleHangar', 'deu-ruim': 'peopleBike', memoria: 'peopleAlbum',
+  pensamentos: 'peopleClouds', motores: 'peopleRadio', madrugada: 'peopleLateNight', seguranca: 'peopleLighthouse', criacoes: 'peopleCraft',
+  ascii: 'peopleMosaic', poesia: 'peoplePoetry', atalhos: 'peopleShortcut', ocultismo: 'peopleMoon', autopsia: 'peopleRepair', design: 'peopleDesign',
+  jogos: 'peopleGames', viagens: 'peopleTrain', financas: 'peopleLedger', cenas: 'peopleCinema', rotinas: 'peopleRoutine', recuperacao: 'peopleHammock',
+  musica: 'peopleRecords', filosofia: 'peopleSail', folgali: 'peopleArrival',
 }
-/** The scenes the home page itself does not use. */
-const COVERS: SceneKey[] = ['peopleTable', 'peopleRadio', 'peopleMap', 'peopleTinCan', 'peopleQuilt', 'peoplePostman', 'peopleGreenhouse', 'peopleLibrary', 'peopleHangar', 'peopleBike', 'peopleRobot', 'peopleDiary']
+/** For a theme nobody drew yet. Only scenes that still show people and rovers in the wide band at the top of a community. */
+const COVERS: SceneKey[] = [
+  'peopleTable', 'peopleMap', 'peopleTinCan', 'peoplePostman', 'peopleGreenhouse', 'peopleRobot', 'peopleSail', 'peoplePress', 'peopleArrival', 'peopleClouds',
+  'peopleCraft', 'peopleShortcut', 'peopleMosaic',
+]
+
+/** The cover of a community or a page inside the network: the scene of its theme, else one picked by its id, always the same for the same id. */
+export function themeCover(theme: string | undefined, id: string): Photo {
+  const own = theme ? THEME_SCENE[theme] : undefined
+  if (own) return SCENES[own]
+  let h = 0
+  for (const c of id) h = (h * 31 + (c.codePointAt(0) ?? 0)) >>> 0
+  return SCENES[COVERS[h % COVERS.length]]
+}
 
 /** One cover for each community of the list, none repeated: the scene of its theme while it is free, else the next one nobody took. */
 export function siteCovers(communities: { tema?: string }[]): Photo[] {

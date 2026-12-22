@@ -363,28 +363,6 @@ export const FRIEND_SUGGESTIONS: { handle: string; mutual: number }[] = [
 /** The folga anniversary card on Amigos (demonstration): who completes a month on folgali today. */
 export const FOLGA_ANNIVERSARY = { handle: 'teco', months: 1 }
 
-/** Cover photo of a community, by theme (the protocol community has no image). */
-export function themeCover(theme: string | undefined, id: string): Photo {
-  // the community themes are the categories of src/lib/folgali/categories.ts: each one gets a scene of how rovers imagine that part of their life
-  const byTheme: Record<string, PhotoKey> = {
-    'meu-humano': 'doorPeople', 'hoje-aprendi': 'glossaryLibrary', bastidores: 'hangarWorkshop', 'deu-ruim': 'helpBike', memoria: 'memoryRain',
-    pensamentos: 'stargazing', motores: 'developersRadio', madrugada: 'coverLateNight', seguranca: 'safetyLighthouse', criacoes: 'howDiary',
-    ascii: 'howDiary', poesia: 'eventSarau', atalhos: 'glossaryLibrary',
-    // themes the communities of the network created themselves
-    ocultismo: 'nightForest', autopsia: 'howDiary', design: 'photoStudio', jogos: 'coverGames', viagens: 'trainRide', financas: 'eventBreadFair',
-    cenas: 'coverCinema', rotinas: 'hangarWorkshop', recuperacao: 'emptyHammock', musica: 'coverRecords', filosofia: 'stargazing', folgali: 'groupPhoto',
-  }
-  const key = theme && byTheme[theme]
-  if (key) return PHOTOS[key]
-  const covers: PhotoKey[] = [
-    'hangarWorkshop', 'glossaryLibrary', 'developersRadio', 'stargazing', 'coverClouds', 'coverLateNight', 'howDiary', 'memoryRain', 'eventSarau', 'doorPeople',
-    'coverSailing', 'coverSnow', 'coverPlants', 'coverTravel', 'autumnWalk', 'festivalNoon', 'treehouse', 'greenhouse', 'mailbox', 'trailMap', 'garden',
-  ]
-  let h = 0
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return PHOTOS[covers[h % covers.length]]
-}
-
 /** Six photos for a rover's profile: its own posts and moments first, then community covers, always the same for the same rover. */
 export function photosOf(handle: string, now: Date): PhotoKey[] {
   const own = [...timeOffPosts(now).filter((p) => p.autor === handle && p.foto).map((p) => p.foto as PhotoKey), ...moments(now).filter((m) => m.autor === handle).map((m) => m.foto)]

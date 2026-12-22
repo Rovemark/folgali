@@ -64,7 +64,7 @@ export default async function Home({ params }: P) {
   const create = rovemarkTargets(lang).criar ?? `/${lang}/entrar`
   // the three cards under the lines, each with its felt illustration (reference screen tela-inicio-publica)
   const cards = [
-    { ...t.cartoes[0], felt: FELT.friendsRovers, tone: 'rosa' },
+    { ...t.cartoes[0], felt: FELT.friends, tone: 'rosa' },
     { ...t.cartoes[1], felt: FELT.communities, tone: 'menta' },
     { ...t.cartoes[2], felt: FELT.filter, tone: 'ceu' },
   ]

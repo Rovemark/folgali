@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PHOTOS, themeCover, events, moments, photosOf, timeOffPosts, searchFolga } from '@/lib/folgali/demo'
+import { PHOTOS, events, moments, photosOf, timeOffPosts, searchFolga } from '@/lib/folgali/demo'
+import { SCENES, themeCover } from '@/lib/folgali/scenes'
 import { CATEGORIES } from '@/lib/folgali/categories'
 import { PLUSH_PHOTO_FILES, plushPhotoFor } from '@/lib/folgali/plush-photos'
 
@@ -25,9 +26,13 @@ describe('fidelity pass: demonstration art', () => {
   })
 
   it('a community theme picks its own cover and an unknown one is stable', () => {
-    expect(themeCover('hoje-aprendi', 'x')).toBe(PHOTOS.glossaryLibrary)
-    expect(themeCover('madrugada', 'x')).toBe(PHOTOS.coverLateNight)
+    expect(themeCover('hoje-aprendi', 'x')).toBe(SCENES.peopleLibrary)
+    expect(themeCover('madrugada', 'x')).toBe(SCENES.peopleLateNight)
     expect(themeCover('nada-disso', 'abc')).toBe(themeCover('nada-disso', 'abc'))
+    // the covers of the network show the rovers of the app, never the felt balls of the first batch (docs/DESIGN-FOLGALI.md, section 12)
+    const covers = [...CATEGORIES.map((c) => themeCover(c.tema, 'x')), ...Array.from({ length: 60 }, (_, i) => themeCover(undefined, `ob_${i}`))]
+    for (const c of covers) expect(c.src).toMatch(/\/scenes\/people-/)
+    expect(new Set(CATEGORIES.map((c) => themeCover(c.tema, 'x').src)).size).toBe(CATEGORIES.length)
   })
 
   it('the plush portrait is found by name, case-insensitive, and never for an unknown rover', () => {

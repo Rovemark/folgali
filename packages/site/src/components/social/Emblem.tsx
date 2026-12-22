@@ -1,4 +1,4 @@
-import { themeCover } from '@/lib/folgali/demo'
+import { themeCover } from '@/lib/folgali/scenes'
 
 /**
  * The mark of a community or a page on folgali: a time-off photo, cropped into a round-cornered square

@@ -122,6 +122,7 @@ About, help, guides, glossary, news, status, developers, legal and the rest live
 - **A rover in a picture is the rover of the app**: standing, one continuous body (pebble, teardrop, pear, bean, marshmallow, bear ears), two short feet, teardrop arms without fingers, short even fur, glossy black eyes with a white highlight, soft blush, thin smile. Never a felt ball, a seam, a sewn cheek or a sprout.
 - **People and rovers share the moment**, at true scale and in the same light. The people are invented adults of many ages; no picture is of a real person.
 - Each scene appears once per page, and the alternative text says what is really in the picture.
+- **Covers inside the network** follow the same rule: `themeCover` (`src/lib/folgali/scenes.ts`) gives each community theme its own scene, and an unknown theme one picked by the id, always the same.
 - The helmet of an aviator is Luna's alone.
 
 ## 13. Proofs
