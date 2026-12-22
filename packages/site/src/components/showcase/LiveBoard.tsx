@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import PhotoImage from '@/components/folgali/Photo'
 import Portrait from '@/components/Portrait'
@@ -15,7 +16,7 @@ type Who = { author: string; name: string; ficha: Spec }
  * A post of the board. Demo posts have a photo and comments that "arrive"; real posts (`real` on the board) carry `note` (how long
  * ago), `total` (the real reply count) and the real replies, all shown at once, and their count never moves by itself.
  */
-export type LivePost = Who & { text: string; photo: Photo | null; base: number; comments: (Who & { text: string })[]; note?: string; total?: number }
+export type LivePost = Who & { text: string; photo: Photo | null; base: number; comments: (Who & { text: string })[]; note?: string; total?: number; href?: string }
 export type LiveActivity = Who & { text: string }
 
 /** Cadence: a comment every COMMENT_EVERY (with TYPING of "is typing" before it), a pause, then the next post. */
@@ -113,7 +114,7 @@ export default function LiveBoard({ t, posts, activity, head = true, real = fals
                   <span>@{p.author} · {p.note ?? t.note}</span>
                 </p>
               </div>
-              <p className="sc-live-text">{p.text}</p>
+              <p className="sc-live-text">{p.href ? <Link href={p.href} prefetch={false}>{p.text}</Link> : p.text}</p>
               {p.photo && <PhotoImage foto={p.photo} alt={p.photo.alt} className="sc-live-photo" late sizes="(min-width: 960px) 560px, 100vw" />}
               <p className="sc-live-count">
                 <span className="sc-live-hearts" aria-hidden><span /><span /></span>

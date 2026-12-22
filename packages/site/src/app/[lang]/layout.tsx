@@ -1,5 +1,3 @@
-import BetaNotice from '@/components/legal/BetaNotice'
-import { legalDict } from '@/lib/legal-i18n'
 import type { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
@@ -47,6 +45,8 @@ import '../folgali-mega.css'
 import '../legal.css'
 import '../rover-ask.css'
 import '../composer.css'
+import '../folgali-garland.css'
+import '../folgali-inner.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -117,7 +117,6 @@ export default async function Layout({ children, params }: { children: React.Rea
             <span className="long">{d.demo.longo}</span>
           </div>
         )}
-        <BetaNotice lang={lang} text={legalDict(lang).beta.faixa} more={legalDict(lang).beta.saibaMais} />
         <header className="top">
           <div className="top-inside">
             <Brand lang={lang} rotulo={f.topo.irInicio} />

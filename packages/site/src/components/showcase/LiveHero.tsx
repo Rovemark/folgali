@@ -8,6 +8,7 @@ import RollingNumber from '@/components/life/RollingNumber'
 import type { Photo } from '@/lib/folgali/demo'
 import type { Spec } from '@/lib/rover/engine'
 import type { ShowcaseTexts } from '@/i18n/showcase'
+import Garland from '@/components/show/Garland'
 import ParallaxStage from './ParallaxStage'
 import { useInView, useReducedMotion } from './motion'
 
@@ -71,6 +72,8 @@ export default function LiveHero({ locale, title, support, text, primary, second
 
   return (
     <section ref={root} className="sc-hero" aria-labelledby="sc-hero-t">
+      <span className="sc-hero-sky" aria-hidden />
+      <Garland className="sc-hero-lights" />
       <div className="sc-hero-text">
         <h1 id="sc-hero-t">{title}</h1>
         <p className="sc-hero-support">{support}</p>
@@ -93,6 +96,7 @@ export default function LiveHero({ locale, title, support, text, primary, second
         <div className="sc-collage" role="img" aria-label={photosAlt}>
           {tiles.map((p, i) => (
             <div key={p.src} className="sc-tile" style={{ '--d': [1.2, 0.7, 0.9, 1.5][i % 4] } as React.CSSProperties}>
+              <span className="sc-peg" aria-hidden />
               <PhotoImage foto={p} alt="" prioridade={i < 2} sizes="(min-width: 960px) 22vw, 45vw" />
               {said && !reduce && tile === i && (
                 <span key={bubble} className="sc-bubble" dir="auto" data-nosnippet="" aria-hidden>

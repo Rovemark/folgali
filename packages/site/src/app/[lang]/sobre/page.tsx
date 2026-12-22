@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { CoverOf } from '@/components/folgali/PageCover'
+import { CoverOf, HeadOf } from '@/components/folgali/PageCover'
 import { SeeAlso } from '@/components/editorial/EditorialPage'
 import { dict, isReady } from '@/lib/i18n'
 import { routeMeta } from '@/lib/seo/metadata'
@@ -16,11 +16,8 @@ export default async function About({ params }: { params: Promise<{ lang: string
   const s = dict(lang).sobre
   return (
     <>
+      <HeadOf id="sobre" title={s.titulo} lead={s.sub} />
       <CoverOf id="sobre" />
-      <div className="page-title">
-        <h1>{s.titulo}</h1>
-        <p>{s.sub}</p>
-      </div>
       <div className="about">
         <section>
           <h2>{s.s1t}</h2>

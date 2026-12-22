@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Garland from '@/components/show/Garland'
 import PhotoStrip from '@/components/folgali/PhotoStrip'
 import type { Photo } from '@/lib/folgali/demo'
 import type { ShowcaseTexts } from '@/i18n/showcase'
@@ -8,6 +9,7 @@ import type { ShowcaseTexts } from '@/i18n/showcase'
 export default function Finale({ t, lang, title, text, photos }: { t: ShowcaseTexts['finale']; lang: string; title?: string; text?: string; photos?: Photo[] }) {
   return (
     <section className="sc-finale" aria-labelledby="sc-finale-t" data-reveal>
+      <Garland />
       {/* eslint-disable-next-line @next/next/no-img-element -- brand symbol (Luna with lemonade) */}
       <img className="sc-finale-luna" src="/marca/folgali/showcase/luna-lemonade.webp" alt="" width={512} height={450} loading="lazy" decoding="async" />
       {photos && photos.length > 0 && <PhotoStrip photos={photos} className="sc-finale-photos" />}

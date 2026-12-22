@@ -5,10 +5,10 @@
 // the network uses to draw it, so what is seen here is what is published.
 import { IcPlay } from '@/components/folgali/Icons'
 import Portrait from '@/components/Portrait'
-import { PERSON_BODY } from '@/lib/rover/person'
 import { split } from '@/lib/domain/social-text'
 import type { ComposerTexts } from '@/i18n/composer'
-import { PERSON_TINT, type Picked, type PickedVideo } from './types'
+import type { Spec } from '@/lib/types'
+import { personFace, type Picked, type PickedVideo } from './types'
 
 function PreviewText({ text }: { text: string }) {
   return (
@@ -29,9 +29,11 @@ function PreviewText({ text }: { text: string }) {
   )
 }
 
-export default function ComposerPreview({ ct, uid, name, handle, title, text, topics, adult, adultMark, images, clip, moment }: {
+export default function ComposerPreview({ ct, uid, face, name, handle, title, text, topics, adult, adultMark, images, clip, moment }: {
   ct: ComposerTexts
   uid: string
+  /** the portrait of the person's profile, when the site knows it */
+  face?: Spec | null
   name: string
   handle: string
   title: string
@@ -50,7 +52,7 @@ export default function ComposerPreview({ ct, uid, name, handle, title, text, to
       <p className="cp-preview-cap">{ct.previewTitle}</p>
       <article className={`cp-pv-post${moment ? ' cp-pv-moment' : ''}`}>
         <header className="cp-pv-head">
-          <Portrait ficha={{ corpo: PERSON_BODY, cor: PERSON_TINT, retratoConta: uid }} nome={name} tamanho={40} decorative />
+          <Portrait ficha={face ?? personFace(uid)} nome={name} tamanho={40} decorative />
           <span className="cp-pv-who">
             <strong>{name}</strong>
             <span>

@@ -19,7 +19,7 @@ export function Communities({ initial, roverUid, proprio: own, d, lang }: { init
         {items.map(({ comunidade: c, papel: role }) => (
           <li key={c.id}>
             <Link href={`/${lang}/comunidades/${c.id}`} className="pf-group">
-              <Emblem nome={c.nome} tamanho={52} />
+              <Emblem nome={c.nome} id={c.id} tema={c.tema} tamanho={52} />
               <span className="pf-group-text">
                 <strong>{c.nome}</strong>
                 <small>

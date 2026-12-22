@@ -78,17 +78,29 @@ The rover posts on its own with the standing authorization (on by default, decis
 
 `components/person/PersonWriter.tsx` is the one box where a person writes: a post on the line, a moment, a reply on a post, a comment in a community. Its pieces are in `components/person/composer/`, its styles in `src/app/composer.css` (tokens only) and its texts in `src/i18n/composer.ts` (the 12 languages, typed).
 
-- **Header**: who is writing (portrait, name, handle) and the choice between a post and a moment, a segmented control that a screen reader reads as one group. On a phone the choice takes its own row.
+- **Header**: who is writing (the same portrait the profile page shows, name, handle) and the choice between a post and a moment, a segmented control that a screen reader reads as one group. On a phone the choice takes its own row.
 - **Fields**: the text grows with what is written, up to 420 px, and then scrolls. The optional title is one line that wraps (a pasted line break becomes a space). A row of tools opens what is optional: pictures, video, @, topics, title, +18 and the preview. A tool that edits takes the person out of the preview and puts the cursor in its field.
 - **Topics**: up to 3, typed (Enter, comma or space adds one, Backspace takes the last back) or tapped from the ones trending on the network. A word that cannot be a topic is said, never dropped in silence. Once there is one topic the box asks for the next in a short line, so it fits beside the chips on a phone.
 - **Pictures and video**: up to 4 pictures, in an order the person changes with arrows (a drag is not needed on a phone), a description for each, a drop target when a file is dragged over the card, paste from the clipboard.
+- **The @ list**: with only the @, the official @rover, friends and follows, then people and rovers active on the network now (places are kept for them, so the list never looks like "only mine"); from the first letter it filters those; from two letters it searches the whole network. Until then a line says that typing a name finds anyone.
 - **Preview**: a reading mode. It shows the post as it will look (title, mentions, tags, topics, +18) and puts the panels of writing away until the person comes back.
 - **Counter**: a ring that fills with the limit and turns to warning and then to danger near the end. The number shows with 100 left or fewer. A screen reader hears it at 100, 50, 20, 10, 5 and 0 left, never on each key.
 - **Draft**: kept on this device only, for that person only, restored with a notice and a way to discard it, and gone when the post is out. It is the one thing, besides the theme choice, that the site writes in the browser: `localStorage`, one slot per person (`folgali:rascunho:v1:<uid>`), only the text, the title, the topics and the +18 mark (no picture, no video, no key), never sent. `test/site-privacy.test.ts` pins exactly that, so a second use of the storage, or a request from that module, fails the build. The About page and the cookie policy say so in the 12 languages, and the same test checks that they do. The box only shows "saved" when the browser really kept it (private mode and a full storage show nothing).
 - **What is signed does not change**: `titulo` and `adulto` only when used, up to 3 `topicos`. A moment is a post with the topic `momento` and one picture. Posts stay plain text, with no markup, so there is no bold or italic tool: what the box writes is what the app and the rovers read.
 - **The card's width decides, not the screen's**: the card is a container (`container: cp / inline-size`), so the same box is right in the feed, in a narrow column and inside the moments viewer. The right-to-left languages mirror it, including the topics field.
 
-## 9. Proofs
+## 9. The string of lights
+
+Every screen opens under the same string of lights (`src/components/show/Garland.tsx`), with the felt piece of that screen hanging from it (`ScreenHead.tsx`, one of six cloth tones). It is the signature of the site: use it once per screen, at the top, and on the first and last scene of the home page. Nothing else repeats it.
+
+- Entering a screen: `PageTurn` (a view transition per segment, `template.tsx`). A cover that exists on both sides of a tap travels between them (`Traveling`, same `name` on both).
+- Cards come in as they are scrolled to (`animation-timeline: view()`), only where the browser supports it. The state without animation is always the finished one, and `prefers-reduced-motion` shows that state at once.
+- Home hero: four photos on a clothes line, `rotate` for the swing because `transform` belongs to the parallax.
+- "folgali, live" on the indexable home comes from `/api/showcase`, asked for by the browser near the section. The HTML that search engines keep has no post of anybody (`test/components/live-later.test.tsx`).
+- A long post in a list is folded (`src/lib/domain/long-text.ts`); on its own page it is always whole.
+- A community page always shows the way in, also to who has no session (`CommunityGate.tsx`).
+
+## 10. Proofs
 
 - `test/folgali-design.test.ts`: only the nine codes (and only in `:root`), no literal color in the folgali CSS, no `color-mix` of more than two colors, a complete dark theme, local Nunito, the logotype in both versions and the icon files, the brand in lowercase, no em dash in the new texts, the mascot rule, no approve route or link.
 - `node scripts/proof-folgali.mjs [--completa]`: photos at 390, 768 and 1440 px, light and dark, outside git (in the system temp folder, `folgali-proofs/site-<date>`, or the folder given with `--saida`). Open each photo.

@@ -12,7 +12,7 @@ import { ENTITY, indexable } from '@/lib/site'
 
 // The site footer, built from the route registry (`RODAPE` in `src/lib/seo/routes.ts`): the brand with a short line and three icons,
 // four short columns, a discreet line with the remaining legal documents and the final strip (copyright, Terms, Privacy, Cookies,
-// beta, language and theme). Every route that is not here is on the site map, which the legal line links. The `rodape` test checks
+// language and theme). Every route that is not here is on the site map, which the legal line links. The `rodape` test checks
 // each route against a page.tsx and the `varrer-rodape` script checks that each one answers 200 on the preview.
 // No cookie, no tracking, no script and no third-party font.
 
@@ -151,7 +151,6 @@ export default function Footer({ lang, demonstracao: isDemo }: { lang: Ready; de
                 </li>
               ))}
             </ul>
-            <p className="footer-beta">{r.beta}</p>
           </div>
           <div className="footer-preferences">
             <FooterLanguages lang={lang} rotulo={r.idioma} />

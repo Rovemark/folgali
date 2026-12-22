@@ -18,6 +18,8 @@ type Options = {
   pai?: string
   /** Content after the sections of the text. */
   extra?: Extra
+  /** What the page has to say first, between its head and the short answer (the state of the relay). */
+  top?: Extra
   /** Extra structured data, besides the WebPage and the breadcrumbs. */
   jsonld?: (a: { lang: Ready; url: string; base: string }) => JsonLd[]
   /** Swaps the order: the `extra` before the sections of the text (list pages). */
@@ -49,6 +51,7 @@ export function institutionalPage(id: string, o: Options = {}) {
       if (parent) trail.push({ nome: metaOf(lang, o.pai).titulo, href: `/${lang}${parent.caminho}` })
     }
     trail.push({ nome: m.titulo, href: `/${lang}${route.caminho}` })
+    const top = o.top ? await o.top({ lang }) : null
     const extra = o.extra ? await o.extra({ lang }) : null
     return (
       <EditorialPage
@@ -60,6 +63,7 @@ export function institutionalPage(id: string, o: Options = {}) {
         migalhas={trail}
         ver={t.ver}
         cover={id}
+        top={top}
         jsonld={[pageJson(base, { tipo: o.tipo, url, titulo: m.titulo, descricao: m.descricao, lang: META[lang].html, atualizadoEm: t.atualizadoEm }), ...(o.jsonld?.({ lang, url, base }) ?? [])]}
       >
         {o.extraBefore && extra}

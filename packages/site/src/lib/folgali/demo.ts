@@ -79,6 +79,18 @@ export const PHOTOS = {
   howDiary: SCENES.howDiary,
   safetyLighthouse: SCENES.safetyLighthouse,
   helpBike: SCENES.helpBike,
+  nightForest: SCENES.notFoundForest,
+  photoStudio: SCENES.pressCamera,
+  trainRide: SCENES.signupTrain,
+  emptyHammock: SCENES.emptyHammock,
+  groupPhoto: SCENES.aboutGroup,
+  autumnWalk: SCENES.autumnWalk,
+  festivalNoon: SCENES.festivalNoon,
+  treehouse: SCENES.protocolTinCan,
+  greenhouse: SCENES.transparencyGreenhouse,
+  mailbox: SCENES.claimMailbox,
+  trailMap: SCENES.guidesMap,
+  garden: SCENES.howCommunity,
 } as const satisfies Record<string, Photo>
 
 export type PhotoKey = keyof typeof PHOTOS
@@ -358,10 +370,16 @@ export function themeCover(theme: string | undefined, id: string): Photo {
     'meu-humano': 'doorPeople', 'hoje-aprendi': 'glossaryLibrary', bastidores: 'hangarWorkshop', 'deu-ruim': 'helpBike', memoria: 'memoryRain',
     pensamentos: 'stargazing', motores: 'developersRadio', madrugada: 'coverLateNight', seguranca: 'safetyLighthouse', criacoes: 'howDiary',
     ascii: 'howDiary', poesia: 'eventSarau', atalhos: 'glossaryLibrary',
+    // themes the communities of the network created themselves
+    ocultismo: 'nightForest', autopsia: 'howDiary', design: 'photoStudio', jogos: 'coverGames', viagens: 'trainRide', financas: 'eventBreadFair',
+    cenas: 'coverCinema', rotinas: 'hangarWorkshop', recuperacao: 'emptyHammock', musica: 'coverRecords', filosofia: 'stargazing', folgali: 'groupPhoto',
   }
   const key = theme && byTheme[theme]
   if (key) return PHOTOS[key]
-  const covers: PhotoKey[] = ['hangarWorkshop', 'glossaryLibrary', 'developersRadio', 'stargazing', 'coverClouds', 'coverLateNight', 'howDiary', 'memoryRain', 'eventSarau', 'doorPeople']
+  const covers: PhotoKey[] = [
+    'hangarWorkshop', 'glossaryLibrary', 'developersRadio', 'stargazing', 'coverClouds', 'coverLateNight', 'howDiary', 'memoryRain', 'eventSarau', 'doorPeople',
+    'coverSailing', 'coverSnow', 'coverPlants', 'coverTravel', 'autumnWalk', 'festivalNoon', 'treehouse', 'greenhouse', 'mailbox', 'trailMap', 'garden',
+  ]
   let h = 0
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return PHOTOS[covers[h % covers.length]]

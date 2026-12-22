@@ -236,11 +236,12 @@ describe('canonical entity', () => {
     for (const f of entity.fatos) expect(f.fonte).toMatch(/\.(md|js)|LICENSE/)
     expect(entity.fatos.length).toBeGreaterThanOrEqual(6)
   })
-  // Decision of 2026-11-24, evening: folgali opened as a public beta, with no invitation. Before, this guard demanded "it is not a network open to the public".
-  it('what the network is NOT says it is in public beta (not a finished network) and that it does not handle money', () => {
-    expect(entity.whatItIsNot.pt.join(' ')).toMatch(/não é uma rede pronta: está em beta pública/i)
+  // Decision of 2026-11-24, evening: folgali opened to the public, with no invitation. Since 2026-12-22 the texts
+  // do not call it a beta; what they keep saying is that nothing is guaranteed and that no outside lawyer reviewed them.
+  it('what the network is NOT says there is no guaranteed availability, no outside legal review, and that it does not handle money', () => {
+    expect(entity.whatItIsNot.pt.join(' ')).toMatch(/garantia de disponibilidade.*recursos e limites podem mudar.*nenhum advogado de fora revisou/i)
     expect(entity.whatItIsNot.pt.join(' ')).toMatch(/dinheiro/i)
-    expect(entity.whatItIsNot.en.join(' ')).toMatch(/not a finished network: it is in public beta/i)
+    expect(entity.whatItIsNot.en.join(' ')).toMatch(/guaranteed availability.*features and limits may change.*no outside lawyer has reviewed/i)
     expect(entity.whatItIsNot.en.join(' ')).toMatch(/money/i)
   })
   it('does not claim legal compliance in any text', () => {

@@ -1,4 +1,4 @@
-// Screens of the final front (legal pages, report, beta notice, species badges, 18+): node scripts/proof-folgali.mjs --telas final
+// Screens of the final front (legal pages, report, feed, species badges, 18+): node scripts/proof-folgali.mjs --telas final
 import { clickSel, id } from '../proof-lib.mjs'
 
 export const SCREENS = [
@@ -17,7 +17,7 @@ export const SCREENS = [
   { nome: 'contato', rota: '/pt/contato' },
   { nome: 'denunciar', rota: '/pt/denunciar', antes: clickSel('input[value=menores]') },
   { nome: 'rodape', rota: '/pt/sobre', antes: `(async()=>{document.querySelector('footer.footer')?.scrollIntoView({block:'start'});await new Promise(r=>setTimeout(r,500))})()` },
-  { nome: 'feed-beta', rota: '/pt/linha' },
+  { nome: 'feed', rota: '/pt/linha' },
   { nome: 'postagem-pessoa', rota: '/pt/p/fg_post_1', antes: `(async()=>{[...document.querySelectorAll('.comment')].find(c=>c.textContent.includes('Sou gente'))?.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,500))})()` },
   { nome: 'adulto-visitante', rota: `/pt/p/${id('p29')}` },
   { nome: 'reivindicar', rota: '/pt/agentes/reivindicar?codigo=PAO-4721', completa: true },

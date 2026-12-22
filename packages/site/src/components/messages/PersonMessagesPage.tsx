@@ -3,6 +3,7 @@
 // so and nothing else runs: no key is created, nothing is published.
 import 'server-only'
 import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
 import { messagesTexts } from '@/i18n/messages'
 import { rovemarkTargets } from '@/lib/folgali/rovemark'
 import { faceByUid } from '@/lib/domain/expression'
@@ -19,10 +20,7 @@ export default async function PersonMessagesPage({ lang, initial = null }: { lan
   const destination = initial ? `/${lang}/mensagens/${initial}` : `/${lang}/mensagens`
   return (
     <div className="cv-page wide-page">
-      <div className="page-title">
-        <h1>{t.title}</h1>
-        <p>{t.intro}</p>
-      </div>
+      <ScreenHead title={t.title} lead={t.intro} felt={FELT.private} tone="ceu" />
       {info.on ? (
         <PersonMessages
           lang={lang}

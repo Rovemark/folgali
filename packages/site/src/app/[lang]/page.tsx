@@ -1,7 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import Photo from '@/components/folgali/Photo'
 import PublicTop from '@/components/folgali/PublicTop'
 import { currentPerson } from '@/lib/folgali/session'
 import DoorCards from '@/components/showcase/DoorCards'
@@ -13,7 +11,10 @@ import LiveBoard from '@/components/showcase/LiveBoard'
 import ShowcaseReveal from '@/components/showcase/ShowcaseReveal'
 import StoryScroll from '@/components/showcase/StoryScroll'
 import { liveActivity, livePosts } from '@/components/showcase/live-data'
-import { MIN_REAL_POSTS, arrivalsFrom, heroExcerpts, heroFromPosts, liveFromPosts, showcasePosts } from '@/components/showcase/real-feed'
+import HomeCommunities from '@/components/showcase/HomeCommunities'
+import LiveLater from '@/components/showcase/LiveLater'
+import { liveWindow } from '@/components/showcase/live-window'
+import { heroExcerpts, heroFromPosts, showcasePosts } from '@/components/showcase/real-feed'
 import { ROVER_HANGAR_URL, STORY_ROVER, STORY_SCENES } from '@/components/showcase/assets'
 import { showcase } from '@/i18n/showcase'
 import { themeCover, PHOTOS, timeOffRover, type PhotoKey } from '@/lib/folgali/demo'
@@ -24,7 +25,6 @@ import { routeMeta } from '@/lib/seo/metadata'
 import { getNetwork } from '@/lib/get-network'
 import { load } from '@/lib/social/load'
 import { indexable, isDemo, ENTITY } from '@/lib/site'
-import type { Post } from '@/lib/types'
 import '../showcase.css'
 
 type P = { params: Promise<{ lang: string }> }
@@ -67,13 +67,8 @@ export default async function Home({ params }: P) {
   const now = new Date()
   const when = (iso: string) => relativeTime(iso, d, now)
   const recent = demo ? [] : await load(() => client.postagensOrdenadas({ ordem: 'novas', limite: 30 })).then((r) => (r.ok ? showcasePosts(r.valor.itens) : []))
-  const real = !editorial && recent.length >= MIN_REAL_POSTS
-  const [replies, arrived] = real
-    ? await Promise.all([
-        Promise.all(recent.slice(0, 3).filter((p) => p.respostas > 0).map(async (p) => [p.id, await load(() => client.postReplies(p.id)).then((r) => (r.ok ? r.valor.itens : []))] as [string, Post[]])),
-        load(() => client.descobrir()).then((r) => (r.ok ? r.valor.recemChegados : [])),
-      ])
-    : [[], []]
+  const live = editorial || demo ? null : await liveWindow(lang, recent)
+  const homeCommunities = live?.communities ?? (communities?.ok ? communities.valor.slice(0, 6).map((c) => ({ id: c.id, name: c.nome, members: plural(d.socFolgali.lateral.membros, c.membros), photo: themeCover(c.tema, c.id) })) : [])
   const feed: HeroFeedItem[] = editorial ? [] : !demo
     ? heroFromPosts(recent, when)
     : s.hero.feed.map((p) => ({ ...p, ficha: timeOffRover(p.author).ficha, photo: PHOTOS[p.photo as PhotoKey] }))
@@ -122,28 +117,11 @@ export default async function Home({ params }: P) {
 
         <PlushBooth t={s.booth} />
 
-        {(demo || real) && (real ? (
-          <LiveBoard t={s.live} posts={liveFromPosts(recent, new Map(replies), when)} activity={arrivalsFrom(arrived, s.live.arrived)} real />
-        ) : (
-          <LiveBoard t={s.live} posts={livePosts(s.live)} activity={liveActivity(s.live)} />
-        ))}
+        {live && <LiveBoard t={s.live} posts={live.posts} activity={live.activity} real />}
+        {demo && <LiveBoard t={s.live} posts={livePosts(s.live)} activity={liveActivity(s.live)} />}
 
-        {communities?.ok && communities.valor.length > 0 && (
-          <section className="pub-communities" aria-labelledby="pub-com-t">
-            <h2 id="pub-com-t" data-reveal>{d.socFolgali.lateral.comunidades}</h2>
-            <ul>
-              {communities.valor.slice(0, 4).map((c) => (
-                <li key={c.id} className="box sc-lift" data-reveal>
-                  <Link href={`/${lang}/comunidades/${c.id}`} className="pub-with">
-                    <Photo foto={themeCover(c.tema, c.id)} alt="" late />
-                    <strong>{c.nome}</strong>
-                    <span className="fine">{plural(d.socFolgali.lateral.membros, c.membros)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {editorial && <LiveLater lang={lang} t={s.live} communitiesTitle={d.socFolgali.lateral.comunidades} />}
+        {homeCommunities.length > 0 && <HomeCommunities title={d.socFolgali.lateral.comunidades} items={homeCommunities} lang={lang} />}
 
         <ProofStats t={s.proof} codeUrl={ENTITY.codeUrl} />
 

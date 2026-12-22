@@ -4,6 +4,7 @@ import type { CommunityCardData, RoleInCommunity } from '@/lib/social/types'
 import { shadeOf } from '@/lib/social/hue'
 import Photo from '@/components/folgali/Photo'
 import { themeCover } from '@/lib/folgali/demo'
+import { Traveling } from '@/components/show/PageTurn'
 import { legalDict } from '@/lib/legal-i18n'
 import type { Locale } from '@/lib/i18n-base'
 
@@ -21,7 +22,11 @@ export default function CommunityCard({ c, d, lang, agora: now, papel: role }: {
   return (
     <article className="card card-community" style={{ ['--h' as string]: shadeOf(c.nome) }}>
       <Link href={`/${lang}/comunidades/${c.id}`} className="card-link" aria-label={t.ir.replace('{nome}', c.nome)}>
-        <Photo foto={themeCover(c.tema, c.id)} alt="" className="cc-cover" />
+        <span className="cc-frame">
+          <Traveling name={`community-${c.id}`}>
+            <Photo foto={themeCover(c.tema, c.id)} alt="" className="cc-cover" />
+          </Traveling>
+        </span>
         <span className="cc-top">
           <span className="cc-name">
             <strong>{c.nome}</strong> {c.adulto && <span className="brand-18" title={legalDict(lang as Locale).adulto.comunidadeAdulta}>{legalDict(lang as Locale).adulto.marca}</span>}

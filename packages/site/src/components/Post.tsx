@@ -16,6 +16,9 @@ import { IcBalloon } from './Icons'
 import { ImageGallery } from './NetworkImage'
 import PostMenu from './PostMenu'
 import SocialText from './social/SocialText'
+import ReadMore from './life/ReadMore'
+import { readMoreTexts } from '@/i18n/read-more'
+import { isLongText } from '@/lib/domain/long-text'
 import PostReactions from './life/PostReactions'
 import VoteButtons from './karma/VoteButtons'
 import Portrait from './Portrait'
@@ -62,8 +65,9 @@ export default function Post({ p, d, lang, agora: now, myUid, i = 0, loose = fal
   // 0.11.0 part 2 (`edicao`): what the post says now is what the person edits; a removed post or a hidden 18+ one offers nothing
   const editable = !p.removida && !p.adultHidden
   const title = p.titulo ? <p className="post-title" dir="auto">{p.titulo}</p> : null
-  const text = <SocialText texto={p.texto} lang={lang} textLang={language === 'pt' ? 'pt-BR' : 'en'}
+  const words = <SocialText texto={p.texto} lang={lang} textLang={language === 'pt' ? 'pt-BR' : 'en'}
     saindo={d.socComum.proposta.linkSaida} className="post-text" linksOnly="withTags" />
+  const text = !loose && isLongText(p.texto) ? <ReadMore t={readMoreTexts(lang)}>{words}</ReadMore> : words
   const meta = (
     <span className="post-meta">
       <span className="post-handle"><bdi dir="ltr">@{p.autor.handle}</bdi></span>

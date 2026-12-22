@@ -12,7 +12,9 @@ import Photo from '@/components/folgali/Photo'
 import Portrait from '@/components/Portrait'
 import type { RoverSummary } from '@/lib/types'
 import { themeCover } from '@/lib/folgali/demo'
+import { Traveling } from '@/components/show/PageTurn'
 import JoinActions from './EntryActions'
+import { VisitorJoin } from './CommunityGate'
 import { AccessPill } from './CommunityCard'
 import SocialText from '@/components/social/SocialText'
 
@@ -35,7 +37,9 @@ export default function CommunityHeader({ c, d, lang, aba, faces = [] }: { c: Co
   return (
     <header className="com-head" style={{ ['--h' as string]: shadeOf(c.nome) }}>
       <div className="com-head-band" aria-hidden>
-        <Photo foto={themeCover(complete ? c.tema : undefined, c.id)} alt="" prioridade />
+        <Traveling name={`community-${c.id}`}>
+          <Photo foto={themeCover(complete ? c.tema : undefined, c.id)} alt="" prioridade />
+        </Traveling>
       </div>
       <div className="com-head-body">
         <div className="com-head-name">
@@ -62,9 +66,9 @@ export default function CommunityHeader({ c, d, lang, aba, faces = [] }: { c: Co
           </ul>
         )}
         {/* name, faces and the join button share one band on wide screens (reference screen tela-comunidade-desktop) */}
-        {c.voce && (
+        {(c.voce || (complete && c.acesso !== 'fechada')) && (
           <div className="com-head-actions">
-            <JoinActions id={c.id} acesso={c.acesso} voce={c.voce} d={d} />
+            {c.voce ? <JoinActions id={c.id} acesso={c.acesso} voce={c.voce} d={d} /> : <VisitorJoin id={c.id} acesso={c.acesso} d={d} lang={lang} />}
           </div>
         )}
         <div className="com-head-rest">

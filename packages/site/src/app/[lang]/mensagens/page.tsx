@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import ScreenHead from '@/components/show/ScreenHead'
 import EmptyState from '@/components/EmptyState'
 import { FELT } from '@/lib/folgali/scenes'
 import Portrait from '@/components/Portrait'
@@ -45,10 +46,7 @@ export default async function Messages({ params, searchParams }: P) {
   if (!isDemo(client.modo) && issuersReady() !== null) return <PersonMessagesPage lang={lang} />
   const me = await bridge.whoAmI()
   const header = (
-    <div className="page-title">
-      <h1>{t.titulo}</h1>
-      <p>{t.sub}</p>
-    </div>
+    <ScreenHead title={t.titulo} lead={t.sub} felt={FELT.private} tone="ceu" />
   )
   if (!me) {
     return (

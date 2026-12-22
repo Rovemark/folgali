@@ -9,7 +9,9 @@ import UpdatesList from '@/components/pages/UpdateList'
 import FollowersList from '@/components/pages/FollowerList'
 import Portrait from '@/components/Portrait'
 import ErrorState from '@/components/social/ErrorState'
-import Emblem from '@/components/social/Emblem'
+import Photo from '@/components/folgali/Photo'
+import { Traveling } from '@/components/show/PageTurn'
+import { themeCover } from '@/lib/folgali/demo'
 import ProposalForm from '@/components/social/ProposalForm'
 import { IcEdit, IcTag } from '@/components/social/SocialIcons'
 import { faceByUid } from '@/lib/domain/expression'
@@ -18,7 +20,6 @@ import { canOnPage } from '@/lib/domain/permissions'
 import { shortDate, dict, isReady, plural } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
 import { load, stateType } from '@/lib/social/load'
-import { shadeOf } from '@/lib/social/hue'
 import { mergePages } from '@/lib/social/all'
 import { screenMeta } from '@/lib/seo/meta-screens'
 import { whoActs } from '@/lib/communities/data'
@@ -56,7 +57,6 @@ export default async function ProjectPage({ params, searchParams }: P) {
   const aba = requestedTab === 'seguidores' ? 'seguidores' : requestedTab === 'gerir' ? 'gerir' : 'atualizacoes'
   const now = new Date().toISOString()
   const base = `/${lang}/paginas/${p.id}`
-  const hue = shadeOf(p.nome)
 
   // loads only what the tab shows
   const updR = aba === 'atualizacoes' ? await load(() => client.atualizacoes(p.id)) : null
@@ -74,9 +74,13 @@ export default async function ProjectPage({ params, searchParams }: P) {
         <IcArrow width={20} height={20} /> {t.titulo}
       </Link>
 
-      <section className="pg-cover" style={{ ['--h' as string]: hue }} aria-labelledby="pg-nome">
+      <section className="pg-cover" aria-labelledby="pg-nome">
+        <div className="pg-cover-band">
+          <Traveling name={`page-${p.id}`}>
+            <Photo foto={themeCover(p.tema, p.id)} alt="" prioridade />
+          </Traveling>
+        </div>
         <div className="pg-cover-top">
-          <Emblem nome={p.nome} forma="etiqueta" tamanho={84} />
           <div className="pg-cover-name">
             <span className="overline">{t.pagina.tipo}</span>
             <h1 id="pg-nome">{p.nome}</h1>

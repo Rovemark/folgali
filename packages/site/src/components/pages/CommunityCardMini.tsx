@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import Emblem from '@/components/social/Emblem'
+import Photo from '@/components/folgali/Photo'
+import { themeCover } from '@/lib/folgali/demo'
 import { plural, relativeTime, type Dictionary, type Ready } from '@/lib/i18n'
 import { shadeOf } from '@/lib/social/hue'
 import type { CommunityCardData } from '@/lib/social/types'
@@ -12,7 +13,9 @@ export default function CommunityCardMini({ c, d, lang, agora: now, termo: term 
       <Link href={`/${lang}/comunidades/${c.id}`} className="patch-mini-link" aria-label={c.nome}>
         <span className="reader-only">{c.nome}</span>
       </Link>
-      <Emblem nome={c.nome} tema={c.tema} forma="remendo" tamanho={52} />
+      <span className="cc-frame patch-mini-photo">
+        <Photo foto={themeCover(c.tema, c.id)} alt="" late />
+      </span>
       <div className="patch-mini-body">
         <h3>
           <Highlight texto={c.nome} termo={term} />

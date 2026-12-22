@@ -6,6 +6,8 @@ import { RoverList } from '@/components/RoverList'
 import CommunityCardMini from '@/components/pages/CommunityCardMini'
 import PageCard from '@/components/pages/PageCard'
 import TopicCardMini from '@/components/pages/TopicCardMini'
+import ScreenHead from '@/components/show/ScreenHead'
+import { FELT } from '@/lib/folgali/scenes'
 import Portrait from '@/components/Portrait'
 import { IcStar, IcMod, IcTrend } from '@/components/social/SocialIcons'
 import { dict, isReady, fmt, plural, relativeTime, type Dictionary, type Ready } from '@/lib/i18n'
@@ -20,6 +22,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { lang } = await params
   return routeMeta(isReady(lang) ? lang : 'pt', 'descobrir')
 }
+
+const TAG_TONES = ['manga', 'menta', 'rosa', 'lilas', 'laranja', 'ceu'] as const
 
 /** One type size per band of authors: the cloud shows what more people used, with no loose numbers. */
 const band = (t: Trend, max: number) => (t.autores >= max ? 3 : t.autores * 2 >= max ? 2 : 1)
@@ -54,18 +58,15 @@ export default async function Discover({ params, searchParams }: P) {
 
   return (
     <>
-      <div className="page-title">
-        <h1>{t.titulo}</h1>
-        <p>{t.sub}</p>
-      </div>
-
-      <div className="window" role="group" aria-label={t.janela.rotulo}>
-        {(['24h', '7d'] as const).map((j) => (
-          <Link key={j} href={j === '24h' ? base : `${base}?janela=7d`} className="chip-filter" aria-current={window === j ? 'true' : undefined}>
-            {t.janela[j]}
-          </Link>
-        ))}
-      </div>
+      <ScreenHead title={t.titulo} lead={t.sub} felt={FELT.guides} tone="lilas">
+        <div className="seg" role="group" aria-label={t.janela.rotulo}>
+          {(['24h', '7d'] as const).map((j) => (
+            <Link key={j} href={j === '24h' ? base : `${base}?janela=7d`} aria-current={window === j ? 'true' : undefined}>
+              {t.janela[j]}
+            </Link>
+          ))}
+        </div>
+      </ScreenHead>
 
       {allOutside && (
         <p className="error-field" role="alert">
@@ -82,8 +83,8 @@ export default async function Discover({ params, searchParams }: P) {
           <p className="soft">{t.tendencias.sub}</p>
           {tendOk.length > 0 ? (
             <ul className="tag-cloud">
-              {tendOk.map((x) => (
-                <li key={x.tag}>
+              {tendOk.map((x, i) => (
+                <li key={x.tag} data-cor={TAG_TONES[i % TAG_TONES.length]}>
                   <Link href={`/${lang}/buscar?q=${encodeURIComponent('#' + x.tag)}`} className={`tag-chip f${band(x, maxAuthors)}`} title={plural(t.tendencias.autores, x.autores)}>
                     #{x.tag}
                     <span className="tag-chip-n">{x.autores}</span>

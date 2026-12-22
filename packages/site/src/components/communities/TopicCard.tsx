@@ -3,6 +3,7 @@ import { plural, relativeTime, type Dictionary } from '@/lib/i18n'
 import type { TopicCardData, Vocabulary } from '@/lib/social/types'
 import Portrait from '@/components/Portrait'
 import Marks from './Brands'
+import { IcComment } from '@/components/folgali/Icons'
 import { IcEdit, IcPoll, IcPin, IcResolved, IcPadlock } from '@/components/social/SocialIcons'
 
 /** The badges of a topic: only the ones that apply, with icon and text (color is never the only signal). */
@@ -63,7 +64,7 @@ export default function TopicCard({ t, d, lang, agora: now, withCommunity = fals
         <p className="topic-excerpt">{t.trecho}</p>
         <p className="fine topic-meta">
           <span>{c.por.replace('{nome}', t.autor.nome)}</span>
-          <span>{plural(c.respostas, t.respostas)}</span>
+          <span className="topic-count" data-tem={t.respostas > 0 ? 'sim' : undefined}><IcComment width={16} height={16} aria-hidden /> {plural(c.respostas, t.respostas)}</span>
           <span>{c.ativo.replace('{quando}', relativeTime(t.atividadeEm, d, new Date(now)))}</span>
         </p>
       </div>

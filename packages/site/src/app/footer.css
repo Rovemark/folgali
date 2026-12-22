@@ -1,6 +1,6 @@
 /* Footer. Only the site's semantic variables (--fundo, --tecido, --linha, --tinta*, --acao, --f-*): when the visual identity changes,
    the footer follows. Four parts, top to bottom: the brand and the four columns, the discreet legal line, the final strip (rights,
-   Terms, Privacy, Cookies, beta, language and theme) and the small print. Luna naps on the network, sitting on the top line.*/
+   Terms, Privacy, Cookies, language and theme) and the small print. Luna naps on the network, sitting on the top line.*/
 .footer { position: relative; background: var(--tecido); border-top: 1px solid var(--linha); color: var(--tinta-2); margin-top: 72px; padding: 0 20px calc(104px + env(safe-area-inset-bottom)); }
 .footer-inside { position: relative; max-width: 1240px; margin-inline: auto; }
 .footer a { color: var(--tinta-2); text-decoration: none; }
@@ -55,8 +55,6 @@
 .footer-contacts a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .footer-base-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px; }
 .footer-base-links a { display: inline-flex; align-items: center; min-height: 34px; color: var(--tinta-3); }
-.footer-beta { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.04em; }
-.footer-beta::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--manga); box-shadow: 0 0 0 3px color-mix(in oklab, var(--manga) 28%, transparent); }
 
 .footer-preferences { display: flex; align-items: center; gap: 6px; }
 
@@ -92,7 +90,7 @@
 .footer-fine p { margin: 0; }
 
 /* Arabic joins the letters: spacing between them breaks the writing; in ideograms uppercase does not exist */
-:is(:lang(ar), :lang(zh), :lang(ja), :lang(ko)) :is(.footer-nav h2, .footer-beta, .map-group h2) { letter-spacing: 0; text-transform: none; }
+:is(:lang(ar), :lang(zh), :lang(ja), :lang(ko)) :is(.footer-nav h2, .map-group h2) { letter-spacing: 0; text-transform: none; }
 
 @media (min-width: 720px) {
   .footer { padding-inline: 32px; }

@@ -39,7 +39,7 @@ export default function PersonInvites({ uid, lang, d }: { uid: string; lang: str
       {state.v.map((cv) => (
         <li key={cv.comunidade.id} className="card invite-card" style={{ ['--h' as string]: 0 }}>
           <div className="cc-top">
-            <Emblem nome={cv.comunidade.nome} tamanho={56} />
+            <Emblem nome={cv.comunidade.nome} id={cv.comunidade.id} tamanho={56} />
             <span className="cc-name">
               <strong>{cv.comunidade.nome}</strong>
               <span className="fine">{d.socComum.acessos[cv.comunidade.acesso].nome}</span>

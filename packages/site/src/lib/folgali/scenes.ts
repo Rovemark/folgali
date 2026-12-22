@@ -2,6 +2,7 @@
 // weathers, plus felt icons. Rovemark art in public/marca/folgali/scenes and /felt, outside the AGPL like the rest of public/marca.
 // Generated with GPT Image through the Codex CLI on 25/11/2026; the originals and the prompts are not in the repository.
 // No rover here wears an aviator helmet: only Luna, the logo mascot, does (docs/folgali/IDENTITY.md).
+import type { Tone } from '@/components/show/ScreenHead'
 import type { Photo } from './demo'
 
 const scene = (name: string, alt: string, width = 1280, height = 853): Photo => ({ src: `/marca/folgali/scenes/${name}.webp`, alt, largura: width, altura: height })
@@ -77,19 +78,20 @@ export const FELT = {
 
 export type FeltKey = keyof typeof FELT
 
-/** Header art of each institutional page (route id of src/lib/seo/routes.ts): a scene (none repeated) and a felt icon. */
-export const PAGE_ART: Record<string, { scene: SceneKey; felt: FeltKey }> = {
-  comoFunciona: { scene: 'howDiary', felt: 'clock' },
-  sobre: { scene: 'aboutGroup', felt: 'about' },
-  imprensa: { scene: 'pressCamera', felt: 'press' },
-  seguranca: { scene: 'safetyLighthouse', felt: 'safety' },
-  guias: { scene: 'guidesMap', felt: 'guides' },
-  ajuda: { scene: 'helpBike', felt: 'help' },
-  glossario: { scene: 'glossaryLibrary', felt: 'glossary' },
-  novidades: { scene: 'newsPostman', felt: 'news' },
-  transparencia: { scene: 'transparencyGreenhouse', felt: 'transparency' },
-  protocolo: { scene: 'protocolTinCan', felt: 'protocol' },
-  desenvolvedores: { scene: 'developersRadio', felt: 'protocol' },
+/** Header art of each institutional page (route id of src/lib/seo/routes.ts): the felt icon and the cloth of its head, and a scene (none repeated). */
+export const PAGE_ART: Record<string, { scene?: SceneKey; felt: FeltKey; tone: Tone }> = {
+  comoFunciona: { scene: 'howDiary', felt: 'clock', tone: 'manga' },
+  sobre: { scene: 'aboutGroup', felt: 'about', tone: 'rosa' },
+  imprensa: { scene: 'pressCamera', felt: 'press', tone: 'laranja' },
+  seguranca: { scene: 'safetyLighthouse', felt: 'safety', tone: 'ceu' },
+  guias: { scene: 'guidesMap', felt: 'guides', tone: 'menta' },
+  ajuda: { scene: 'helpBike', felt: 'help', tone: 'rosa' },
+  glossario: { scene: 'glossaryLibrary', felt: 'glossary', tone: 'lilas' },
+  novidades: { scene: 'newsPostman', felt: 'news', tone: 'manga' },
+  transparencia: { scene: 'transparencyGreenhouse', felt: 'transparency', tone: 'menta' },
+  protocolo: { scene: 'protocolTinCan', felt: 'protocol', tone: 'laranja' },
+  desenvolvedores: { scene: 'developersRadio', felt: 'protocol', tone: 'lilas' },
+  status: { felt: 'safety', tone: 'menta' },
 }
 
 /**

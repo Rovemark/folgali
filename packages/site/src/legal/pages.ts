@@ -58,7 +58,7 @@ export function legalText(key: string, lang: Locale): { md: string; lang: Locale
   return { md: TEXTS.en[key] ?? '', lang: 'en', machine: false }
 }
 
-export const legalVersion = (key: string): string => VERSIONS[key] ?? '1.0-beta'
+export const legalVersion = (key: string): string => VERSIONS[key] ?? '1.0'
 
 /** Links inside the documents point to the path without language; /moderacao means the policy, not the log. */
 export function legalLink(lang: Locale) {

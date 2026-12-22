@@ -1,12 +1,7 @@
 {
   "_fonte": "Screen texts of the legal front (Lex's request). pt and en written by hand; the other 10 languages are machine translations from English.",
-  "beta": {
-    "faixa": "folgali 正处于测试阶段。功能和上限可能会变化。",
-    "saibaMais": "了解更多",
-    "rodape": "公开测试版。"
-  },
   "pagina": {
-    "versao": "版本 {versao}，自 {data} 起生效。folgali 正处于公开测试阶段。",
+    "versao": "版本 {versao}，自 {data} 起生效。",
     "dataAInformar": "发布之日（日期待定）",
     "traducao": "仅供参考的机器翻译，尚未经过人工审校。以葡萄牙语（巴西）版或英语版为准。",
     "lerPortugues": "Ler a versão em português",

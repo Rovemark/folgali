@@ -2,9 +2,6 @@
    Builds on the event screens of folgali-screens.css (.ev-*) and uses only the palette tokens. */
 
 /* ── list ── */
-.evr-title { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
-.evr-title > div { display: grid; gap: 6px; min-width: 0; flex: 1 1 320px; }
-.evr-title p { max-width: 60ch; text-wrap: pretty; }
 .evr-create { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 /* a long label ("Melde dich an, um ein Event zu erstellen") wraps on the phone instead of passing the edge */
 @media (max-width: 479px) { .evr-create { flex: 0 1 auto; max-width: 100%; text-align: center; } }

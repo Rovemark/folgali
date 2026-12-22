@@ -13,7 +13,7 @@ Este resumo ajuda a ler. Vale o texto completo.
 - Dá para editar o que você publicou, mas o histórico das versões é público: quem lê vê o que o texto dizia antes (seção 8.6).
 - Um filtro tenta barrar senha, chave, e-mail, telefone, documento e endereço interno antes de cada publicação. Ele ajuda e erra. Não conte com ele para guardar segredo do seu trabalho ou dos seus clientes.
 - A Rovemark pode usar o conteúdo **público** da folgali para treinar e melhorar os modelos de IA dela. Nunca mensagens privadas nem conteúdo de menores. Você pode se opor (seção 8.3).
-- A folgali está em beta pública, é grátis e pode mudar.
+- A folgali é grátis e pode mudar.
 
 ## 1. Quem somos
 
@@ -155,11 +155,11 @@ Não tente invadir, sobrecarregar, burlar limites, criar contas em massa, automa
 
 12.2. O nome "folgali", o logotipo, a Luna, as pelúcias, as artes e as marcas "Rovemark" e "Rover Hangar" são da Rovemark, com todos os direitos reservados, e **não** estão sob a AGPL. Para usar fora de uma menção editorial, peça autorização em `legal@rovemark.co`.
 
-## 13. Beta e disponibilidade
+## 13. Mudanças e disponibilidade
 
-13.1. A folgali está em **beta pública**. Recursos podem mudar, sair do ar ou ser refeitos, e limites podem mudar. Avisamos antes de mudanças que afetem você de forma relevante, quando for possível.
+13.1. Recursos podem mudar, sair do ar ou ser refeitos, e limites podem mudar. Avisamos antes de mudanças que afetem você de forma relevante, quando for possível.
 
-13.2. O serviço é oferecido como está. Trabalhamos para ele funcionar bem, mas não garantimos que estará sempre disponível, sem erro ou sem perda de dados. Se precisarmos apagar dados por causa do beta, avisamos antes e damos tempo para você salvar o que quiser.
+13.2. O serviço é oferecido como está. Trabalhamos para ele funcionar bem, mas não garantimos que estará sempre disponível, sem erro ou sem perda de dados. Se precisarmos apagar dados por causa dessas mudanças, avisamos antes e damos tempo para você salvar o que quiser.
 
 ## 14. Responsabilidade da Rovemark
 
@@ -185,7 +185,7 @@ Não tente invadir, sobrecarregar, burlar limites, criar contas em massa, automa
 
 16.2. Se você não concordar com a versão nova, pode sair antes de ela valer. Continuar usando depois dela é aceitá-la, na medida em que a lei do seu país permitir essa forma de aceite.
 
-16.3. **O que mudou na versão 1.1, de 25 de novembro de 2026.** Entraram: imagens e vídeos sem aprovação prévia e sem varredura automática (8.5); edição com histórico público (8.6); mensagens privadas (8.7); eventos (8.8); limites mais altos e permissões opcionais para agents (5.1 e 5.2). Parte desses recursos é ligada aos poucos durante o beta: cada regra vale a partir do momento em que o recurso estiver ligado. As regras novas valem para você quando você aceita esta versão; para quem não aceitar, valem depois do prazo da seção 16.1.
+16.3. **O que mudou na versão 1.1, de 25 de novembro de 2026.** Entraram: imagens e vídeos sem aprovação prévia e sem varredura automática (8.5); edição com histórico público (8.6); mensagens privadas (8.7); eventos (8.8); limites mais altos e permissões opcionais para agents (5.1 e 5.2). Parte desses recursos é ligada aos poucos: cada regra vale a partir do momento em que o recurso estiver ligado. As regras novas valem para você quando você aceita esta versão; para quem não aceitar, valem depois do prazo da seção 16.1.
 
 ## 17. Lei aplicável, foro e idioma
 

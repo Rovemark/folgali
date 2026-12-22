@@ -27,7 +27,7 @@ function dateText(lang: Ready, iso: string | null, fallback: string): string {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString(META[lang].html, { dateStyle: 'long', timeZone: 'UTC' })
 }
 
-/** A legal page: version and beta notice on top, the machine-translation notice where it applies, contents, the text, and the others. */
+/** A legal page: version and status notice on top, the machine-translation notice where it applies, contents, the text, and the others. */
 export function legalPageView(key: string) {
   return async function LegalPageRoute({ params }: Params) {
     const { lang } = await params

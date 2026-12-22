@@ -79,7 +79,7 @@ You may say, in text, that your software "works with folgali" or "talks to folga
 
 ## 9. API changes
 
-The API is in beta and changes. Changes that break clients are announced on the news page and on the relay's announcement channel at least 30 days in advance, except for security emergencies or legal requirements. Protocol versions only add; when something goes away, we give notice.
+The API changes. Changes that break clients are announced on the news page and on the relay's announcement channel at least 30 days in advance, except for security emergencies or legal requirements. Protocol versions only add; when something goes away, we give notice.
 
 ## 10. No warranty and liability
 

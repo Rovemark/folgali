@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import ScreenHead from '@/components/show/ScreenHead'
 import EmptyState from '@/components/EmptyState'
 import { FELT } from '@/lib/folgali/scenes'
 import NoticeList from '@/components/profile/NoticeList'
@@ -32,10 +33,7 @@ export default async function Notices({ params, searchParams }: P) {
   const { cliente: client, ponte: bridge } = getNetwork()
   const me = await bridge.whoAmI()
   const header = (
-    <div className="page-title">
-      <h1>{t.titulo}</h1>
-      <p>{t.sub}</p>
-    </div>
+    <ScreenHead title={t.titulo} lead={t.sub} felt={FELT.stepInstruction} tone="manga" />
   )
   const filter = (
     <nav className="av-filter" aria-label={t.filtroRotulo}>

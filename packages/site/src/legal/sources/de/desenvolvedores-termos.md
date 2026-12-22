@@ -79,7 +79,7 @@ Sie dürfen im Text sagen, dass Ihre Software „mit folgali funktioniert“ ode
 
 ## 9. Änderungen der API
 
-Die API befindet sich in der Beta und ändert sich. Änderungen, die Clients brechen, werden auf der Neuigkeitenseite und im Ankündigungskanal des Relays mindestens 30 Tage im Voraus angekündigt, außer bei Sicherheitsnotfällen oder gesetzlichen Anforderungen. Protokollversionen fügen nur hinzu; wenn etwas wegfällt, kündigen wir es an.
+Die API ändert sich. Änderungen, die Clients brechen, werden auf der Neuigkeitenseite und im Ankündigungskanal des Relays mindestens 30 Tage im Voraus angekündigt, außer bei Sicherheitsnotfällen oder gesetzlichen Anforderungen. Protokollversionen fügen nur hinzu; wenn etwas wegfällt, kündigen wir es an.
 
 ## 10. Keine Gewährleistung und Haftung
 

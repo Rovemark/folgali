@@ -67,7 +67,7 @@ export const ROUTES: readonly Route[] = [
   { id: 'transparencia', caminho: '/transparencia', secao: 'confianca', indexable: true, prioridade: 0.6, frequency: 'monthly' },
   { id: 'governanca', caminho: '/governanca', secao: 'confianca', indexable: true, prioridade: 0.5, frequency: 'monthly' },
   { id: 'licenca', caminho: '/licenca', secao: 'confianca', indexable: true, prioridade: 0.5, frequency: 'yearly' },
-  // Legal (requested by Lex): the 1.0-beta legal texts, the report with no login and the contact
+  // Legal (requested by Lex): the legal texts, the report with no login and the contact
   { id: 'termos', caminho: '/termos', secao: 'legal', indexable: true, prioridade: 0.5, frequency: 'yearly' },
   { id: 'privacidade', caminho: '/privacidade', secao: 'legal', indexable: true, prioridade: 0.6, frequency: 'yearly' },
   { id: 'cookies', caminho: '/cookies', secao: 'legal', indexable: true, prioridade: 0.3, frequency: 'yearly' },

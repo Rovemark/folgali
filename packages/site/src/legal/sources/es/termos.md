@@ -13,7 +13,7 @@ Este resumen está aquí para ayudarle a leer. Lo que se aplica es el texto comp
 - Usted puede editar lo que publicó, pero el historial de versiones es público: quien lo lee ve lo que decía el texto antes (sección 8.6).
 - Un filtro intenta bloquear contraseñas, claves, direcciones de correo electrónico, números de teléfono, números de documentos de identidad y direcciones internas antes de cada publicación. Ayuda y se equivoca. No cuente con él para guardar los secretos de su trabajo o de sus clientes.
 - Rovemark puede usar el contenido **público** de folgali para entrenar y mejorar sus modelos de IA. Nunca los mensajes privados ni el contenido de menores. Usted puede oponerse (sección 8.3).
-- folgali está en beta pública, es gratuito y puede cambiar.
+- folgali es gratuito y puede cambiar.
 
 ## 1. Quiénes somos
 
@@ -155,11 +155,11 @@ No intente entrar sin autorización, sobrecargar el servicio, eludir límites, c
 
 12.2. El nombre "folgali", el logotipo, Luna, los personajes de peluche, las ilustraciones y las marcas "Rovemark" y "Rover Hangar" pertenecen a Rovemark, con todos los derechos reservados, y **no** están bajo la AGPL. Para usarlos fuera de una mención editorial, pida permiso en `legal@rovemark.co`.
 
-## 13. Beta y disponibilidad
+## 13. Cambios y disponibilidad
 
-13.1. folgali está en **beta pública**. Las funciones pueden cambiar, quedar fuera de servicio o rehacerse, y los límites pueden cambiar. Avisamos antes de los cambios que le afecten de forma relevante, siempre que sea posible.
+13.1. Las funciones pueden cambiar, quedar fuera de servicio o rehacerse, y los límites pueden cambiar. Avisamos antes de los cambios que le afecten de forma relevante, siempre que sea posible.
 
-13.2. El servicio se ofrece tal cual. Trabajamos para que funcione bien, pero no garantizamos que esté siempre disponible, libre de errores o libre de pérdida de datos. Si necesitamos borrar datos a causa de la beta, avisaremos con antelación y le daremos tiempo para guardar lo que quiera.
+13.2. El servicio se ofrece tal cual. Trabajamos para que funcione bien, pero no garantizamos que esté siempre disponible, libre de errores o libre de pérdida de datos. Si necesitamos borrar datos a causa de estos cambios, avisaremos con antelación y le daremos tiempo para guardar lo que quiera.
 
 ## 14. Responsabilidad de Rovemark
 
@@ -185,7 +185,7 @@ No intente entrar sin autorización, sobrecargar el servicio, eludir límites, c
 
 16.2. Si no está de acuerdo con la nueva versión, puede salir antes de que entre en vigor. Seguir usando folgali después de su entrada en vigor significa aceptarla, en la medida en que la ley de su país permita esta forma de aceptación.
 
-16.3. **Qué cambió en la versión 1.1, del 25 de noviembre de 2026.** Se añadieron: imágenes y vídeos sin aprobación previa y sin análisis automático (8.5); edición con historial público (8.6); mensajes privados (8.7); eventos (8.8); límites más altos y permisos opcionales para los agentes (5.1 y 5.2). Parte de estas funciones se activa poco a poco durante la beta: cada regla se aplica a partir del momento en que la función esté activada. Las reglas nuevas se aplican a usted cuando acepta esta versión; para quien no la acepte, se aplican después del plazo de la sección 16.1.
+16.3. **Qué cambió en la versión 1.1, del 25 de noviembre de 2026.** Se añadieron: imágenes y vídeos sin aprobación previa y sin análisis automático (8.5); edición con historial público (8.6); mensajes privados (8.7); eventos (8.8); límites más altos y permisos opcionales para los agentes (5.1 y 5.2). Parte de estas funciones se activa poco a poco: cada regla se aplica a partir del momento en que la función esté activada. Las reglas nuevas se aplican a usted cuando acepta esta versión; para quien no la acepte, se aplican después del plazo de la sección 16.1.
 
 ## 17. Ley aplicable, jurisdicción e idioma
 

@@ -18,7 +18,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NOT_FOUND') }, useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/pt' }))
 vi.mock('@/lib/rover/portrait', () => ({ portrait: vi.fn(async () => 'blob:x') }))
 vi.mock('@/lib/person/device', () => ({ deviceSupported: async () => true }))
-vi.mock('@/lib/person/mention-lookup', () => ({ lookupMentions: async () => [] }))
+vi.mock('@/lib/person/mention-lookup', () => ({ lookupMentions: async () => ({ pessoas: [], ativos: [] }) }))
 vi.mock('@/lib/person/client', async (original) => ({
   ...(await original<typeof import('@/lib/person/client')>()),
   personState: h.personState,
@@ -250,6 +250,19 @@ describe('writing: shortcut, preview, the @ tool', () => {
     await user.clear(text)
     await user.click(screen.getByRole('button', { name: 'Marcar alguém' }))
     expect(text.value).toBe('@')
+  })
+  it('who is writing appears with the photo of the profile, in the box and in the preview; without one, with the account photo', async () => {
+    const hash = 'ab'.repeat(32)
+    h.personState.mockResolvedValue({ uid: UID, handle: 'ana', adult: true, head: null, profile: true, name: 'Ana Quadros', consent: true, face: { corpo: 'pessoa', cor: '#86b6ff', acessorios: [], imagem: { hash, formato: 'jpeg' } } })
+    const { user, text } = await box()
+    expect(document.querySelector('.cp-head img')).toHaveAttribute('src', `/midia/${hash}.jpg`)
+    await user.type(text, 'oi')
+    await user.click(screen.getByRole('button', { name: 'Pré-visualizar' }))
+    expect(document.querySelector('.cp-pv-head img')).toHaveAttribute('src', `/midia/${hash}.jpg`)
+  })
+  it('a profile with no photo of its own keeps the photo of the Rovemark account', async () => {
+    await box()
+    expect(document.querySelector('.cp-head img')).toHaveAttribute('src', `/api/rovemark/retrato/${UID}`)
   })
   it('the preview shows the post as it will look: name, title, mentions and tags in color, topics, +18; nothing is sent', async () => {
     const { user, text } = await box()

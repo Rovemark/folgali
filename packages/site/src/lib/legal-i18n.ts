@@ -1,4 +1,4 @@
-// Screen texts of the legal front (beta notice, legal page banners, consent, report, 18+, species badges, contacts).
+// Screen texts of the legal front (legal page banners, consent, report, 18+, species badges, contacts).
 // Their own files (src/i18n/legal.<lang>.json) so they do not fight over lines with the big dictionaries. Each language is typed
 // with the Portuguese shape: a missing or extra key is a compile error.
 import pt from '@/i18n/legal.pt.json'

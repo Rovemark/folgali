@@ -6,6 +6,8 @@ import PagesList from '@/components/pages/PageList'
 import { IcTag, IcGroup } from '@/components/social/SocialIcons'
 import ErrorState from '@/components/social/ErrorState'
 import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
+import { FELT } from '@/lib/folgali/scenes'
 import { faceByUid } from '@/lib/domain/expression'
 import { dict, isReady, plural } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
@@ -61,10 +63,13 @@ export default async function Pages({ params, searchParams }: P) {
 
   return (
     <>
-      <div className="page-title">
-        <h1>{t.titulo}</h1>
-        <p>{t.sub}</p>
-      </div>
+      <ScreenHead title={t.titulo} lead={t.sub} felt={FELT.stepLink} tone="laranja">
+        {me && (
+          <Link href={`/${lang}/paginas/nova`} className="btn btn-primary btn-small">
+            {t.nova}
+          </Link>
+        )}
+      </ScreenHead>
       <nav className="sub-nav" aria-label={t.secoes}>
         <Link href={`/${lang}/comunidades`}>
           <IcGroup width={20} height={20} /> {t.irComunidades}
@@ -74,50 +79,44 @@ export default async function Pages({ params, searchParams }: P) {
         </Link>
       </nav>
 
-      <div className="pg-bar">
-        <nav className="sub-nav" aria-label={t.abasRotulo}>
+      <div className="com-tools pg-tools">
+        <nav className="seg" aria-label={t.abasRotulo}>
           {(['todas', 'minhas', 'sigo'] as const).map((a) => (
             <Link key={a} href={href({ aba: a })} aria-current={aba === a ? 'page' : undefined}>
               {t.abas[a]}
             </Link>
           ))}
         </nav>
-        {me && (
-          <Link href={`/${lang}/paginas/nova`} className="btn btn-primary btn-small">
-            {t.nova}
-          </Link>
-        )}
-      </div>
-
-      <div className="pg-filters">
-        {aba === 'todas' && (
-          <div className="order" role="group" aria-label={t.ordem.rotulo}>
-            {(['recentes', 'ativas'] as const).map((o) => (
-              <Link key={o} href={href({ ordem: o })} aria-current={order === o ? 'true' : undefined} className="chip-filter">
-                {t.ordem[o]}
+        <div className="pg-filters">
+          {aba === 'todas' && (
+            <div className="order" role="group" aria-label={t.ordem.rotulo}>
+              {(['recentes', 'ativas'] as const).map((o) => (
+                <Link key={o} href={href({ ordem: o })} aria-current={order === o ? 'true' : undefined} className="chip-filter">
+                  {t.ordem[o]}
+                </Link>
+              ))}
+            </div>
+          )}
+          {themes.length > 1 && (
+            <div className="themes" role="group" aria-label={t.tema.rotulo}>
+              <Link href={href({ tema: undefined })} aria-current={!theme ? 'true' : undefined} className="chip-filter">
+                {t.tema.todos}
               </Link>
-            ))}
-          </div>
-        )}
-        {themes.length > 1 && (
-          <div className="themes" role="group" aria-label={t.tema.rotulo}>
-            <Link href={href({ tema: undefined })} aria-current={!theme ? 'true' : undefined} className="chip-filter">
-              {t.tema.todos}
-            </Link>
-            {themes.map((x) => (
-              <Link key={x.tema} href={href({ tema: x.tema })} aria-current={theme === x.tema ? 'true' : undefined} className="chip-filter">
-                #{x.tema}
-                {x.paginas !== undefined && <span className="num">{x.paginas}</span>}
-              </Link>
-            ))}
-          </div>
-        )}
+              {themes.map((x) => (
+                <Link key={x.tema} href={href({ tema: x.tema })} aria-current={theme === x.tema ? 'true' : undefined} className="chip-filter">
+                  #{x.tema}
+                  {x.paginas !== undefined && <span className="num">{x.paginas}</span>}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {aba === 'todas' && listR && !listR.ok && <ErrorState codigo={listR.codigo} d={d} lang={lang} />}
       {aba === 'todas' && listR?.ok && (listR.valor.itens.length > 0 ? (
         <>
-          <p className="overline" aria-live="polite">
+          <p className="overline pg-total" aria-live="polite">
             {plural(t.total, allR.ok && !theme ? allR.valor.length : listR.valor.itens.length)}
           </p>
           <PagesList key={`${order}-${theme ?? ''}`} initial={listR.valor} opcoes={{ ordem: order, ...(theme ? { tema: theme } : {}) }} d={d} lang={lang} agora={now} />

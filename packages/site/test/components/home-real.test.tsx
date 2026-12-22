@@ -135,7 +135,8 @@ describe('the hero bubbles', () => {
     } finally {
       vi.unstubAllEnvs()
     }
-  })
+    // the first import of the whole home page is slow on a busy machine; what is measured here is what it reads, not how fast
+  }, 20_000)
   it('keeps fixed bubble copy out of every locale', () => {
     for (const locale of LOCALES) expect(showcase(locale).hero).not.toHaveProperty('bubbles')
   })

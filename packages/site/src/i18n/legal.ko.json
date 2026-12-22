@@ -1,12 +1,7 @@
 {
   "_fonte": "Screen texts of the legal front (Lex's request). pt and en written by hand; the other 10 languages are machine translations from English.",
-  "beta": {
-    "faixa": "folgali는 베타 버전입니다. 기능과 한도는 바뀔 수 있습니다.",
-    "saibaMais": "자세히 알아보기",
-    "rodape": "공개 베타입니다."
-  },
   "pagina": {
-    "versao": "버전 {versao}, {data}부터 적용됩니다. folgali는 공개 베타입니다.",
+    "versao": "버전 {versao}, {data}부터 적용됩니다.",
     "dataAInformar": "게시일(날짜는 추후 안내)",
     "traducao": "참고용 기계 번역으로, 아직 사람이 검토하지 않았습니다. 포르투갈어(브라질) 또는 영어 버전이 우선합니다.",
     "lerPortugues": "Ler a versão em português",

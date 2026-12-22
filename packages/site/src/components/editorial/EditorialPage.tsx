@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { CoverOf } from '@/components/folgali/PageCover'
+import { CoverOf, HeadOf } from '@/components/folgali/PageCover'
 import { JsonLd } from '@/components/seo/JsonLd'
 import type { Source, GuideSection } from '@/content/types'
 import { META, type Ready } from '@/lib/i18n'
@@ -119,10 +119,12 @@ type Props = {
   ver?: readonly string[]
   /** Route id whose illustrated header (src/lib/folgali/scenes.ts, PAGE_ART) opens the page, when it has one. */
   cover?: string
+  /** Comes right under the head, before the short answer. */
+  top?: ReactNode
   children?: ReactNode
 }
 
-export default function EditorialPage({ lang, titulo: title, respostaCurta: shortReply, atualizadoEm: updatedAt, rascunho: draft, migalhas: breadcrumbs, jsonld, fontes: sources, ver: view = [], cover, children }: Props) {
+export default function EditorialPage({ lang, titulo: title, respostaCurta: shortReply, atualizadoEm: updatedAt, rascunho: draft, migalhas: breadcrumbs, jsonld, fontes: sources, ver: view = [], cover, top, children }: Props) {
   const e = instDict(lang).editorial
   const base = urlBase()
   const current = breadcrumbs.at(-1)
@@ -134,10 +136,9 @@ export default function EditorialPage({ lang, titulo: title, respostaCurta: shor
   return (
     <article className="editorial">
       <Breadcrumbs lang={lang} itens={breadcrumbs} />
+      <HeadOf id={cover} title={title} />
       {cover && <CoverOf id={cover} />}
-      <header className="page-title">
-        <h1>{title}</h1>
-      </header>
+      {top}
       <section className="reply-short" aria-labelledby="resposta-curta-t">
         <h2 id="resposta-curta-t" className="overline">
           {e.respostaCurta}

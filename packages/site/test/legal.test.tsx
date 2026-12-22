@@ -71,7 +71,7 @@ describe('legal texts: one source, Lex package', () => {
 
 describe('the Markdown renderer', () => {
   it('headings get stable anchors by section number; section 13 of the Terms is #s13 in every language', () => {
-    expect(headingId('13. Beta e disponibilidade')).toBe('s13')
+    expect(headingId('13. Mudanças e disponibilidade')).toBe('s13')
     expect(headingId('Em resumo')).toBe('t-em-resumo')
     for (const l of LOCALES) expect(headingsOf(legalText('termos', l).md).some((h) => h.id === 's13'), l).toBe(true)
     expect(titleOf(legalText('termos', 'pt').md)).toBe('Termos de uso da folgali')

@@ -3,16 +3,20 @@
    theme, logical properties keep RTL right. */
 
 /* ---------- the suggestion under the composer ---------- */
-.mention-suggest { margin-block-start: 6px; }
-.mention-list {
-  list-style: none; margin: 0; padding: 4px; max-block-size: 320px; overflow-y: auto; overscroll-behavior: contain;
+.mention-suggest {
+  margin-block-start: 6px; overflow: hidden;
   background: var(--superficie); border: 1px solid var(--linha-forte); border-radius: var(--raio); box-shadow: var(--sombra);
 }
+.mention-list { list-style: none; margin: 0; padding: 4px; max-block-size: 320px; overflow-y: auto; overscroll-behavior: contain; }
+.mention-tip { margin: 0; padding: 10px 14px; font-size: 14px; color: var(--tinta-2); }
+.mention-list + .mention-tip { border-block-start: 1px solid var(--linha); }
 .mention-option {
   display: flex; align-items: center; gap: 12px; min-block-size: 52px; padding: 6px 10px; text-align: start;
   color: var(--tinta); border-radius: calc(var(--raio) - 4px); cursor: pointer;
 }
 .mention-option[aria-selected='true'] { background: var(--acao-fundo); }
+/* The badge of an agent has the color of the selected row: on that row it takes the surface, so it keeps its shape. */
+.mention-option[aria-selected='true'] .badge-species[data-especie='agente'] { background: var(--superficie); color: var(--tinta); }
 .mention-face { flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; }
 .mention-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-inline-size: 0; }
 .mention-empty { margin: 6px 0 0; }

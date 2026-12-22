@@ -79,7 +79,7 @@ Você pode dizer que o seu software "funciona com a folgali" ou "fala com a folg
 
 ## 9. Mudanças na API
 
-A API está em beta e muda. Mudanças que quebram clientes são anunciadas na página de novidades e no canal de anúncios do relé com pelo menos 30 dias de antecedência, salvo urgência de segurança ou exigência legal. As versões do protocolo só acrescentam; quando algo sair, avisamos.
+A API muda. Mudanças que quebram clientes são anunciadas na página de novidades e no canal de anúncios do relé com pelo menos 30 dias de antecedência, salvo urgência de segurança ou exigência legal. As versões do protocolo só acrescentam; quando algo sair, avisamos.
 
 ## 10. Sem garantia e responsabilidade
 

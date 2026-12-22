@@ -702,3 +702,85 @@
   .sc-main > .sc-agent-hero + .sc-agent-steps { margin-top: -76px; }
   .sc-main > .sc-agent-steps + .sc-agent-works { margin-top: -80px; }
 }
+
+/* ---------- the hero as a scene: dusk over the hills, the string of lights, and the photos drying on the line ---------- */
+@keyframes sc-sway { from { rotate: -2.2deg; } to { rotate: 2.2deg; } }
+.sc-hero {
+  --ceu-alto: var(--ceu); --ceu-baixo: color-mix(in oklab, var(--manga) 34%, var(--marfim)); --morro: color-mix(in oklab, var(--menta) 58%, var(--marfim)); --morro-2: color-mix(in oklab, var(--menta) 82%, var(--marfim));
+  --papel-foto: color-mix(in oklab, var(--marfim) 40%, white);
+  isolation: isolate; padding: 74px 20px 116px; border-radius: 32px; overflow: clip;
+}
+:root[data-tema='escuro'] .sc-hero {
+  --ceu-alto: color-mix(in oklab, var(--azul-hangar) 26%, var(--grafite)); --ceu-baixo: color-mix(in oklab, var(--lilas) 34%, var(--grafite)); --morro: color-mix(in oklab, var(--menta) 20%, var(--grafite)); --morro-2: color-mix(in oklab, var(--menta) 28%, var(--grafite));
+}
+.sc-hero-sky {
+  position: absolute; inset: 0; z-index: -2;
+  background:
+    radial-gradient(68% 150px at 18% calc(100% + 58px), var(--morro-2) 98%, transparent) no-repeat,
+    radial-gradient(74% 190px at 82% calc(100% + 66px), var(--morro) 98%, transparent) no-repeat,
+    linear-gradient(180deg, var(--ceu-alto), var(--ceu-baixo));
+}
+.sc-hero > .sc-hero-lights { position: absolute; inset: 0 0 auto; z-index: -1; height: 70px; }
+.sc-hero .sc-hero-support, .sc-hero .sc-hero-lead { color: var(--tinta); }
+.sc-hero .sc-hero-actions .btn-secondary { background: var(--superficie); }
+.sc-hero .sc-live { background: var(--superficie); }
+
+.sc-collage { gap: 26px 16px; padding-top: 14px; }
+.sc-tile { padding: 8px 8px 26px; border-radius: 10px; background: var(--papel-foto); box-shadow: var(--vida-sombra-alta); transform-origin: 50% -12px; }
+.sc-tile .photo { border-radius: 5px; box-shadow: none; aspect-ratio: 1; }
+.sc-tile:nth-child(even) { margin-top: 22px; margin-bottom: -22px; }
+.sc-peg { position: absolute; z-index: 3; top: -16px; left: 50%; width: 11px; height: 30px; margin-inline-start: -5px; border-radius: 4px 4px 3px 3px; background: linear-gradient(90deg, var(--manga) 46%, color-mix(in oklab, var(--manga) 66%, var(--grafite)) 46% 54%, var(--manga) 54%); box-shadow: 0 2px 3px color-mix(in oklab, var(--grafite) 30%, transparent); }
+.sc-tile:nth-child(2) .sc-peg { filter: hue-rotate(-60deg); }
+/* the clothes line of each row */
+.sc-tile::before { content: ''; position: absolute; z-index: -1; top: -6px; inset-inline: -8px; height: 2px; background: color-mix(in oklab, var(--tinta) 36%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .sc-tile { animation: sc-sway 4.6s var(--vida-suave) infinite alternate; }
+  .sc-tile:nth-child(2) { animation-duration: 5.4s; animation-delay: -2s; }
+  .sc-tile:nth-child(3) { animation-duration: 5s; animation-delay: -3.4s; }
+  .sc-tile:nth-child(4) { animation-duration: 6s; animation-delay: -1.2s; }
+}
+@media (hover: hover) { .sc-tile:hover { animation-play-state: paused; z-index: 2; } }
+@media (min-width: 760px) { .sc-hero { padding: 84px 36px 130px; } .sc-hero-stage-editorial .sc-collage { max-width: 640px; margin-inline: auto; width: 100%; } }
+@media (min-width: 1200px) { .sc-hero { padding: 92px 44px 150px; border-radius: 40px; } }
+.sc-main > .sc-cards { position: relative; z-index: 1; margin-top: -150px; padding-inline: 14px; }
+@media (min-width: 1200px) { .sc-main > .sc-cards { margin-top: -206px; padding-inline: 28px; } }
+
+/* the day's thread: a bulb slides along it as the chapter goes by, instead of an empty bar */
+.sc-chapter-bar { position: relative; height: 18px; overflow: visible; background: none; max-width: 300px; }
+.sc-chapter-bar::before { content: ''; position: absolute; inset-inline: 0; top: 8px; border-top: 2px dashed var(--linha-forte); }
+.sc-chapter-bar > span { position: relative; width: 100%; height: 100%; background: none; transform: translateX(calc((var(--p, 1) - 1) * (100% - 18px))); }
+[dir='rtl'] .sc-chapter-bar > span { transform: translateX(calc((1 - var(--p, 1)) * (100% - 18px))); }
+.sc-chapter-bar > span::after { content: ''; position: absolute; inset-inline-end: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--manga); box-shadow: 0 0 0 5px color-mix(in oklab, var(--manga) 32%, transparent); }
+
+/* the place kept for "folgali, live" until the visitor gets near it */
+.sc-later { min-height: 760px; }
+.sc-later-ready { display: grid; gap: inherit; }
+.sc-main > .sc-later-ready { gap: 72px; }
+@media (min-width: 960px) { .sc-main > .sc-later-ready { gap: 112px; } }
+.sc-main .pub-communities ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.sc-main .pub-communities li { border-radius: 22px; padding: 10px 10px 4px; }
+.sc-main .pub-with .photo { aspect-ratio: 16 / 10; margin: 0; }
+
+/* four felt patches instead of four white boxes with a stripe */
+.sc-proof-item { border: 0; border-radius: 26px; padding: 26px 24px; }
+.sc-proof-item[data-kind='lang'] { border-top: 0; background: var(--acao-fundo); }
+.sc-proof-item[data-kind='sign'] { border-top: 0; background: var(--lilas-fundo); }
+.sc-proof-item[data-kind='code'] { border-top: 0; background: var(--menta-fundo); }
+.sc-proof-item[data-kind='limit'] { border-top: 0; background: var(--manga-fundo); }
+.sc-proof-item { position: relative; }
+.sc-proof-item::after { content: ''; position: absolute; inset: 7px; border: 2px dashed color-mix(in oklab, var(--tinta) 13%, transparent); border-radius: 19px; pointer-events: none; }
+.sc-proof-value { color: var(--tinta); }
+.sc-proof-label { color: var(--tinta); }
+
+/* the day ends where it began: under the string of lights */
+.sc-finale { position: relative; isolation: isolate; padding-top: 96px; overflow: clip; }
+.sc-finale > .garland { position: absolute; inset: 0 0 auto; z-index: -1; height: 70px; }
+@media (min-width: 960px) {
+  /* the short list of arrivals shares its column with Luna, asleep, instead of leaving a hole beside the post */
+  .sc-live-grid { align-items: stretch; }
+  .sc-live-activity { position: relative; top: 0; align-content: start; padding-bottom: 210px; background-image: url('/marca/folgali/showcase/luna-nap.webp'); background-repeat: no-repeat; background-position: 50% calc(100% - 14px); background-size: 200px auto; }
+}
+@media (max-width: 359px) { .sc-hero { --hero-fs: 33px; padding-inline: 16px; } }
+/* a real post can be long: here it is a taste, and the tap opens the whole of it */
+.sc-live-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; line-clamp: 9; overflow: hidden; }
+.sc-live-text a { color: inherit; }

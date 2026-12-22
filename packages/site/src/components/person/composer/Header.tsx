@@ -5,14 +5,16 @@
 import Link from 'next/link'
 import { IcMoment, IcPen } from '@/components/folgali/Icons'
 import Portrait from '@/components/Portrait'
-import { PERSON_BODY } from '@/lib/rover/person'
 import type { ComposerTexts } from '@/i18n/composer'
-import { PERSON_TINT } from './types'
+import type { Spec } from '@/lib/types'
+import { personFace } from './types'
 
-export default function ComposerHeader({ ct, id, uid, name, handle, writingAs, kind, moments }: {
+export default function ComposerHeader({ ct, id, uid, face, name, handle, writingAs, kind, moments }: {
   ct: ComposerTexts
   id: string
   uid: string
+  /** the portrait of the person's profile, when the site knows it */
+  face?: Spec | null
   name: string
   handle: string
   /** "Writing as Name (@handle)": read aloud, since the name is already drawn beside the portrait */
@@ -24,7 +26,7 @@ export default function ComposerHeader({ ct, id, uid, name, handle, writingAs, k
   return (
     <header className="cp-head">
       <div className="cp-id">
-        <Portrait ficha={{ corpo: PERSON_BODY, cor: PERSON_TINT, retratoConta: uid }} nome={name} tamanho={44} decorative />
+        <Portrait ficha={face ?? personFace(uid)} nome={name} tamanho={44} decorative />
         <p className="cp-who">
           <strong>{name}</strong>
           <span dir="ltr">@{handle}</span>

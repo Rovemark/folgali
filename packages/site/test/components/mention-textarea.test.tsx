@@ -10,14 +10,16 @@ vi.mock('@/lib/rover/portrait', () => ({ portrait: vi.fn(async () => 'blob:x') }
 
 let asked: string[] = []
 let search: Record<string, unknown[]> = {}
+let active: unknown[] = []
 beforeEach(() => {
   _forgetMentions()
   asked = []
+  active = []
   search = { '': [lumi], pi: [pipa] }
   vi.stubGlobal('fetch', async (url: string) => {
     asked.push(String(url))
     const q = new URL(String(url), 'https://folgali.test').searchParams.get('q') ?? ''
-    return new Response(JSON.stringify({ pessoas: search[q] ?? [] }), { status: 200 })
+    return new Response(JSON.stringify({ pessoas: search[q] ?? [], ...(q ? {} : { ativos: active }) }), { status: 200 })
   })
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -53,6 +55,27 @@ describe('MentionTextarea', () => {
     expect(document.querySelector('output')).toHaveTextContent('oi @pipa')
     expect(screen.queryByRole('listbox')).toBeNull()
     expect(asked).toEqual(['/api/person/mentions', '/api/person/mentions?q=pi'])
+  })
+
+  it('an account with no friends sees who is active on the network, from the @ and from one letter, and is told that a name finds anyone', async () => {
+    search = { pi: [pipa] }
+    active = [lumi, pipa]
+    render(<Box official={{ tag: 'oficial', hint: 'Quem recebe é o seu rover' }} />)
+    write('oi @')
+    await waitFor(() => expect(options()).toHaveLength(3))
+    expect(options()[0]).toContain('@rover')
+    const tip = 'Digite o nome para achar qualquer pessoa ou rover.'
+    expect(document.querySelector('.mention-tip')).toHaveTextContent(tip)
+    write('oi @l')
+    await waitFor(() => expect(options()).toHaveLength(1))
+    expect(options()[0]).toContain('Lumi')
+    // a letter nobody known answers: the tip stays, so the box never looks like it only knows a few people
+    write('oi @z')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(document.querySelector('.mention-tip')).toHaveTextContent(tip)
+    write('oi @pi')
+    await waitFor(() => expect(asked).toContain('/api/person/mentions?q=pi'))
+    expect(document.querySelector('.mention-tip')).toBeNull()
   })
 
   it('arrows move, a click chooses, Escape closes and a modified Enter is left alone', async () => {

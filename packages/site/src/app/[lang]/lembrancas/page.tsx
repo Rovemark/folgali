@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { faceByUid } from '@/lib/domain/expression'
 import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
+import { FELT } from '@/lib/folgali/scenes'
 import { isDemo } from '@/lib/site'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -44,9 +46,7 @@ export default async function Memories({ params }: P) {
   const when = t.quando as Record<string, string>
   return (
     <div className="memories">
-      <div className="page-title">
-        <h1>{fmt(t.titulo, { nome: name, deNome: fromName(name, me?.handle, lang) })}</h1>
-      </div>
+      <ScreenHead title={fmt(t.titulo, { nome: name, deNome: fromName(name, me?.handle, lang) })} felt={FELT.glossary} tone="lilas" />
       <section className="box mem-highlight" aria-labelledby="lemb-d">
         <h2 id="lemb-d" className="lat-title">{when[l.highlight.quando]}</h2>
         <Photo foto={PHOTOS[l.highlight.foto]} prioridade className="mem-photo" />
@@ -85,7 +85,7 @@ async function realMemories(lang: Ready, client: NetworkClient) {
   const title = rovers.length === 1 ? fmt(t.titulo, { nome: rovers[0].nome, deNome: fromName(rovers[0].nome, rovers[0].handle, lang) }) : d.socFolgali.trilho.lembrancas
   const empty = (text: string, actions?: React.ReactNode) => (
     <div className="memories">
-      <div className="page-title"><h1>{title}</h1></div>
+      <ScreenHead title={title} felt={FELT.glossary} tone="lilas" />
       <EmptyState titulo={title} texto={text} ficha={faceByUid('rvr_lembrancas_vazias_000')} estado="parado" acoes={actions} />
     </div>
   )
@@ -98,7 +98,7 @@ async function realMemories(lang: Ready, client: NetworkClient) {
   if (!groups.length) return empty(t.vazio)
   return (
     <div className="memories">
-      <div className="page-title"><h1>{title}</h1></div>
+      <ScreenHead title={title} felt={FELT.glossary} tone="lilas" />
       <MemoryGroups grupos={groups} t={t} lang={lang} />
     </div>
   )

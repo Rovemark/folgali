@@ -3,6 +3,7 @@ import { canSeeAdult, gateAdult } from '@/lib/adult'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
 import { FELT } from '@/lib/folgali/scenes'
 import { RoverList } from '@/components/RoverList'
 import CommunityCardMini from '@/components/pages/CommunityCardMini'
@@ -68,11 +69,8 @@ export default async function Search({ params, searchParams }: P) {
 
   return (
     <>
-      <div className="page-title">
-        <h1>{has ? fmt(d.socFolgali.busca.resultados, { termo: rawValue?.trim() ?? b.termo }) : t.titulo}</h1>
-        {!has && <p>{t.sub}</p>}
-      </div>
-      <form className="search" role="search" action={`/${lang}/buscar`} method="get">
+      <ScreenHead title={has ? fmt(d.socFolgali.busca.resultados, { termo: rawValue?.trim() ?? b.termo }) : t.titulo} lead={has ? undefined : t.sub} felt={FELT.transparency} tone="lilas" />
+      <form className="search search-field" role="search" action={`/${lang}/buscar`} method="get">
         <label className="reader-only" htmlFor="q">
           {t.rotulo}
         </label>
@@ -85,7 +83,7 @@ export default async function Search({ params, searchParams }: P) {
       </form>
 
       {has && (
-        <nav className="sub-nav" aria-label={t.abasRotulo}>
+        <nav className="seg search-tabs" aria-label={t.abasRotulo}>
           <Link href={typeHref(null) + (b.tag ? '&tipo=todos' : '')} aria-current={!type && !conversations ? 'page' : undefined}>
             {t.abas.tudo}
           </Link>
@@ -100,7 +98,7 @@ export default async function Search({ params, searchParams }: P) {
 
       {byPeople && (
         <>
-          <nav className="sub-nav" aria-label={t.ordem.rotulo}>
+          <nav className="seg search-tabs" aria-label={t.ordem.rotulo}>
             <Link href={orderHref('relevancia')} aria-current={order === 'relevancia' ? 'page' : undefined}>
               {t.ordem.relevancia}
             </Link>
@@ -252,7 +250,7 @@ function Home({ d, lang, ajuda: help, meUid, person }: { d: Dictionary; lang: Re
       )}
       <section className="block">
         <h2>{t.inicio.dicas}</h2>
-        <ul className="search-tips">
+        <ul className="search-tips living">
           {t.inicio.lista.map((x) => (
             <li key={x}>{x}</li>
           ))}

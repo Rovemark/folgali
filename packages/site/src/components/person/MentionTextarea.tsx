@@ -1,7 +1,7 @@
 'use client'
 
-// A textarea that offers who to mark while an @ is being typed: the people in the conversation, friends and anyone the network
-// search finds, plus the official @rover in the composer. It writes the chosen @ through the input itself, so the form around
+// A textarea that offers who to mark while an @ is being typed: the people in the conversation, friends, who is active now and anyone
+// the network search finds, plus the official @rover in the composer. It writes the chosen @ through the input itself, so the form around
 // it hears an ordinary change and needs nothing else.
 import { useEffect, useId, useImperativeHandle, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react'
 import { IcRover } from '@/components/folgali/Icons'
@@ -11,7 +11,7 @@ import { mentionTexts } from '@/i18n/mention'
 import { isLocale } from '@/lib/i18n-base'
 import { rankPeople, type Markable } from '@/lib/mention-suggest'
 import type { Spec } from '@/lib/types'
-import { lookupMentions } from '@/lib/person/mention-lookup'
+import { lookupMentions, type MentionAnswer } from '@/lib/person/mention-lookup'
 import { insertMention, mentionAtCaret, ROVER_HANDLE } from '@/lib/rover-mention'
 
 const SEARCH_DELAY_MS = 220
@@ -37,7 +37,7 @@ export default function MentionTextarea({ value, lang, near, self, official, ena
   /** true while a chosen @ is being written, so the change it makes does not reopen the list */
   const writing = useRef(false)
   const [at, setAt] = useState<{ start: number; query: string } | null>(null)
-  const [friends, setFriends] = useState<Markable[] | null>(null)
+  const [start, setStart] = useState<MentionAnswer | null>(null)
   const [found, setFound] = useState<{ query: string; list: Markable[] } | null>(null)
   const [active, setActive] = useState(0)
   const typing = at !== null
@@ -46,7 +46,7 @@ export default function MentionTextarea({ value, lang, near, self, official, ena
   useEffect(() => {
     if (!typing) return
     let live = true
-    lookupMentions('').then((list) => live && setFriends(list ?? []))
+    lookupMentions('').then((r) => live && setStart(r))
     return () => {
       live = false
     }
@@ -56,7 +56,7 @@ export default function MentionTextarea({ value, lang, near, self, official, ena
     if (Array.from(query).length < 2 || query.endsWith('.')) return
     let live = true
     const timer = setTimeout(() => {
-      lookupMentions(query).then((list) => live && list && setFound({ query, list }))
+      lookupMentions(query).then((r) => live && r && setFound({ query, list: r.pessoas }))
     }, SEARCH_DELAY_MS)
     return () => {
       live = false
@@ -65,7 +65,7 @@ export default function MentionTextarea({ value, lang, near, self, official, ena
   }, [query])
 
   // the last answer stays on screen while the next one is on its way: the ranking filters it by what is typed now
-  const ranked = at ? rankPeople(query, { near, friends: friends ?? [], found: found?.list }, { self }) : []
+  const ranked = at ? rankPeople(query, { near, friends: start?.pessoas, found: found?.list, active: start?.ativos }, { self }) : []
   const people = ranked.filter((p) => !official || p.handle !== ROVER_HANDLE)
   const showOfficial = !!official && typing && ROVER_HANDLE.startsWith(query) && query !== ROVER_HANDLE
   // a single suggestion equal to what is typed is already written: Enter goes back to being a new line
@@ -74,6 +74,8 @@ export default function MentionTextarea({ value, lang, near, self, official, ena
   const sentenceEnd = query.endsWith('.')
   const options: (Markable | 'official')[] = typing && !complete && !sentenceEnd ? [...(showOfficial ? (['official'] as const) : []), ...people] : []
   const open = options.length > 0
+  // the search needs two letters: until then, say that typing a name finds anyone
+  const tip = typing && !complete && !sentenceEnd && Array.from(query).length < 2
   const nobody = typing && !open && !complete && !sentenceEnd && people.length === 0 && Array.from(query).length >= 2 && found?.query === query
   const current = Math.min(active, Math.max(0, options.length - 1))
 
@@ -149,10 +151,10 @@ export default function MentionTextarea({ value, lang, near, self, official, ena
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${current}` : undefined}
       />
-      {open && (
-        <div className="mention-suggest">
-          {/* a press anywhere on the list, its scrollbar too, keeps the focus in the box: otherwise the list would close */}
-          <ul className="mention-list" role="listbox" id={listId} aria-label={t.label} onMouseDown={(e) => e.preventDefault()}>
+      {(open || tip) && (
+        // a press anywhere on the list, its scrollbar too, keeps the focus in the box: otherwise the list would close
+        <div className="mention-suggest" onMouseDown={(e) => e.preventDefault()}>
+          {open && <ul className="mention-list" role="listbox" id={listId} aria-label={t.label}>
             {options.map((o, i) => (
               <li
                 key={o === 'official' ? 'official' : o.uid}
@@ -201,12 +203,13 @@ export default function MentionTextarea({ value, lang, near, self, official, ena
                 )}
               </li>
             ))}
-          </ul>
+          </ul>}
+          {tip && <p className="mention-tip">{t.tip}</p>}
         </div>
       )}
       {nobody && <p className="mention-empty fine">{t.none}</p>}
       <p className="reader-only" role="status">
-        {open ? t.count.replace('{n}', String(options.length)) : nobody ? t.none : ''}
+        {open ? `${t.count.replace('{n}', String(options.length))}${tip ? ` ${t.tip}` : ''}` : tip ? t.tip : nobody ? t.none : ''}
       </p>
     </>
   )

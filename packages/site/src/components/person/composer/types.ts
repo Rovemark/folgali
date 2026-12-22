@@ -1,5 +1,7 @@
 // What the composer holds while a person writes: the pictures and the video that were chosen, and what did not get attached after the post
 // was out. Plain data; the screens and the sending code share these shapes.
+import { PERSON_BODY } from '@/lib/rover/person'
+import type { Spec } from '@/lib/types'
 import type { Prepared } from '@/lib/person/media'
 import type { CleanVideo } from '@/lib/person/video'
 import type { VideoReceipt } from '@/lib/person/client'
@@ -17,4 +19,7 @@ export type MissingVideo = { post: string; receipt: VideoReceipt; poster: string
 export const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '')
 
 /** The background of the avatar of a person who has no portrait yet: a mid blue of the theme, so the silhouette shows on light and on dark. */
-export const PERSON_TINT = 'color-mix(in oklab, var(--acao) 70%, var(--superficie))'
+const PERSON_TINT = 'color-mix(in oklab, var(--acao) 70%, var(--superficie))'
+
+/** The face of a person whose profile did not say one: the photo of the Rovemark account, or the drawn avatar. */
+export const personFace = (uid: string): Spec => ({ corpo: PERSON_BODY, cor: PERSON_TINT, acessorios: [], retratoConta: uid })

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import EmptyState from '@/components/EmptyState'
 import { BanNotice, InviteNotice } from '@/components/communities/CommunityNotice'
+import CommunityGate from '@/components/communities/CommunityGate'
 import CommunityHeader from '@/components/communities/CommunityHeader'
 import TopicCard from '@/components/communities/TopicCard'
 import CommunitySide from '@/components/communities/CommunitySide'
@@ -19,6 +20,7 @@ import { statusForFilter } from '@/lib/domain/vocabulary'
 import { dict, isReady } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
 import { load, stateType } from '@/lib/social/load'
+import type { TopicCardData } from '@/lib/social/types'
 import { screenMeta } from '@/lib/seo/meta-screens'
 
 type P = { params: Promise<{ lang: string; id: string }>; searchParams: Promise<{ ordem?: string; categoria?: string; tag?: string; janela?: string; status?: string; etiqueta?: string }> }
@@ -73,6 +75,8 @@ export default async function CommunityPage({ params, searchParams }: P) {
   const team = people.filter((m) => m.papel !== 'membro')
   const bannedAt = using.voce?.banidoEm ?? (record?.ok ? (record.valor.itens.find((r) => r.acao === 'banimento' && typeof r.alvo === 'object' && r.alvo.uid === me?.uid)?.em ?? null) : null)
   const who = whoOf(using.voce)
+  // the conversation a newcomer starts with: the one that got the most replies on this screen
+  const start = list.ok ? [...(list.valor.fixados ?? []), ...list.valor.itens].reduce<TopicCardData | undefined>((a, b) => (b.respostas > (a?.respostas ?? 0) ? b : a), undefined) : undefined
   const canOpen = canInCommunity('postar-topico', who, using.acesso).ok
   const href = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
@@ -86,6 +90,7 @@ export default async function CommunityPage({ params, searchParams }: P) {
     <div className="wide-page com-pagina">
       <CommunityHeader c={using} d={d} lang={lang} aba="conversas" faces={people.slice(0, 5).map((m) => m.rover)} />
       {using.voce?.banido && <BanNotice id={id} d={d} lang={lang} banidoEm={bannedAt} agora={now} />}
+      <CommunityGate c={using} start={start} d={d} lang={lang} />
       <div className="com-grid">
       <section className="stack" aria-labelledby="conversas-t">
         <div className="section-top">

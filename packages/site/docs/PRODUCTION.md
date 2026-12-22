@@ -14,7 +14,7 @@ The old Portuguese names of the variables are still accepted, with a warning in 
 | `FOLGALI_INDEXABLE` | `sim`, only when the operator enables discovery | Makes the editorial catalog eligible in real relay mode. Demo, social, account and private routes stay outside the index. Read at runtime. See [SEO, AEO and GEO](SEO-AEO-GEO.md). |
 | `FOLGALI_BASE_URL` | `https://folgali.com` | canonical address (only `https`, or `http` on localhost) |
 | `FOLGALI_DEMO` | **off** | only `sim` turns on the strip and the demo screens with the HTTP client (a seeded demo relay). Absent in real mode: nothing invented appears (`isDemo()` in `src/lib/site.ts`) |
-| `FOLGALI_LEGAL_EFFECTIVE` | `YYYY-MM-DD` | the date the 1.0-beta legal texts take effect, shown at the top of each legal page. Without it the page says "data a informar" (date to be informed). Set it at build time and in the container |
+| `FOLGALI_LEGAL_EFFECTIVE` | `YYYY-MM-DD` | the date the legal texts take effect, shown at the top of each legal page. Without it the page says "data a informar" (date to be informed). Set it at build time and in the container |
 | `FOLGALI_SESSION_SECRET` | **secret** | cookie seal and token encryption (32+ characters). Without it, "Entrar com a Rovemark" stays "em breve" (`docs/LOGIN.md`) |
 | `FOLGALI_ROVEMARK_API` | `https://api.rovemark.co` | Rovemark's public API |
 | `FOLGALI_ROVEMARK_RETURN` | `https://folgali.com/api/auth/rovemark/callback` | the return registered at Rovemark |

@@ -44,7 +44,7 @@ async function photo(pilot, path, full) {
 
 async function main() {
   // --telas final|real|folgali: the list of screens (scripts/social-screens/<name>.mjs)
-  const { SCREENS } = await import(pathToFileURL(join(here, 'telas-social', `${arg('telas', 'folgali')}.mjs`)).href)
+  const { SCREENS } = await import(pathToFileURL(join(here, 'social-screens', `${arg('telas', 'folgali')}.mjs`)).href)
   await mkdir(OUTPUT, { recursive: true })
   const { LogicaPilot } = require(PILOT)
   const done = []

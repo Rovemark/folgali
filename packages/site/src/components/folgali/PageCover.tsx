@@ -1,22 +1,31 @@
+import type { ReactNode } from 'react'
 import Photo from '@/components/folgali/Photo'
-import { FELT, PAGE_ART, SCENES, type FeltKey, type SceneKey } from '@/lib/folgali/scenes'
+import ScreenHead from '@/components/show/ScreenHead'
+import { FELT, PAGE_ART, SCENES } from '@/lib/folgali/scenes'
 
-/**
- * The illustrated header of a public page: a wide scene photo with a felt icon sitting on its lower edge. Purely decorative (the
- * page title right below says what the page is), so both images carry `alt=""`. Pages pick the art by route id in PAGE_ART.
- */
-export default function PageCover({ scene, felt, priority = true }: { scene: SceneKey; felt: FeltKey; priority?: boolean }) {
+type HeadProps = { id?: string; title: string; lead?: ReactNode }
+
+/** The head of a public page: its cloth and hanging felt when PAGE_ART gives it one, or the plain title. */
+export function HeadOf({ id, title, lead }: HeadProps) {
+  const art = id ? PAGE_ART[id] : undefined
+  if (art) return <ScreenHead title={title} lead={lead} felt={FELT[art.felt]} tone={art.tone} />
   return (
-    <figure className="page-cover" aria-hidden>
-      <Photo foto={SCENES[scene]} alt="" className="page-cover-photo" prioridade={priority} sizes="(min-width: 1100px) 680px, 100vw" />
-      {/* eslint-disable-next-line @next/next/no-img-element -- static felt icon, already a small webp */}
-      <img src={FELT[felt]} alt="" width={320} height={320} className="page-cover-felt" decoding="async" />
-    </figure>
+    <header className="page-title">
+      <h1>{title}</h1>
+      {lead && <p>{lead}</p>}
+    </header>
   )
 }
 
-/** The cover of a route id, or nothing when the page has no art assigned. */
+/**
+ * The wide scene photo of a route id, under the head, or nothing when the page has none. Purely decorative (the title says what the
+ * page is), so it carries `alt=""`.
+ */
 export function CoverOf({ id }: { id: string }) {
-  const art = PAGE_ART[id]
-  return art ? <PageCover scene={art.scene} felt={art.felt} /> : null
+  const scene = PAGE_ART[id]?.scene
+  return scene ? (
+    <figure className="page-cover" aria-hidden>
+      <Photo foto={SCENES[scene]} alt="" className="page-cover-photo" prioridade sizes="(min-width: 1100px) 680px, 100vw" />
+    </figure>
+  ) : null
 }

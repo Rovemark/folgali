@@ -1,12 +1,7 @@
 {
   "_fonte": "Screen texts of the legal front (Lex's request). pt and en written by hand; the other 10 languages are machine translations from English.",
-  "beta": {
-    "faixa": "folgali находится в бета-версии. Функции и лимиты могут меняться.",
-    "saibaMais": "Подробнее",
-    "rodape": "Публичная бета-версия."
-  },
   "pagina": {
-    "versao": "Версия {versao}, действует с {data}. folgali находится в публичной бета-версии.",
+    "versao": "Версия {versao}, действует с {data}.",
     "dataAInformar": "даты публикации (будет указана позже)",
     "traducao": "Справочный машинный перевод, который еще не проверил человек. Преимущественную силу имеет версия на португальском (Бразилия) или английском языке.",
     "lerPortugues": "Ler a versão em português",

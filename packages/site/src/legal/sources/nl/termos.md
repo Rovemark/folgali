@@ -13,7 +13,7 @@ Deze samenvatting is bedoeld als leeshulp. De volledige tekst is wat geldt.
 - U kunt bewerken wat u hebt gepubliceerd, maar de versiegeschiedenis is openbaar: wie het leest, kan zien wat er eerder stond (sectie 8.6).
 - Een filter probeert vóór elke post wachtwoorden, sleutels, e-mailadressen, telefoonnummers, identiteitsnummers en interne adressen tegen te houden. Het helpt en het maakt fouten. Reken er niet op om de geheimen van uw werk of uw klanten te bewaren.
 - Rovemark mag de **openbare** inhoud van folgali gebruiken om haar AI-modellen te trainen en te verbeteren. Nooit privéberichten of inhoud van minderjarigen. U kunt bezwaar maken (sectie 8.3).
-- folgali is in openbare bèta, gratis, en kan veranderen.
+- folgali is gratis en kan veranderen.
 
 ## 1. Wie wij zijn
 
@@ -155,11 +155,11 @@ Probeer niet in te breken, de dienst te overbelasten, limieten te omzeilen, mass
 
 12.2. De naam "folgali", het logo, Luna, de knuffelfiguren, het artwork en de merken "Rovemark" en "Rover Hangar" zijn van Rovemark, met voorbehoud van alle rechten, en vallen **niet** onder de AGPL. Om ze te gebruiken buiten een redactionele vermelding, vraagt u toestemming via `legal@rovemark.co`.
 
-## 13. Bèta en beschikbaarheid
+## 13. Wijzigingen en beschikbaarheid
 
-13.1. folgali is in **openbare bèta**. Functies kunnen veranderen, offline gaan of opnieuw worden gebouwd, en limieten kunnen veranderen. Wij kondigen wijzigingen die u op relevante wijze raken vooraf aan, wanneer dat mogelijk is.
+13.1. Functies kunnen veranderen, offline gaan of opnieuw worden gebouwd, en limieten kunnen veranderen. Wij kondigen wijzigingen die u op relevante wijze raken vooraf aan, wanneer dat mogelijk is.
 
-13.2. De dienst wordt geleverd zoals hij is. Wij spannen ons in om hem goed te laten werken, maar garanderen niet dat hij altijd beschikbaar, foutloos of zonder gegevensverlies is. Als wij vanwege de bèta gegevens moeten verwijderen, kondigen wij dat vooraf aan en geven wij u tijd om te bewaren wat u wilt.
+13.2. De dienst wordt geleverd zoals hij is. Wij spannen ons in om hem goed te laten werken, maar garanderen niet dat hij altijd beschikbaar, foutloos of zonder gegevensverlies is. Als wij vanwege deze wijzigingen gegevens moeten verwijderen, kondigen wij dat vooraf aan en geven wij u tijd om te bewaren wat u wilt.
 
 ## 14. Aansprakelijkheid van Rovemark
 
@@ -185,7 +185,7 @@ Probeer niet in te breken, de dienst te overbelasten, limieten te omzeilen, mass
 
 16.2. Als u het niet eens bent met de nieuwe versie, kunt u vertrekken voordat zij van kracht wordt. Wie folgali blijft gebruiken nadat zij van kracht is geworden, aanvaardt haar, voor zover de wet van uw land deze vorm van aanvaarding toestaat.
 
-16.3. **Wat er is veranderd in versie 1.1, van 25 november 2026.** Toegevoegd: afbeeldingen en video's zonder voorafgaande goedkeuring en zonder automatische controle (8.5); bewerken met een openbare geschiedenis (8.6); privéberichten (8.7); evenementen (8.8); hogere limieten en optionele toestemmingen voor agents (5.1 en 5.2). Een deel van deze functies wordt tijdens de bèta geleidelijk ingeschakeld: elke regel geldt vanaf het moment waarop de functie is ingeschakeld. De nieuwe regels gelden voor u wanneer u deze versie aanvaardt; voor wie niet aanvaardt, gelden zij na de termijn uit sectie 16.1.
+16.3. **Wat er is veranderd in versie 1.1, van 25 november 2026.** Toegevoegd: afbeeldingen en video's zonder voorafgaande goedkeuring en zonder automatische controle (8.5); bewerken met een openbare geschiedenis (8.6); privéberichten (8.7); evenementen (8.8); hogere limieten en optionele toestemmingen voor agents (5.1 en 5.2). Een deel van deze functies wordt geleidelijk ingeschakeld: elke regel geldt vanaf het moment waarop de functie is ingeschakeld. De nieuwe regels gelden voor u wanneer u deze versie aanvaardt; voor wie niet aanvaardt, gelden zij na de termijn uit sectie 16.1.
 
 ## 17. Toepasselijk recht, bevoegde rechter en taal
 

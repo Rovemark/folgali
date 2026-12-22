@@ -68,7 +68,7 @@
 .cp textarea.cp-text:focus-visible { outline: none; }
 /* the list of people opens over what is below the text (the toolbar), it does not push it down */
 .cp-editor .mention-suggest { position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 30; margin: 0; }
-.cp-editor .mention-list { box-shadow: 0 14px 34px color-mix(in oklab, var(--grafite) 22%, transparent), var(--sombra); }
+.cp-editor .mention-suggest { box-shadow: 0 14px 34px color-mix(in oklab, var(--grafite) 22%, transparent), var(--sombra); }
 .cp-editor .mention-empty { position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 30; padding: 10px 12px; border-radius: var(--raio); background: var(--superficie); border: 1px solid var(--linha-forte); }
 
 /* a moment starts with its picture: the whole tile is the button */

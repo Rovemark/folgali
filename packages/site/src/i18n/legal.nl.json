@@ -1,12 +1,7 @@
 {
   "_fonte": "Screen texts of the legal front (Lex's request). pt and en written by hand; the other 10 languages are machine translations from English.",
-  "beta": {
-    "faixa": "folgali is in bèta. Functies en limieten kunnen veranderen.",
-    "saibaMais": "Meer weten",
-    "rodape": "Openbare bèta."
-  },
   "pagina": {
-    "versao": "Versie {versao}, geldig sinds {data}. folgali is in openbare bèta.",
+    "versao": "Versie {versao}, geldig sinds {data}.",
     "dataAInformar": "de publicatie (datum volgt)",
     "traducao": "Informatieve machinevertaling, nog niet door een mens nagelezen. De versie in het Portugees (Brazilië) of het Engels is leidend.",
     "lerPortugues": "Ler a versão em português",

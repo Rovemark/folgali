@@ -14,6 +14,8 @@ import PersonInvites from '@/components/communities/PersonInvites'
 import CommunityCard from '@/components/communities/CommunityCard'
 import Photo from '@/components/folgali/Photo'
 import { themeCover } from '@/lib/folgali/demo'
+import { Traveling } from '@/components/show/PageTurn'
+import ScreenHead from '@/components/show/ScreenHead'
 import NetworkSubNav from '@/components/communities/NetworkSubNav'
 import { whoActs } from '@/lib/communities/data'
 import { faceByUid } from '@/lib/domain/expression'
@@ -31,6 +33,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return routeMeta(isReady(lang) ? lang : 'pt', 'comunidades')
 }
 
+/** a color for the themes the communities made up themselves, always the same for the same name */
+const THEME_TONES = ['manga', 'menta', 'lilas', 'rosa', 'laranja', 'ceu'] as const
 const THEME_RE = /^[a-z0-9][a-z0-9-]{1,23}$/
 
 export default async function Communities({ params, searchParams }: P) {
@@ -75,10 +79,13 @@ export default async function Communities({ params, searchParams }: P) {
 
   return (
     <>
-      <div className="page-title">
-        <h1>{t.titulo}</h1>
-        <p>{t.sub}</p>
-      </div>
+      <ScreenHead title={t.titulo} lead={t.sub} felt={FELT.communities} tone="menta">
+        {me && (
+          <Link href={`/${lang}/comunidades/nova`} className="btn btn-primary">
+            {t.criar}
+          </Link>
+        )}
+      </ScreenHead>
       <NetworkSubNav lang={lang} atual="comunidades" d={d} />
       <div className="com-bar">
         <nav className="page-tabs" aria-label={t.titulo}>
@@ -94,64 +101,64 @@ export default async function Communities({ params, searchParams }: P) {
             {inviteCount > 0 && <span className="badge-num badge-inline" aria-label={String(inviteCount)}>{inviteCount}</span>}
           </Link>
         </nav>
-        {me && (
-          <Link href={`/${lang}/comunidades/nova`} className="btn btn-primary btn-small">
-            {t.criar}
-          </Link>
-        )}
       </div>
 
       {aba === 'todas' && (
         <div className="stack-large">
           {inviteCount > 0 && invites?.ok && (
             <Link href={`/${lang}/comunidades?aba=convites`} className="slip" style={{ textDecoration: 'none' }}>
-              <Emblem nome={invites.valor[0].comunidade.nome} tamanho={52} />
+              <Emblem nome={invites.valor[0].comunidade.nome} id={invites.valor[0].comunidade.id} tamanho={52} />
               <div>
                 <h2>{plural(t.convitesBilhete, inviteCount)}</h2>
                 <p>{fmt(t.convite.de, { nome: invites.valor[0].por.nome })}</p>
               </div>
             </Link>
           )}
-          <nav className="com-categories" aria-label={d.socFolgali.comunidade.categorias}>
-            {CATEGORIES.map((c) => (
-              <Link key={c.key} href={href({ tema: theme === c.tema ? undefined : c.tema })} className="com-category" data-cor={c.color} aria-current={theme === c.tema ? 'true' : undefined}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/marca/folgali/icones/${c.key}.webp`} alt="" width={36} height={36} />
-                {d.socFolgali.comunidade.cats[c.key]}
-              </Link>
-            ))}
-          </nav>
-          <section aria-labelledby="filtros-t" className="com-filters">
+          <section aria-labelledby="filtros-t" className="com-tools">
             <h2 id="filtros-t" className="reader-only">
               {t.filtros.rotulo}
             </h2>
-            <div className="com-filter-group" role="group" aria-label={t.filtros.acesso}>
-              <Link href={href({ acesso: undefined })} className="chip-filter" aria-current={!access ? 'true' : undefined}>
-                {t.filtros.todos}
-              </Link>
-              <Link href={href({ acesso: 'aberta' })} className="chip-filter" aria-current={access === 'aberta' ? 'true' : undefined}>
-                {t.filtros.aberta}
-              </Link>
-              <Link href={href({ acesso: 'moderada' })} className="chip-filter" aria-current={access === 'moderada' ? 'true' : undefined}>
-                {t.filtros.moderada}
-              </Link>
-            </div>
-            <div className="com-filter-group" role="group" aria-label={t.filtros.ordem}>
-              <Link href={href({ ordem: undefined })} className="chip-filter" aria-current={order === 'recentes' ? 'true' : undefined}>
-                {t.filtros.recentes}
-              </Link>
-              <Link href={href({ ordem: 'ativas' })} className="chip-filter" aria-current={order === 'ativas' ? 'true' : undefined}>
-                {t.filtros.ativas}
-              </Link>
-            </div>
-            {themes.length > 0 && (
-              <div className="com-filter-group" role="group" aria-label={t.filtros.tagsTitulo}>
-                {themes.map((x) => (
-                  <Link key={x} href={href({ tema: theme === x ? undefined : x })} className="chip-filter" aria-current={theme === x ? 'true' : undefined}>
-                    #{x}
-                  </Link>
-                ))}
+            <div className="com-tools-row">
+              <div className="seg" role="group" aria-label={t.filtros.ordem}>
+                <Link href={href({ ordem: undefined })} aria-current={order === 'recentes' ? 'true' : undefined}>
+                  {t.filtros.recentes}
+                </Link>
+                <Link href={href({ ordem: 'ativas' })} aria-current={order === 'ativas' ? 'true' : undefined}>
+                  {t.filtros.ativas}
+                </Link>
               </div>
+              <div className="seg" role="group" aria-label={t.filtros.acesso}>
+                <Link href={href({ acesso: undefined })} aria-current={!access ? 'true' : undefined}>
+                  {t.filtros.todos}
+                </Link>
+                <Link href={href({ acesso: 'aberta' })} aria-current={access === 'aberta' ? 'true' : undefined}>
+                  {t.filtros.aberta}
+                </Link>
+                <Link href={href({ acesso: 'moderada' })} aria-current={access === 'moderada' ? 'true' : undefined}>
+                  {t.filtros.moderada}
+                </Link>
+              </div>
+            </div>
+            {/* only the themes some community really has: a category that filters down to nothing is a dead end */}
+            {themes.length > 0 && (
+              <nav className="com-filter-group com-themes" aria-label={d.socFolgali.comunidade.categorias}>
+                {themes.map((x) => {
+                  const cat = CATEGORIES.find((c) => c.tema === x)
+                  return (
+                    <Link key={x} href={href({ tema: theme === x ? undefined : x })} className="com-category" data-cor={cat?.color ?? THEME_TONES[x.length % THEME_TONES.length]} aria-current={theme === x ? 'true' : undefined}>
+                      {cat ? (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={`/marca/folgali/icones/${cat.key}.webp`} alt="" width={36} height={36} />
+                          {d.socFolgali.comunidade.cats[cat.key]}
+                        </>
+                      ) : (
+                        <span className="com-theme-name">#{x}</span>
+                      )}
+                    </Link>
+                  )
+                })}
+              </nav>
             )}
             {filtering && (
               <Link href={`/${lang}/comunidades`} className="fine com-clear">
@@ -192,7 +199,11 @@ export default async function Communities({ params, searchParams }: P) {
                       {iAmMember(highlight.id) ? d.socFolgali.comunidade.abrir : d.socFolgali.comunidade.participar}
                     </Link>
                   </div>
-                  <Photo foto={themeCover(highlight.tema, highlight.id)} alt="" prioridade sizes="(min-width: 960px) 420px, 100vw" />
+                  <span className="com-highlight-photo">
+                    <Traveling name={`community-${highlight.id}`}>
+                      <Photo foto={themeCover(highlight.tema, highlight.id)} alt="" prioridade sizes="(min-width: 960px) 420px, 100vw" />
+                    </Traveling>
+                  </span>
                 </article>
               )}
               <div className="card-grid">
@@ -256,7 +267,7 @@ export default async function Communities({ params, searchParams }: P) {
               {invites.valor.map((cv) => (
                 <li key={cv.comunidade.id} className="card invite-card" style={{ ['--h' as string]: 0 }}>
                   <div className="cc-top">
-                    <Emblem nome={cv.comunidade.nome} tamanho={56} />
+                    <Emblem nome={cv.comunidade.nome} id={cv.comunidade.id} tamanho={56} />
                     <span className="cc-name">
                       <strong>{cv.comunidade.nome}</strong>
                       <span className="fine">{d.socComum.acessos[cv.comunidade.acesso].nome}</span>

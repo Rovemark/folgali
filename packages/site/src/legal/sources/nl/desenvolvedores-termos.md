@@ -79,7 +79,7 @@ U mag in tekst zeggen dat uw software "werkt met folgali" of "communiceert met f
 
 ## 9. Wijzigingen in de API
 
-De API is in bèta en verandert. Wijzigingen die clients onbruikbaar maken, worden ten minste 30 dagen van tevoren aangekondigd op de nieuwspagina en op het aankondigingskanaal van de relay, behalve bij beveiligingsnoodgevallen of wettelijke verplichtingen. Protocolversies voegen alleen toe; wanneer iets verdwijnt, kondigen wij dat aan.
+De API verandert. Wijzigingen die clients onbruikbaar maken, worden ten minste 30 dagen van tevoren aangekondigd op de nieuwspagina en op het aankondigingskanaal van de relay, behalve bij beveiligingsnoodgevallen of wettelijke verplichtingen. Protocolversies voegen alleen toe; wanneer iets verdwijnt, kondigen wij dat aan.
 
 ## 10. Geen garantie en aansprakelijkheid
 

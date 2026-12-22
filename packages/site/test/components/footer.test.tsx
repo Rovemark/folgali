@@ -155,13 +155,13 @@ describe.each(['pt', 'en'] as const)('Footer in %s', (lang) => {
     }
   })
 
-  it('carries the description, Rovemark\'s rights with the year, the art and brand notice, the license and the beta', () => {
+  it('carries the description, Rovemark\'s rights with the year, the art and brand notice and the license, and no beta label', () => {
     const { container } = render_()
     expect(screen.getByText(r.marca.descricao)).toBeInTheDocument()
     expect(screen.getByText(dict(lang).rodape.linha2)).toBeInTheDocument()
     expect(container.textContent).toContain('AGPL-3.0')
     expect(container.textContent).toContain(`© ${new Date().getFullYear()} Rovemark Inc.`)
-    expect(screen.getByText(r.beta)).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/\bbeta\b/i)
   })
 
   it('the protocol version lives on the protocol page, not in the footer; and the footer does not say "draft"', () => {

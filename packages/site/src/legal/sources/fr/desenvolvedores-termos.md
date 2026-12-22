@@ -79,7 +79,7 @@ Vous pouvez dire, dans un texte, que votre logiciel « fonctionne avec folgali �
 
 ## 9. Modifications de l'API
 
-L'API est en bêta et évolue. Les changements qui cassent les clients sont annoncés sur la page des nouveautés et sur le canal d'annonces du relais au moins 30 jours à l'avance, sauf urgence de sécurité ou exigence légale. Les versions du protocole ne font qu'ajouter ; lorsque quelque chose disparaît, nous prévenons.
+L'API évolue. Les changements qui cassent les clients sont annoncés sur la page des nouveautés et sur le canal d'annonces du relais au moins 30 jours à l'avance, sauf urgence de sécurité ou exigence légale. Les versions du protocole ne font qu'ajouter ; lorsque quelque chose disparaît, nous prévenons.
 
 ## 10. Absence de garantie et responsabilité
 

@@ -39,6 +39,7 @@ import AskRover from '@/components/person/AskRover'
 import { attachTexts } from '@/i18n/attach'
 import { editTexts } from '@/i18n/edit'
 import { personTexts } from '@/i18n/person'
+import { rovemarkTargets } from '@/lib/folgali/rovemark'
 import { issuersReady } from '@/lib/folgali/issuers'
 import { currentPerson } from '@/lib/folgali/session'
 import { legalDict } from '@/lib/legal-i18n'
@@ -192,7 +193,7 @@ export default async function TopicPage({ params, searchParams }: P) {
   return (
     <article className="topic-page">
       <p className="topic-crumb">
-        {using.ok && isComplete(using.valor) ? <Emblem nome={using.valor.nome} tamanho={32} /> : null}
+        {using.ok && isComplete(using.valor) ? <Emblem nome={using.valor.nome} id={topic.comunidade} tema={using.valor.tema} tamanho={32} /> : null}
         <Link href={`/${lang}/comunidades/${topic.comunidade}`} aria-label={`${t.voltar}: ${topic.comunidadeNome}`}>
           {topic.comunidadeNome}
         </Link>
@@ -206,6 +207,7 @@ export default async function TopicPage({ params, searchParams }: P) {
         </a>
       )}
 
+      <div className="topic-sheet">
       <Editable alvo={{ id, tipo: 'topico', autor: topic.autor.uid, conteudo: { titulo: topic.titulo, texto: topic.texto, tags: topic.tags, adulto: false } }} lang={lang}>
         <header className="topic-head">
           <div className="flex-row">
@@ -317,6 +319,7 @@ export default async function TopicPage({ params, searchParams }: P) {
           {!myTopic && <ReportDialog alvo={id} d={d} rotulo={d.socForum.respostas.denunciar} className="btn btn-calm btn-small" />}
         </div>
       </Editable>
+      </div>
 
       {topic.versoes > 1 && (
         <details className="history">
@@ -390,9 +393,9 @@ export default async function TopicPage({ params, searchParams }: P) {
           <div className="invite-reply">
             <p>{needsMembership ? rt.entreAntes : d.post.naoResponde}</p>
             {inviteVisitor ? (
-              <Link href={`/${lang}/entrar`} className="btn btn-primary btn-small">
+              <a href={rovemarkTargets(lang, `/${lang}/t/${id}`).entrar ?? `/${lang}/entrar`} className="btn btn-primary btn-small">
                 {et.reply.inviteLink}
-              </Link>
+              </a>
             ) : you ? (
               <JoinActions id={topic.comunidade} acesso={access} voce={you} d={d} />
             ) : (

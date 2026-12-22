@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import CancelRequest from '@/components/person/CancelRequest'
 import SignInInvite from '@/components/person/SignInInvite'
+import ScreenHead from '@/components/show/ScreenHead'
+import { FELT } from '@/lib/folgali/scenes'
 import SocialText from '@/components/social/SocialText'
 import { roverAskTexts } from '@/i18n/rover-ask'
 import { issuersReady } from '@/lib/folgali/issuers'
@@ -39,12 +41,9 @@ export default async function RoverRequests({ params }: P) {
   const now = new Date()
   return (
     <div className="wide-page requests">
-      <div className="page-title">
-        <h1>{t.pageTitle}</h1>
-        <p>{t.pageIntro}</p>
-      </div>
+      <ScreenHead title={t.pageTitle} lead={t.pageIntro} felt={FELT.stepOwner} tone="menta" />
       {!person ? (
-        signIn ? <SignInInvite lang={lang} href={signIn} /> : null
+        signIn ? <SignInInvite lang={lang} href={signIn} /> : <p className="callout">{t.empty}</p>
       ) : (
         <>
           {list.some((p) => p.estado === 'na-fila') && <p className="callout callout-notice">{t.queued}</p>}

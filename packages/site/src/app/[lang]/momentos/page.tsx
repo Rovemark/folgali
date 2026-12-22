@@ -3,6 +3,8 @@ import { momentTexts } from '@/i18n/moment'
 import type { Metadata } from 'next'
 import { faceByUid } from '@/lib/domain/expression'
 import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
+import { FELT } from '@/lib/folgali/scenes'
 import ErrorState from '@/components/social/ErrorState'
 import { imageName } from '@/components/NetworkImage'
 import { legalDict } from '@/lib/legal-i18n'
@@ -93,8 +95,7 @@ async function realMoments(lang: Ready, client: NetworkClient, now: Date, initia
     const r = legalDict(lang).real
     return (
       <div className="wide-page">
-        <div className="page-title"><h1>{d.socFolgali.momentos.titulo}</h1></div>
-        {create}
+        <ScreenHead title={d.socFolgali.momentos.titulo} felt={FELT.press} tone="laranja">{create}</ScreenHead>
         {read.ok ? (
           <EmptyState titulo={r.momentosTitulo} texto={r.momentosTexto} ficha={faceByUid('rvr_momentos_vazios_00000')} estado="parado" acoes={<a className="btn btn-secondary" href={`/${lang}/linha`}>{d.socFolgali.feed.titulo}</a>} />
         ) : (

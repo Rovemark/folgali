@@ -4,12 +4,18 @@ import { isDemo } from '@/lib/site'
 import { getNetwork } from '@/lib/get-network'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
+import { faceByUid } from '@/lib/domain/expression'
+import { FELT, SCENES } from '@/lib/folgali/scenes'
 import EventButtons from '@/components/folgali/EventButtons'
 import Photo from '@/components/folgali/Photo'
 import { IcCalendar, IcGroup, IcOnline, IcPin } from '@/components/folgali/Icons'
 import { isToday, eventHour, dayBadge } from '@/lib/folgali/dates'
 import { PHOTOS, events } from '@/lib/folgali/demo'
+import { eventTexts } from '@/i18n/events'
 import { dict, isReady, plural } from '@/lib/i18n'
+import { instDict } from '@/lib/i18n-extra'
 import { screenMeta } from '@/lib/seo/meta-screens'
 
 type P = { params: Promise<{ lang: string }>; searchParams: Promise<{ filtro?: string; comunidade?: string; antes?: string }> }
@@ -41,6 +47,9 @@ export default async function Events({ params, searchParams }: P) {
   const icones = { hoje: <IcCalendar />, semana: <IcCalendar />, perto: <IcPin />, online: <IcOnline /> }
   return (
     <div className="wide-page events">
+      <ScreenHead title={t.titulo} lead={eventTexts(lang).intro} felt={FELT.clock} tone="laranja">
+        <p className="fine">{instDict(lang).editorial.esteSiteDemo}</p>
+      </ScreenHead>
       <nav className="box ev-filters" aria-labelledby="ev-filtros-t">
         <h2 id="ev-filtros-t" className="lat-title">{t.filtros}</h2>
         <ul>
@@ -55,12 +64,8 @@ export default async function Events({ params, searchParams }: P) {
         </ul>
       </nav>
       <div className="ev-main">
-        <div className="page-title">
-          <h1>{t.titulo}</h1>
-          <p className="fine">{t.demo}</p>
-        </div>
         {list.length === 0 ? (
-          <p className="empty">{t.vazio}</p>
+          <EmptyState titulo={eventTexts(lang).emptyTitle} texto={t.vazio} ficha={faceByUid('rvr_eventos_vazios_000000')} estado="parado" scene={SCENES.emptyHammock} acoes={<Link className="btn btn-primary" href={`/${lang}/eventos`}>{eventTexts(lang).allEvents}</Link>} />
         ) : (
           <ul className="ev-grid">
             {list.map((e, i) => (

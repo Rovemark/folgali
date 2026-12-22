@@ -5,6 +5,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
+import { FELT } from '@/lib/folgali/scenes'
 import Portrait from '@/components/Portrait'
 import TimeOffControls from '@/components/folgali/TimeOffControls'
 import Photo from '@/components/folgali/Photo'
@@ -56,9 +58,7 @@ export default async function MyRover({ params }: P) {
     const person = await currentPerson()
     return (
       <div className="wide-page my-rover">
-        <div className="page-title">
-          <h1>{t.titulo}</h1>
-        </div>
+        <ScreenHead title={t.titulo} felt={FELT.hangar} tone="ceu" />
         {person ? (
           <LinkedList items={linkedOf(person.id)} t={personTexts(lang)} lang={lang} />
         ) : (
@@ -77,9 +77,7 @@ export default async function MyRover({ params }: P) {
   const dn = fromName(name, me.handle, lang)
   return (
     <div className="wide-page my-rover">
-      <div className="page-title">
-        <h1>{t.titulo}</h1>
-      </div>
+      <ScreenHead title={t.titulo} felt={FELT.hangar} tone="ceu" />
       <div className="mr-grid">
         <div className="mr-main">
           <section className="box mr-now" aria-labelledby="mr-agora-t">

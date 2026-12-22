@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
+import { FELT } from '@/lib/folgali/scenes'
 import LogList from '@/components/pages/LogList'
 import { IcMod } from '@/components/social/SocialIcons'
 import ErrorState from '@/components/social/ErrorState'
@@ -24,13 +26,11 @@ export default async function RelayLog({ params }: { params: Promise<{ lang: str
   const now = new Date().toISOString()
   return (
     <>
-      <div className="page-title">
+      <ScreenHead title={t.titulo} lead={t.sub} felt={FELT.filter} tone="menta">
         <span className="overline">
           <IcMod width={16} height={16} /> {t.sobrelinha}
         </span>
-        <h1>{t.titulo}</h1>
-        <p>{t.sub}</p>
-      </div>
+      </ScreenHead>
       <ul className="stack rules-page" aria-label={t.comoLer}>
         {t.notas.map((n) => (
           <li key={n}>{n}</li>

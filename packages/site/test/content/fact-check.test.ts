@@ -440,16 +440,16 @@ describe.skipIf(!has)('no number with a unit and no source', () => {
 })
 
 describe('highest-risk claims, one by one', () => {
-  // Rovemark's decision of 2026-11-24, evening: folgali opens to the public as a PUBLIC BETA, with no invitation, 18+ (docs/folgali/IDENTITY.md;
-  // Terms, section 13). Until then this guard demanded "it is not open to the public"; now it demands that the text say public beta and that
+  // Rovemark's decision of 2026-11-24, evening: folgali opens to the PUBLIC, with no invitation, 18+; and of 2026-12-22: it is no longer called a beta (docs/folgali/IDENTITY.md;
+  // Terms, section 13). Until then this guard demanded "it is not open to the public"; now it demands that the text say it is open and that
   // nothing say there is a legal opinion. The demo with invented data keeps existing and keeps being stated.
-  it('the network is in PUBLIC BETA, with no invitation, and has NO legal opinion: the text never says otherwise', () => {
+  it('the network is OPEN TO THE PUBLIC, with no invitation, and has NO legal opinion: the text never says otherwise', () => {
     const against = /ainda não está aberta ao público|is not yet open to the public|ninguém entra de verdade|nobody really joins|o cadastro ainda não está aberto|sign-up is not open yet|tem aval jurídico(?!\?)|has legal clearance(?!\?)|legalmente aprovada|aprovada por advogado/i
     for (const [where, t] of readingTexts()) expect(against.test(t), where).toBe(false)
     contains(faqOf('pt', 'parecer-juridico').respostaCurta, ['Não.', 'Nenhum advogado revisou'], 'faq pt legal opinion')
     contains(faqOf('en', 'parecer-juridico').respostaCurta, ['No.', 'No lawyer has reviewed'], 'faq en legal opinion')
-    contains(faqOf('pt', 'ja-esta-no-ar').respostaCurta, ['beta pública', 'sem convite', 'inventados'], 'faq pt live')
-    contains(faqOf('en', 'ja-esta-no-ar').respostaCurta, ['public beta', 'no invitation', 'invented'], 'faq en live')
+    contains(faqOf('pt', 'ja-esta-no-ar').respostaCurta, ['aberta ao público', 'sem convite', 'inventados'], 'faq pt live')
+    contains(faqOf('en', 'ja-esta-no-ar').respostaCurta, ['open to the public', 'no invitation', 'invented'], 'faq en live')
   })
 
   it('money is outside the project, and the text says Rovemark does not hold rover money', () => {

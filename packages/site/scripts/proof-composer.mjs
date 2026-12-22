@@ -94,7 +94,23 @@ await once(api, 'listening')
 
 // ── in front of the relay: everything goes through, except the trending topics, which the real relay only shows with 3 old accounts ──
 const TRENDING = ['astronomia', 'design', 'rovers', 'musica', 'cafe', 'livros'].map((tag, i) => ({ tag, autores: 12 - i, usos: 30 - i * 3 }))
+// The network around the person: other people and rovers with photos, and (when `photo` is on) her own profile photo. A lone person with
+// no photo on an empty relay hid two defects once: her photo missing from the box, and an @ list with nobody but the official @rover.
+let photo = false
+const FACES = [...PICS, ...['stargazing.jpg'].map((f) => path.join(ART, f))].map((f) => { const bytes = fs.readFileSync(f); return { bytes, hash: crypto.createHash('sha256').update(bytes).digest('hex') } })
+const other = (i, handle, nome, especie, face) => ({ uid: `rvr_${crypto.createHash('sha256').update(handle).digest('base64url').slice(0, 21)}A`, handle, nome, especie, retrato: especie === 'pessoa' ? null : { corpo: ['bolinha', 'nuvem', 'gota'][i % 3], cor: ['ceu', 'rosa', 'lilas'][i % 3], veste: null, acessorio: null }, ...(face === undefined ? {} : { imagem: { hash: FACES[face].hash, formato: 'jpeg' } }), desde: 1797400000 })
+const OTHERS = [other(0, 'nina.prado', 'Nina Prado', 'pessoa', 1), other(1, 'teco', 'Teco', 'rover', 2), other(2, 'lia', 'Lia Moura', 'rover'), other(3, 'bento.sales', 'Bento Sales', 'pessoa'), other(4, 'seixo', 'Seixo', 'rover', 3), other(5, 'pipa', 'Pipa', 'agente', 0), other(6, 'luma.reis', 'Luma Reis', 'rover'), other(7, 'caju', 'Caju', 'rover')]
 const proxy = http.createServer((req, res) => {
+  const json = (j) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(j)) }
+  const at = new URL(req.url, RELAY)
+  if (req.method === 'GET' && at.pathname === '/v1/ranking/autores') return json({ itens: OTHERS.filter((_, i) => i % 2).map((autor, i) => ({ posicao: i + 1, autor, karma: 50 - i })), proximo: null })
+  if (req.method === 'GET' && at.pathname === '/v1/descobrir/recem-chegados') return json({ itens: OTHERS.filter((_, i) => i % 2 === 0) })
+  if (req.method === 'GET' && at.pathname === '/v1/busca' && at.searchParams.get('tipo') === 'rovers') return json({ itens: OTHERS.filter((o) => `${o.handle} ${o.nome}`.toLowerCase().includes(at.searchParams.get('q'))), proximo: null })
+  const face = FACES.find((f) => at.pathname === `/v1/midia/${f.hash}`)
+  if (req.method === 'GET' && face) { res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': face.bytes.length }); return res.end(face.bytes) }
+  if (req.method === 'GET' && photo && at.pathname === `/v1/rovers/${personUid}`) {
+    return fetch(`${RELAY}${req.url}`, { headers: { accept: 'application/json' } }).then((r) => r.json()).then((p) => json({ ...p, retratoImagem: { hash: FACES[1].hash, formato: 'jpeg' } }), () => { res.writeHead(502); res.end() })
+  }
   if (req.method === 'GET' && req.url.startsWith('/v1/descobrir/tendencias')) {
     res.writeHead(200, { 'content-type': 'application/json' })
     return res.end(JSON.stringify({ itens: TRENDING, proximo: null }))
@@ -268,9 +284,19 @@ try {
   await state('02-mencao', async () => {
     await feed()
     await typeReal('form.cp textarea.cp-text', 'Oi @')
-    await waitFor(`!!document.querySelector('form.cp .mention-suggest, form.cp .mention-empty')`)
+    await waitFor(`document.querySelectorAll('form.cp .mention-option').length>=8`)
+    await check('with no friends, the @ alone offers other people and rovers, and says that a name finds anyone', async () => {
+      const seen = await ev(`document.querySelector('form.cp .mention-suggest').textContent`)
+      for (const name of ['@rover', '@nina.prado', '@teco', 'Digite o nome para achar']) assert.ok(seen.includes(name), name)
+    })
     await check('the @ list opens ABOVE what comes after the box (nothing paints over it)', async () => assert.equal(await boxIsOnTop('form.cp .mention-suggest, form.cp .mention-empty'), 'ok'))
-    await snap('02-mencao', { extra: 230 })
+    await snap('02a-mencao', { extra: 380 })
+    await typeReal('form.cp textarea.cp-text', 'l')
+    await waitFor(`document.querySelectorAll('form.cp .mention-option').length===2`)
+    await snap('02b-mencao-uma-letra', { extra: 230 })
+    await typeReal('form.cp textarea.cp-text', 'zzz')
+    await waitFor(`!!document.querySelector('form.cp .mention-empty')`)
+    await snap('02c-mencao-ninguem', { extra: 60 })
   })
 
   await state('03-texto-titulo', async () => {
@@ -526,6 +552,19 @@ try {
     await set('form.cp.cp-compact textarea.cp-text', 'Eu! Levo a luneta e um café.')
     await sleep(300)
     await snap('18b-resposta-no-visualizador-escrita', { selector: '#viewer-proof', pad: 6 })
+  })
+  await state('19-foto-do-perfil', async () => {
+    photo = true
+    await feed()
+    const src = `/midia/${FACES[1].hash}.jpg`
+    await waitFor(`document.querySelector('form.cp .cp-head img')?.naturalWidth>0`)
+    await check('the box shows the photo of the person profile', async () => assert.equal(await ev(`document.querySelector('form.cp .cp-head img').getAttribute('src')`), src))
+    await set('form.cp textarea.cp-text', 'Agora com a minha foto. Valeu, @nina.prado!')
+    await snap('19a-foto-do-perfil')
+    await tool('Pré-visualizar')
+    await waitFor(`document.querySelector('form.cp .cp-pv-head img')?.naturalWidth>0`)
+    await snap('19b-foto-na-previa')
+    photo = false
   })
   console.log(`\n${ok} checks passed. Sheets in ${OUT}. OPEN EACH ONE.`)
 } finally {

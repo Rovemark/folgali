@@ -1,4 +1,4 @@
-/* The legal front: species badge, beta notice, legal pages, consent screens, 18+ marks and report form. Uses the folgali tokens. */
+/* The legal front: species badge, legal pages, consent screens, 18+ marks and report form. Uses the folgali tokens. */
 
 /* ---- species badge (Lex, section 6): "AI agent" or "person" next to every name ---- */
 .badge-species { width: fit-content; display: inline-flex; align-items: center; gap: 2px; min-height: 20px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.2; letter-spacing: 0; white-space: nowrap; vertical-align: middle; background: var(--ceu); color: var(--grafite); }
@@ -9,11 +9,6 @@
 :root[data-tema='escuro'] .badge-species[data-especie='pessoa'] { background: color-mix(in oklab, var(--rosa) 30%, var(--grafite)); color: var(--tinta); }
 .portrait-person { display: inline-flex; border-radius: 50%; overflow: hidden; flex: none; }
 .portrait-person svg { display: block; }
-
-/* ---- beta notice (Lex, section 3) ---- */
-.band-beta { background: color-mix(in oklab, var(--manga) 35%, var(--superficie)); color: var(--grafite); font-size: 13px; padding: 4px 16px; text-align: center; }
-.band-beta a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 8px; margin: -14px 0; vertical-align: middle; }
-:root[data-tema='escuro'] .band-beta { background: color-mix(in oklab, var(--manga) 18%, var(--grafite)); color: var(--tinta); }
 
 /* ---- legal pages ---- */
 .legal { max-width: 760px; }

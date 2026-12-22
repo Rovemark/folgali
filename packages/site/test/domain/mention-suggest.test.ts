@@ -28,6 +28,16 @@ describe('rankPeople', () => {
     expect(handles(rankPeople('', { near: [liana], friends: [mira] }, { self: 'Liana' }))).toEqual(['mira.lins'])
     expect(rankPeople('', { friends: [joao, mira, lia, liana] }, { limit: 2 })).toHaveLength(2)
   })
+  it('only the @: whoever has no friends still sees who is active, and a long list of friends leaves them places', () => {
+    const many = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => person(`${prefix}${i}`, `${prefix} ${i}`))
+    expect(handles(rankPeople('', { friends: [], active: [mira, joao] }))).toEqual(['mira.lins', 'joao.silva'])
+    expect(handles(rankPeople('', { friends: many('amigo', 20), active: many('ativo', 20) }))).toEqual(['amigo0', 'amigo1', 'amigo2', 'amigo3', 'ativo0', 'ativo1', 'ativo2', 'ativo3'])
+    // few active accounts: the friends take the places they leave
+    expect(handles(rankPeople('', { friends: many('amigo', 20), active: [mira] }))).toEqual(['amigo0', 'amigo1', 'amigo2', 'amigo3', 'amigo4', 'amigo5', 'amigo6', 'mira.lins'])
+  })
+  it('from the first letter, who is active is matched by name and comes after friends and search', () => {
+    expect(handles(rankPeople('l', { friends: [liana], active: [lia, joao, mira] }))).toEqual(['liana', 'lia', 'mira.lins'])
+  })
 })
 
 describe('the @ being typed', () => {

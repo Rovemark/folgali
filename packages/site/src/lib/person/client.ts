@@ -24,6 +24,8 @@ export interface PersonState {
   name: string | null
   /** the body of the current profile object on the relay (null before the first profile) */
   body?: Record<string, unknown> | null
+  /** the portrait the profile page shows (null before the first profile) */
+  face?: Spec | null
   consent: boolean
   /** 0.11.0 part 2: the relay announces `edicao` (the screens offer "Edit" on what is hers) */
   edit?: boolean

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import ScreenHead from '@/components/show/ScreenHead'
 import EmptyState from '@/components/EmptyState'
 import { FELT } from '@/lib/folgali/scenes'
 import FriendsGrid from '@/components/profile/FriendsGrid'
@@ -37,10 +38,7 @@ export default async function Friends({ params }: P) {
   const { cliente: client, ponte: bridge } = getNetwork()
   const me = await bridge.whoAmI()
   const header = (
-    <div className="page-title">
-      <h1>{t.titulo}</h1>
-      <p>{t.sub}</p>
-    </div>
+    <ScreenHead title={t.titulo} lead={t.sub} felt={FELT.friends} tone="rosa" />
   )
   if (!me) {
     const person = await signedInPerson()
@@ -77,7 +75,7 @@ export default async function Friends({ params }: P) {
             <ul className="pf-rows">
               {invites.valor.map((c) => (
                 <li key={c.comunidade.id} className="pf-invite">
-                  <Emblem nome={c.comunidade.nome} tamanho={48} />
+                  <Emblem nome={c.comunidade.nome} id={c.comunidade.id} tamanho={48} />
                   <div className="pf-invite-text">
                     <strong>{c.comunidade.nome}</strong>
                     <small>

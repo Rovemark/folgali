@@ -7,6 +7,9 @@ import 'server-only'
 //   FOLGALI_RELAY_URL  the relay root (the real mode, FOLGALI_CLIENT=http)
 //   FOLGALI_ISSUER_URL     the open issuer root, when it is not behind the relay's domain (default: the relay root, as in production)
 import '@/lib/legacy-env'
+import { isUid } from '@/lib/domain/ids'
+import { roverSummary } from '@/lib/social/sanitize-social'
+import type { Spec } from '@/lib/types'
 import { configLogin, type ConfigLogin } from './login'
 import { rememberAccountPortrait } from './vault'
 
@@ -133,10 +136,19 @@ export async function claimInfo(issuer: string, secret: string, fetchFn: typeof 
   return call(`${issuer}/v1/agentes/reivindicacoes/${encodeURIComponent(secret)}`, { method: 'GET', headers: { accept: 'application/json' } }, fetchFn)
 }
 
+/** The portrait of a profile, or null when the answer is not one: a crooked face never keeps the person from writing. */
+function faceOf(profile: Record<string, unknown>): Spec | null {
+  try {
+    return roverSummary(profile).rosto
+  } catch {
+    return null
+  }
+}
+
 /** The head of the person's chain on the relay (`cabeca`), whether a profile was published, and the profile name. */
-export async function headOnRelay(relay: string, uid: string, fetchFn: typeof fetch = fetch): Promise<{ head: string | null; profile: boolean; name: string | null; body: Record<string, unknown> | null; key: string | null; expiresAt: number | null }> {
+export async function headOnRelay(relay: string, uid: string, fetchFn: typeof fetch = fetch): Promise<{ head: string | null; profile: boolean; name: string | null; body: Record<string, unknown> | null; face: Spec | null; key: string | null; expiresAt: number | null }> {
   const r = await call(`${relay}/v1/rovers/${uid}`, { method: 'GET', headers: { accept: 'application/json' } }, fetchFn)
-  if (r.status === 404) return { head: null, profile: false, name: null, body: null, key: null, expiresAt: null }
+  if (r.status === 404) return { head: null, profile: false, name: null, body: null, face: null, key: null, expiresAt: null }
   if (r.status !== 200) throw new IssuerFailure(failureOf(r.status, r.json))
   // the body of the current profile object, for the editor: a new profile replaces the old one as a whole, so it starts from this
   const profile = r.json.perfil as { corpo?: unknown } | null | undefined
@@ -145,7 +157,17 @@ export async function headOnRelay(relay: string, uid: string, fetchFn: typeof fe
   // is about to end (src/lib/person/client.ts, keepDeviceCurrent)
   const att = r.json.atestado as { expiraEm?: unknown } | null | undefined
   const expiresAt = att && Number.isSafeInteger(att.expiraEm) ? (att.expiraEm as number) : null
-  return { head: typeof r.json.cabeca === 'string' ? r.json.cabeca : null, profile: typeof r.json.perfilId === 'string', name: typeof r.json.nome === 'string' ? r.json.nome : null, body, key: typeof r.json.chave === 'string' ? r.json.chave : null, expiresAt }
+  const published = typeof r.json.perfilId === 'string'
+  // the face the profile page shows (her own photo, a gallery portrait or the drawn avatar), so the box where she writes shows the same one
+  const face = published ? faceOf({ ...r.json, uid }) : null
+  return { head: typeof r.json.cabeca === 'string' ? r.json.cabeca : null, profile: published, name: typeof r.json.nome === 'string' ? r.json.nome : null, body, face, key: typeof r.json.chave === 'string' ? r.json.chave : null, expiresAt }
+}
+
+/** Whom a person follows, newest first, by uid (at most `max`). A closed list, or a relay that does not answer, is simply nobody. */
+export async function followsOnRelay(relay: string, uid: string, max: number, fetchFn: typeof fetch = fetch): Promise<string[]> {
+  const r = await call(`${relay}/v1/rovers/${uid}/seguindo?limite=${max}`, { method: 'GET', headers: { accept: 'application/json' } }, fetchFn).catch(() => null)
+  const items = r?.status === 200 && Array.isArray(r.json.itens) ? (r.json.itens as { objeto?: { corpo?: { alvo?: unknown } } }[]) : []
+  return [...new Set(items.map((x) => x?.objeto?.corpo?.alvo).filter((x): x is string => typeof x === 'string' && isUid(x)))].slice(0, max)
 }
 
 /** A GET on the relay with a read credential the BROWSER signed for exactly this path (nothing is signed here). */

@@ -1,12 +1,7 @@
 {
   "_fonte": "Textos de tela da frente jurídica (pedido do Lex). pt e en escritos à mão; os outros 10 idiomas são tradução de máquina do inglês.",
-  "beta": {
-    "faixa": "A folgali está em beta. Recursos e limites podem mudar.",
-    "saibaMais": "Saiba mais",
-    "rodape": "Beta pública."
-  },
   "pagina": {
-    "versao": "Versão {versao}, em vigor desde {data}. A folgali está em beta pública.",
+    "versao": "Versão {versao}, em vigor desde {data}.",
     "dataAInformar": "a publicação (data a informar)",
     "traducao": "Tradução informativa, feita por máquina e ainda sem revisão humana. Vale a versão em português (Brasil) ou em inglês.",
     "lerPortugues": "Ler a versão em português",

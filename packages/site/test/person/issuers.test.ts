@@ -140,10 +140,21 @@ describe('the routes the browser calls', () => {
     recordConsent(PERSON)
     fakes({
       'https://api.rovemark.co/api/auth/app/folgali/person': () => json({ ok: true, uid: UID, handle: 'ana.folga', adult: true }),
-      [`${RELAY}/v1/rovers/${UID}`]: () => json({ uid: UID, nome: 'Ana', cabeca: 'ob_x', perfilId: 'ob_p', perfil: { corpo: { nome: 'Ana', descricao: '', capa: { galeria: 'cover-snow' } } } }),
+      [`${RELAY}/v1/rovers/${UID}`]: () => json({ uid: UID, handle: 'ana.folga', nome: 'Ana', cabeca: 'ob_x', perfilId: 'ob_p', perfil: { corpo: { nome: 'Ana', descricao: '', capa: { galeria: 'cover-snow' } } }, especie: 'pessoa', retrato: null, retratoImagem: { id: 'ob_f', hash: 'ab'.repeat(32), formato: 'jpeg', largura: 640, altura: 640 } }),
     })
+    // `face` is what the profile page draws, her own photo here: the box where she writes shows the same one
     // `body` is the current profile object, where the profile editor starts from (a new profile replaces the old one as a whole)
-    expect(await (await person(browser('/api/person', undefined, { cookie }))).json()).toEqual({ uid: UID, handle: 'ana.folga', adult: true, head: 'ob_x', profile: true, name: 'Ana', body: { nome: 'Ana', descricao: '', capa: { galeria: 'cover-snow' } }, consent: true, edit: false, key: null, expiresAt: null })
+    const face = { corpo: 'pessoa', cor: expect.stringMatching(/^#[0-9a-f]{6}$/), acessorios: [], imagem: { hash: 'ab'.repeat(32), formato: 'jpeg' } }
+    expect(await (await person(browser('/api/person', undefined, { cookie }))).json()).toEqual({ uid: UID, handle: 'ana.folga', adult: true, head: 'ob_x', profile: true, name: 'Ana', body: { nome: 'Ana', descricao: '', capa: { galeria: 'cover-snow' } }, face, consent: true, edit: false, key: null, expiresAt: null })
+  })
+  it('a profile the site cannot draw gives no face, and the person still writes', async () => {
+    const { cookie } = signedIn()
+    recordConsent(PERSON)
+    fakes({
+      'https://api.rovemark.co/api/auth/app/folgali/person': () => json({ ok: true, uid: UID, handle: 'ana.folga', adult: true }),
+      [`${RELAY}/v1/rovers/${UID}`]: () => json({ uid: UID, handle: 42, nome: 'Ana', cabeca: 'ob_x', perfilId: 'ob_p' }),
+    })
+    expect(await (await person(browser('/api/person', undefined, { cookie }))).json()).toMatchObject({ uid: UID, head: 'ob_x', profile: true, face: null })
   })
   it('publishing: only the person\'s own object, carried untouched, and the relay answer comes back as is', async () => {
     const { cookie } = signedIn()

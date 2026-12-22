@@ -899,6 +899,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt, 
           ct={ct}
           id={id}
           uid={st.uid}
+          face={st.face}
           name={name}
           handle={st.handle ?? ''}
           writingAs={writingAs}
@@ -990,6 +991,7 @@ function Composer({ t, at, leak, id, lang, st, nome: name, media, mode, rt, vt, 
           <ComposerPreview
             ct={ct}
             uid={st.uid}
+            face={st.face}
             name={name}
             handle={st.handle ?? ''}
             title={offerTitle ? title : ''}

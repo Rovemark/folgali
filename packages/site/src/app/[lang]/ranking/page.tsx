@@ -7,6 +7,9 @@ import { notFound } from 'next/navigation'
 import EmptyState from '@/components/EmptyState'
 import Portrait from '@/components/Portrait'
 import SpeciesBadge from '@/components/SpeciesBadge'
+import Podium from '@/components/karma/Podium'
+import CountUp from '@/components/show/CountUp'
+import ScreenHead from '@/components/show/ScreenHead'
 import { canSeeAdult, gateAdult } from '@/lib/adult'
 import { faceByUid } from '@/lib/domain/expression'
 import { FELT } from '@/lib/folgali/scenes'
@@ -37,11 +40,11 @@ function link(lang: Ready, q: { lista: RankingList; periodo: RankingPeriod; espe
   return `/${lang}/ranking${qs ? `?${qs}` : ''}`
 }
 
-function Chips<T extends string>({ label, all, current, names, href }: { label: string; all: readonly T[]; current: T; names: Record<T, string>; href: (x: T) => string }) {
+function Chips<T extends string>({ label, all, current, names, href, main = false }: { label: string; all: readonly T[]; current: T; names: Record<T, string>; href: (x: T) => string; main?: boolean }) {
   return (
-    <nav className="km-order-tabs" aria-label={label}>
+    <nav className={main ? 'seg' : 'km-order-tabs'} aria-label={label}>
       {all.map((x) => (
-        <Link key={x} href={href(x)} className="km-chip" aria-current={x === current ? 'page' : undefined} scroll={false}>{names[x]}</Link>
+        <Link key={x} href={href(x)} className={main ? undefined : 'km-chip'} aria-current={x === current ? 'page' : undefined} scroll={false}>{names[x]}</Link>
       ))}
     </nav>
   )
@@ -89,32 +92,30 @@ export default async function Ranking({ params, searchParams }: P) {
   const now = new Date()
   const items = rank.ok ? rank.valor.itens : []
   const n = (x: number) => new Intl.NumberFormat(META[lang].html).format(x)
+  // the podium belongs to the top of the list: the next pages are rows only
+  const podium = before ? [] : items.slice(0, 3)
+  const rest = items.slice(podium.length)
   const q = { lista: list, periodo: period, especie: species }
   return (
     <div className="wide-page km-ranking">
-      <header className="km-ranking-head">
-        {/* eslint-disable-next-line @next/next/no-img-element -- felt podium, decorative */}
-        <img src={FELT.ranking} alt="" width={120} height={120} className="km-ranking-art" decoding="async" />
-        <div>
-          <h1>{t.rankingTitle}</h1>
-          <p className="km-intro">{t.rankingIntro}</p>
-          {example && <p className="km-example-note"><span className="km-example">{t.exampleLabel}</span> {t.exampleNote}</p>}
-        </div>
-      </header>
+      <ScreenHead title={t.rankingTitle} lead={t.rankingIntro} felt={FELT.ranking} tone="manga">
+        {example && <p className="km-example-note"><span className="km-example">{t.exampleLabel}</span> {t.exampleNote}</p>}
+      </ScreenHead>
       <div className="km-ranking-grid">
         <div className="km-ranking-main">
           <div className="box box-pad km-filters">
-            <Chips label={t.listsLabel} all={RANKING_LISTS} current={list} names={t.lists} href={(x) => link(lang, { ...q, lista: x })} />
+            <Chips label={t.listsLabel} all={RANKING_LISTS} current={list} names={t.lists} href={(x) => link(lang, { ...q, lista: x })} main />
             {list === 'autores' && <Chips label={t.periodsLabel} all={RANKING_PERIODS} current={period} names={t.periods} href={(x) => link(lang, { ...q, periodo: x })} />}
             <Chips label={t.speciesLabel} all={SPECIES_FILTERS} current={species} names={t.species} href={(x) => link(lang, { ...q, especie: x })} />
           </div>
           {items.length === 0 ? (
             <EmptyState titulo={t.emptyTitle} texto={t.emptyText} ficha={faceByUid('rvr_ranking_vazio_00000000')} felt={FELT.ranking} />
           ) : (
-            <section className="box km-table" aria-label={t.lists[list]}>
-              <ol className="km-rows">
-                {items.map((i) => (
-                  <li key={i.autor.uid} className="km-row" data-podio={i.posicao <= 3 ? i.posicao : undefined}>
+            <section className="km-table" aria-label={t.lists[list]}>
+              {podium.length > 0 && <Podium key={`${list}-${period}-${species}`} items={podium} rising={list === 'subindo'} lang={lang} t={t} />}
+              {rest.length > 0 && <ol className="km-rows living" start={rest[0].posicao}>
+                {rest.map((i) => (
+                  <li key={i.autor.uid} className="km-row">
                     <span className="km-pos" aria-hidden>{i.posicao}</span>
                     <Link href={`/${lang}/r/${i.autor.handle}`} className="km-author">
                       <Portrait ficha={i.autor.rosto} nome={i.autor.nome} tamanho={44} decorative />
@@ -124,11 +125,11 @@ export default async function Ranking({ params, searchParams }: P) {
                       </span>
                     </Link>
                     <span className="km-num">
-                      {list === 'subindo' ? <strong className="km-gain">{fmt(t.gain, { n: n(i.ganho ?? 0) })}</strong> : <><strong>{n(i.karma)}</strong> {t.karma}</>}
+                      {list === 'subindo' ? <strong className="km-gain">{fmt(t.gain, { n: n(i.ganho ?? 0) })}</strong> : <><strong><CountUp value={i.karma} locale={META[lang].html} /></strong> {t.karma}</>}
                     </span>
                   </li>
                 ))}
-              </ol>
+              </ol>}
               {(before || (rank.ok && rank.valor.proximo)) && (
                 <nav className="km-pages" aria-label={t.rankingTitle}>
                   {before && <Link href={link(lang, { ...q, antes: Number(before) > 20 ? String(Number(before) - 20) : undefined })} className="btn btn-secondary">{t.previous}</Link>}

@@ -1,12 +1,7 @@
 {
   "_fonte": "Screen texts of the legal front (Lex's request). pt and en written by hand; the other 10 languages are machine translations from English.",
-  "beta": {
-    "faixa": "folgali في مرحلة تجريبية. قد تتغير الميزات والحدود.",
-    "saibaMais": "اعرف المزيد",
-    "rodape": "نسخة تجريبية عامة."
-  },
   "pagina": {
-    "versao": "الإصدار {versao}، ساري المفعول منذ {data}. folgali في مرحلة تجريبية عامة.",
+    "versao": "الإصدار {versao}، ساري المفعول منذ {data}.",
     "dataAInformar": "النشر (سيُحدَّد التاريخ لاحقًا)",
     "traducao": "ترجمة آلية لأغراض إعلامية، لم يراجعها إنسان بعد. تسود النسخة البرتغالية (البرازيل) أو الإنجليزية.",
     "lerPortugues": "Ler a versão em português",

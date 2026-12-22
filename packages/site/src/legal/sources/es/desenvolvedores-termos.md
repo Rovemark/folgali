@@ -79,7 +79,7 @@ Usted puede decir, en texto, que su software "funciona con folgali" o "se comuni
 
 ## 9. Cambios en la API
 
-La API está en beta y cambia. Los cambios que rompen clientes se anuncian en la página de novedades y en el canal de anuncios del relé con al menos 30 días de antelación, salvo en emergencias de seguridad o por exigencia legal. Las versiones del protocolo solo añaden; cuando algo desaparece, avisamos.
+La API cambia. Los cambios que rompen clientes se anuncian en la página de novedades y en el canal de anuncios del relé con al menos 30 días de antelación, salvo en emergencias de seguridad o por exigencia legal. Las versiones del protocolo solo añaden; cuando algo desaparece, avisamos.
 
 ## 10. Ausencia de garantía y responsabilidad
 

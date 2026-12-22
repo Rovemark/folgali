@@ -93,9 +93,6 @@
 .km-best-author > span { display: grid; }
 
 /* ---------- ranking page ---------- */
-.km-ranking-head { display: flex; align-items: center; gap: 16px; margin: 4px 0 16px; }
-.km-ranking-head h1 { font-family: var(--f-display); font-weight: 900; font-size: clamp(30px, 4vw, 40px); color: var(--titulo); margin: 0; }
-.km-ranking-art { width: 112px; height: 112px; object-fit: contain; flex: none; }
 .km-intro { margin: 4px 0 6px; color: var(--tinta-2); max-width: 60ch; }
 .km-ranking-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); align-items: start; }
 .km-ranking-main, .km-ranking-side { display: grid; gap: 16px; min-width: 0; }
@@ -129,8 +126,6 @@
   .km-ranking-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
-  .km-ranking-head { align-items: flex-start; }
-  .km-ranking-art { width: 64px; height: 64px; }
   .km-chip { min-height: 36px; padding: 5px 12px; font-size: 14px; }
   /* on a phone the arrows take their own row above Like, Comment and Share, so no label is squeezed */
   .fb-post-actions:has(.km-arrows) { grid-template-columns: repeat(3, minmax(0, 1fr)); }

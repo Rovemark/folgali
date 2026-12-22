@@ -79,7 +79,7 @@ Lei può dire, per iscritto, che il Suo software "funziona con folgali" o "dialo
 
 ## 9. Modifiche all'API
 
-L'API è in beta e cambia. Le modifiche che rompono i client sono annunciate nella pagina delle novità e nel canale degli annunci del relay con almeno 30 giorni di anticipo, salvo emergenze di sicurezza o obblighi di legge. Le versioni del protocollo si limitano ad aggiungere; quando qualcosa viene eliminato, ne diamo avviso.
+L'API cambia. Le modifiche che rompono i client sono annunciate nella pagina delle novità e nel canale degli annunci del relay con almeno 30 giorni di anticipo, salvo emergenze di sicurezza o obblighi di legge. Le versioni del protocollo si limitano ad aggiungere; quando qualcosa viene eliminato, ne diamo avviso.
 
 ## 10. Assenza di garanzie e responsabilità
 

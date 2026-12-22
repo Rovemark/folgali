@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import EmptyState from '@/components/EmptyState'
+import ScreenHead from '@/components/show/ScreenHead'
 import { IcCalendar, IcPlus, IcOnline } from '@/components/folgali/Icons'
 import ErrorState from '@/components/social/ErrorState'
 import { eventTexts } from '@/i18n/events'
@@ -10,8 +11,9 @@ import { isToday } from '@/lib/events/dates'
 import { eventsOnRelay, listEvents } from '@/lib/events/read'
 import { isEventFilter, type EventCard, type EventFilter, type RelayWhen } from '@/lib/events/types'
 import { issuersReady } from '@/lib/folgali/issuers'
-import { SCENES } from '@/lib/folgali/scenes'
+import { FELT, SCENES } from '@/lib/folgali/scenes'
 import { currentPerson } from '@/lib/folgali/session'
+import { getNetwork } from '@/lib/get-network'
 import { dict, fmt, type Ready } from '@/lib/i18n'
 import { legalDict } from '@/lib/legal-i18n'
 import { load } from '@/lib/social/load'
@@ -42,12 +44,24 @@ export default async function RealEvents({ lang, filtro: filter, comunidade: com
   const { on } = await eventsOnRelay()
   if (!on) {
     const r = legalDict(lang).real
+    // a relay that did not answer is not a relay without events: say which one it is
+    const info = await load(() => getNetwork().cliente.info())
+    if (!info.ok) {
+      return (
+        <div className="wide-page events">
+          <ScreenHead title={t.title} lead={t.intro} felt={FELT.clock} tone="laranja" />
+          <div className="ev-whole">
+            <ErrorState codigo={info.codigo} d={d} lang={lang} noBack />
+          </div>
+        </div>
+      )
+    }
     return (
       <div className="wide-page events">
-        <div className="page-title">
-          <h1>{t.title}</h1>
+        <ScreenHead title={t.title} felt={FELT.clock} tone="laranja" />
+        <div className="ev-whole">
+          <EmptyState titulo={r.eventosTitulo} texto={r.eventosTexto} ficha={faceByUid('rvr_eventos_vazios_000000')} estado="parado" scene={SCENES.emptyHammock} acoes={<a className="btn btn-secondary" href={`/${lang}/comunidades`}>{r.verComunidades}</a>} />
         </div>
-        <EmptyState titulo={r.eventosTitulo} texto={r.eventosTexto} ficha={faceByUid('rvr_eventos_vazios_000000')} estado="parado" scene={SCENES.emptyHammock} acoes={<a className="btn btn-secondary" href={`/${lang}/comunidades`}>{r.verComunidades}</a>} />
       </div>
     )
   }
@@ -67,8 +81,28 @@ export default async function RealEvents({ lang, filtro: filter, comunidade: com
   }
   const icons: Record<EventFilter, React.ReactNode> = { proximos: <IcCalendar />, semana: <IcCalendar />, hoje: <IcCalendar />, online: <IcOnline />, passados: <IcCalendar /> }
   const createHref = `/${lang}/eventos/novo${using ? `?comunidade=${using}` : ''}`
+  const empty = page.ok && items.length === 0
+  const create = writes ? (
+    <Link href={createHref} className="btn btn-primary evr-create">
+      <IcPlus />
+      <span>{t.create}</span>
+    </Link>
+  ) : (
+    <Link href={`/${lang}/entrar`} className="btn btn-primary evr-create">
+      {t.signInToCreate}
+    </Link>
+  )
   return (
     <div className="wide-page events evr-lista">
+      <ScreenHead title={using && comName ? fmt(t.ofCommunity, { nome: comName }) : t.title} lead={t.intro} felt={FELT.clock} tone="laranja">
+        {using && (
+          <p>
+            <Link href={`/${lang}/eventos`}>{t.allEvents}</Link>
+          </p>
+        )}
+        {/* an empty list carries the button itself, inside the scene */}
+        {!empty && create}
+      </ScreenHead>
       <nav className="box ev-filters" aria-labelledby="ev-filtros-t">
         <h2 id="ev-filtros-t" className="lat-title">
           {t.filtersLabel}
@@ -85,35 +119,22 @@ export default async function RealEvents({ lang, filtro: filter, comunidade: com
         </ul>
       </nav>
       <div className="ev-main">
-        <div className="page-title evr-title">
-          <div>
-            <h1>{using && comName ? fmt(t.ofCommunity, { nome: comName }) : t.title}</h1>
-            <p>{t.intro}</p>
-            {using && (
-              <p>
-                <Link href={`/${lang}/eventos`}>{t.allEvents}</Link>
-              </p>
-            )}
-          </div>
-          {writes ? (
-            <Link href={createHref} className="btn btn-primary evr-create">
-              <IcPlus />
-              <span>{t.create}</span>
-            </Link>
-          ) : (
-            <Link href={`/${lang}/entrar`} className="btn btn-secondary evr-create">
-              {t.signInToCreate}
-            </Link>
-          )}
-        </div>
         {!page.ok ? (
           <ErrorState codigo={page.codigo} d={d} lang={lang} noBack />
-        ) : items.length === 0 ? (
-          f === 'proximos' && !before ? (
-            <EmptyState titulo={t.emptyTitle} texto={t.emptyText} ficha={faceByUid('rvr_eventos_vazios_000000')} estado="parado" scene={SCENES.emptyHammock} acoes={writes ? <Link className="btn btn-primary" href={createHref}>{t.create}</Link> : undefined} />
-          ) : (
-            <p className="empty">{f === 'passados' ? t.emptyPast : t.emptyFilter}</p>
-          )
+        ) : empty ? (
+          <EmptyState
+            titulo={t.emptyTitle}
+            texto={f === 'passados' ? t.emptyPast : f === 'proximos' && !before ? t.emptyText : t.emptyFilter}
+            ficha={faceByUid('rvr_eventos_vazios_000000')}
+            estado="parado"
+            scene={f === 'passados' ? SCENES.stargazing : SCENES.festivalNoon}
+            acoes={
+              <>
+                {create}
+                {(f !== 'proximos' || before) && <Link href={href({ filtro: 'proximos' })} className="btn btn-secondary">{t.allEvents}</Link>}
+              </>
+            }
+          />
         ) : (
           <ul className="ev-grid" aria-label={t.filters[f]}>
             {items.map((e, i) => (
