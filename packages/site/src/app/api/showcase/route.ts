@@ -1,4 +1,4 @@
-// "folgali, live" for the public home, fetched by the visitor's browser when the section is about to show. One answer per language is
+// The posts and communities of the public home, fetched by the visitor's browser. One answer per language is
 // kept for a minute, so a busy home page costs the relay a handful of reads. /api/ is closed to crawlers (src/lib/seo/policy.ts).
 import { NextResponse, type NextRequest } from 'next/server'
 import { liveWindow, type LiveWindow } from '@/components/showcase/live-window'

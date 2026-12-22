@@ -1,0 +1,212 @@
+/* folgali · the sky of the home page: one day from the top of the page to its end, and the clotheslines with what is being said
+   Rules:
+   - the color of the sky belongs to the place in the page, never to the scroll, so the text over it always has the same contrast: light ink over
+     the blue of the day and over the night, dark ink over the sunset (light theme);
+   - what floats is moved by SkyMotion.tsx and Clotheslines.tsx (transform only); the base state is the still one;
+   - only palette names and mixes of two of them (test/folgali-design.test.ts). */
+
+.sky-page {
+  --ceu-dia-1: color-mix(in oklab, var(--azul-hangar) 97%, var(--grafite)); --ceu-dia-2: color-mix(in oklab, var(--azul-hangar) 86%, var(--ceu)); --ceu-dia-3: color-mix(in oklab, var(--azul-hangar) 42%, var(--ceu)); --ceu-dia-4: color-mix(in oklab, var(--ceu) 72%, var(--marfim));
+  --tarde-1: color-mix(in oklab, var(--manga) 38%, var(--marfim)); --tarde-2: color-mix(in oklab, var(--laranja) 46%, var(--marfim)); --tarde-3: color-mix(in oklab, var(--rosa) 58%, var(--marfim)); --tarde-4: color-mix(in oklab, var(--lilas) 62%, var(--marfim));
+  --noite-1: color-mix(in oklab, var(--azul-hangar) 46%, var(--grafite)); --noite-2: color-mix(in oklab, var(--azul-hangar) 30%, var(--grafite)); --noite-3: color-mix(in oklab, var(--azul-hangar) 17%, var(--grafite));
+  --tinta-ceu: var(--marfim); --papel-foto: color-mix(in oklab, var(--marfim) 40%, white); --fio: color-mix(in oklab, var(--marfim) 78%, transparent);
+  background: var(--noite-3);
+}
+:root[data-tema='escuro'] .sky-page {
+  --ceu-dia-1: color-mix(in oklab, var(--azul-hangar) 44%, var(--grafite)); --ceu-dia-2: color-mix(in oklab, var(--azul-hangar) 54%, var(--grafite)); --ceu-dia-3: color-mix(in oklab, var(--azul-hangar) 46%, var(--grafite)); --ceu-dia-4: color-mix(in oklab, var(--lilas) 30%, var(--grafite));
+  --tarde-1: color-mix(in oklab, var(--laranja) 24%, var(--grafite)); --tarde-2: color-mix(in oklab, var(--laranja) 30%, var(--grafite)); --tarde-3: color-mix(in oklab, var(--rosa) 28%, var(--grafite)); --tarde-4: color-mix(in oklab, var(--lilas) 34%, var(--grafite));
+  --noite-1: color-mix(in oklab, var(--azul-hangar) 28%, var(--grafite)); --noite-2: color-mix(in oklab, var(--azul-hangar) 18%, var(--grafite)); --noite-3: color-mix(in oklab, var(--azul-hangar) 9%, var(--grafite));
+  --papel-foto: color-mix(in oklab, var(--marfim) 90%, var(--grafite));
+}
+.sky { position: relative; isolation: isolate; margin-top: -76px; }
+.sky-stretch { position: relative; }
+.sky-band { position: relative; }
+.sky-band > .sc-main { gap: 72px; }
+@media (min-width: 960px) { .sky-band > .sc-main { gap: 112px; } }
+.sky-band::before { content: ''; position: absolute; inset: 0 0 -1px; z-index: -3; }
+.sky-band[data-hour='day']::before { background: linear-gradient(180deg in oklab, var(--ceu-dia-1), var(--ceu-dia-2) 38%, var(--ceu-dia-3) 66%, var(--ceu-dia-4)); }
+.sky-band[data-hour='sunset']::before { background: linear-gradient(180deg in oklab, var(--ceu-dia-4), var(--tarde-1) 26%, var(--tarde-2) 52%, var(--tarde-3) 78%, var(--tarde-4)); }
+.sky-band[data-hour='night']::before { background: linear-gradient(180deg in oklab, var(--noite-1), var(--noite-2) 34%, var(--noite-3) 72%, var(--noite-2)); }
+
+/* the bar floats over the sky */
+/* the night goes down to the footer */
+body:has(.sky-page) .footer { margin-top: 0; }
+.sky-page .pub-top { top: 10px; margin: 10px 14px 0; background: none; border: 0; }
+.sky-page .pub-top-inside { min-height: 58px; padding: 5px 8px 5px 14px; border-radius: 22px; background: color-mix(in oklab, var(--superficie) 94%, transparent); box-shadow: 0 10px 30px -14px color-mix(in oklab, var(--grafite) 55%, transparent); }
+@media (min-width: 1000px) { .sky-page .pub-top .brand-logo { height: 44px; } }
+/* on a narrow phone the floating bar gives its room to the name and to the way in; the theme switch is also in the footer */
+@media (max-width: 419px) {
+  .sky-page .pub-top { margin-inline: 8px; }
+  .sky-page .pub-top-inside { padding-inline: 10px 6px; gap: 4px; }
+  .sky-page .pub-top .life-theme { display: none; }
+  .sky-page .pub-top .btn { padding-inline: 14px; font-size: 14px; }
+}
+@media (max-width: 359px) { .sky-page .pub-top .brand-logo { height: 32px; } }
+
+/* ---------- what floats ---------- */
+.sky-clouds { position: absolute; inset: 0; z-index: -1; overflow: clip; overflow-clip-margin: 120px; pointer-events: none; }
+.sky-piece { position: absolute; inset-inline-start: var(--x); top: var(--y); width: max(calc(var(--w) * 1vw), calc(var(--w) * 8px)); will-change: transform; }
+.sky-piece img { display: block; width: 100%; height: auto; }
+.sky-band[data-hour='sunset'] .sky-piece { opacity: 0.82; }
+.sky-band[data-hour='night'] .sky-piece { opacity: 0.11; }
+:root[data-tema='escuro'] .sky-piece { opacity: 0.2; }
+:root[data-tema='escuro'] .sky-band[data-hour='sunset'] .sky-piece { opacity: 0.12; }
+:root[data-tema='escuro'] .sky-band[data-hour='night'] .sky-piece { opacity: 0.08; }
+@media (max-width: 1099px) { .sky-piece[data-wide] { display: none; } }
+
+.sky-path { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+/* once it is down, it is down: nothing of the sun shows under the hills */
+.sky-path-sun { overflow-y: clip; }
+.sky-path img { position: sticky; display: block; width: clamp(84px, 9.5vw, 190px); height: auto; will-change: transform; }
+/* the sun keeps to the margin and, at the end of the day, goes to the middle and down behind the village, bigger on the way. Where the
+   window has no margin for it, it leaves with the morning and comes back for the sunset, so it never shines behind a text */
+.sky-path-sun img {
+  --fim: calc(var(--sky-p, 0) * var(--sky-p, 0) * var(--sky-p, 0) * var(--sky-p, 0) * var(--sky-p, 0) * var(--sky-p, 0) * var(--sky-p, 0) * var(--sky-p, 0)); --lado: -1;
+  top: 15vh; margin-inline-start: calc(100% - clamp(84px, 9.5vw, 190px) - 3vw);
+  transform: translate3d(calc(var(--fim) * var(--lado) * 41vw), calc(var(--sky-p, 0) * 40vh), 0) scale(calc(1 + var(--fim) * 0.6)) rotate(calc(var(--sky-p, 0) * -30deg));
+  filter: drop-shadow(0 0 46px color-mix(in oklab, var(--manga) 80%, transparent));
+}
+[dir='rtl'] .sky-path-sun img { --lado: 1; }
+@media (max-width: 1699px) { .sky-path-sun img { opacity: calc(max(0, min(1, (0.2 - var(--sky-p, 0)) * 14)) + max(0, min(1, (var(--sky-p, 0) - 0.86) * 12))); } }
+.sky-path-moon img { top: 13vh; margin-inline-start: calc(100% - clamp(84px, 9.5vw, 190px) - 2.4vw); transform: translate3d(0, calc((1 - var(--sky-p, 0.4)) * 26vh), 0) rotate(calc(8deg - var(--sky-p, 0.4) * 16deg)); filter: drop-shadow(0 0 50px color-mix(in oklab, var(--marfim) 55%, transparent)); }
+@media (max-width: 1099px) {
+  .sky-path-sun img { opacity: max(0, min(1, (var(--sky-p, 0) - 0.985) * 70)); }
+  .sky-path-moon img { position: relative; top: 14px; width: 66px; margin-inline-start: calc(100% - 84px); transform: none; filter: drop-shadow(0 0 10px color-mix(in oklab, var(--marfim) 40%, transparent)); }
+}
+
+.sky-balloon { position: absolute; z-index: -1; inset-inline-end: 9%; top: 60px; width: clamp(120px, 13vw, 230px); pointer-events: none; will-change: transform; }
+.sky-balloon img { display: block; width: 100%; height: auto; }
+@media (max-width: 1099px) { .sky-balloon { display: none; } }
+@keyframes sky-float { from { translate: 0 -7px; rotate: -1.6deg; } to { translate: 0 9px; rotate: 1.8deg; } }
+@keyframes sky-drift { from { translate: -14px 0; } to { translate: 18px 0; } }
+@keyframes sky-twinkle { from { opacity: 0.95; } to { opacity: 0.25; } }
+@keyframes sky-shoot { 0%, 88% { opacity: 0; transform: translate3d(0, 0, 0) rotate(154deg); } 90% { opacity: 1; } 96%, 100% { opacity: 0; transform: translate3d(-44vw, 21vw, 0) rotate(154deg); } }
+
+/* stars: two sheets of dots that breathe against each other, and one that falls now and then */
+.sky-stars { position: absolute; inset: 0; z-index: -2; overflow: clip; pointer-events: none; --e: var(--marfim); --em: color-mix(in oklab, var(--manga) 70%, var(--marfim)); }
+.sky-stars::before, .sky-stars::after { content: ''; position: absolute; inset: 0; opacity: 0.8; }
+.sky-stars::before {
+  background-size: 420px 380px;
+  background-image: radial-gradient(circle at 12% 18%, var(--e) 1.4px, transparent 2px), radial-gradient(circle at 63% 9%, var(--e) 1px, transparent 1.6px), radial-gradient(circle at 84% 42%, var(--em) 1.7px, transparent 2.3px), radial-gradient(circle at 37% 57%, var(--e) 1px, transparent 1.6px), radial-gradient(circle at 71% 83%, var(--e) 1.3px, transparent 1.9px), radial-gradient(circle at 8% 88%, var(--e) 1px, transparent 1.6px);
+}
+.sky-stars::after {
+  background-size: 610px 540px;
+  background-image: radial-gradient(circle at 22% 31%, var(--em) 1.8px, transparent 2.4px), radial-gradient(circle at 48% 12%, var(--e) 1.1px, transparent 1.7px), radial-gradient(circle at 91% 24%, var(--e) 1.4px, transparent 2px), radial-gradient(circle at 56% 71%, var(--e) 1.6px, transparent 2.2px), radial-gradient(circle at 15% 77%, var(--e) 1px, transparent 1.6px);
+}
+.sky-shooting { position: absolute; right: 8%; top: 12%; width: 150px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--marfim), transparent); opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sky-piece img { animation: sky-drift calc(11s + var(--i) * 2.3s) var(--vida-suave) infinite alternate; }
+  .sky-balloon img { animation: sky-float 4.8s var(--vida-suave) infinite alternate; }
+  .sky-stars::before { animation: sky-twinkle 3.8s ease-in-out infinite alternate; }
+  .sky-shooting { animation: sky-shoot 9s linear 2s infinite; }
+  .sky-stars::after { animation: sky-twinkle 5.2s ease-in-out -2.6s infinite alternate-reverse; }
+}
+
+/* ---------- the village where the day ends ---------- */
+.sky-village { position: relative; display: grid; align-items: end; min-height: clamp(300px, 40vw, 820px); margin-top: -1px; }
+.sky-village::before { content: ''; position: absolute; inset: 0 0 -1px; z-index: -3; background: linear-gradient(180deg in oklab, var(--tarde-4), color-mix(in oklab, var(--rosa) 50%, var(--laranja)) 62%, var(--manga) 88%); }
+:root[data-tema='escuro'] .sky-village::before { background: linear-gradient(180deg in oklab, var(--tarde-4), color-mix(in oklab, var(--rosa) 34%, var(--grafite)) 62%, color-mix(in oklab, var(--laranja) 52%, var(--grafite)) 88%); }
+.sky-village > img { position: relative; display: block; width: 100%; min-height: 220px; height: auto; object-fit: cover; object-position: 50% 100%; margin-bottom: -2px; }
+/* the wool of the hills melts into the night under them */
+.sky-village::after { content: ''; position: absolute; inset: auto 0 -2px; height: 24%; background: linear-gradient(0deg, var(--noite-1), transparent); }
+.sky-village > .garland { position: absolute; inset: 0 0 auto; height: 84px; }
+
+/* ---------- the top: what is being said, on the line ---------- */
+.sky-hero { position: relative; padding: 118px 0 0; }
+.sky-hero-text { display: grid; justify-items: center; gap: 14px; max-width: 1360px; margin-inline: auto; padding-inline: 20px; text-align: center; color: var(--tinta-ceu); }
+.sky-hero-text h1 { font-size: clamp(38px, 5.1vw, 86px); font-weight: 900; line-height: 1; letter-spacing: -0.035em; color: var(--tinta-ceu); text-wrap: balance; }
+:lang(de) .sky-hero-text h1, :lang(nl) .sky-hero-text h1, :lang(ru) .sky-hero-text h1 { font-size: clamp(33px, 4.4vw, 74px); }
+.sky-hero-support { font-size: clamp(18px, 1.5vw, 23px); font-weight: 800; line-height: 1.3; color: var(--tinta-ceu); text-wrap: balance; }
+.sky-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
+.sky-hero-actions .btn { min-height: 50px; padding-inline: 24px; font-size: 17px; }
+.sky-hero-actions .btn-primary { background: var(--manga); color: var(--grafite); border-color: transparent; }
+.sky-hero-actions .btn-secondary { background: color-mix(in oklab, var(--grafite) 22%, transparent); color: var(--tinta-ceu); border-color: transparent; }
+@media (hover: hover) { .sky-hero-actions .btn-primary:hover { background: color-mix(in oklab, var(--manga) 84%, white); } .sky-hero-actions .btn-secondary:hover { background: color-mix(in oklab, var(--grafite) 38%, transparent); } }
+/* what folgali is, for who reads on: under the lines, over the light part of the sky */
+.sky-hero-lead { max-width: 62ch; margin: 34px auto 0; padding-inline: 20px; text-align: center; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.5; color: var(--tinta); text-wrap: pretty; }
+.sky-band[data-hour='day'] > .sc-main { padding-top: 32px; }
+.sky-page .sc-main > .sc-cards { position: relative; z-index: 1; }
+
+.wl { position: relative; margin-top: 30px; }
+.wl-line { position: relative; overflow: clip; overflow-clip-margin: 40px; padding: 14px 0 30px; min-height: 330px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.wl-line:active { cursor: grabbing; }
+.wl-line + .wl-line { margin-top: -14px; }
+.wl-line[data-still] { overflow-x: auto; cursor: auto; user-select: auto; -webkit-user-select: auto; touch-action: auto; }
+.wl-wire { position: absolute; inset-inline: 0; top: 18px; width: 100%; height: max(14px, 2vw); overflow: visible; }
+.wl-wire path { fill: none; stroke: var(--fio); stroke-width: 2.5; }
+.wl-pulley { position: absolute; z-index: 3; top: -4px; width: 44px; height: 44px; border-radius: 50%; border: 5px solid var(--manga); background: conic-gradient(var(--laranja) 0 12%, var(--marfim) 0 25%, var(--laranja) 0 37%, var(--marfim) 0 50%, var(--laranja) 0 62%, var(--marfim) 0 75%, var(--laranja) 0 87%, var(--marfim) 0); box-shadow: 0 5px 12px -4px color-mix(in oklab, var(--grafite) 60%, transparent); transform: rotate(var(--turn, 0deg)); }
+.wl-pulley[data-side='a'] { left: -14px; }
+.wl-pulley[data-side='b'] { right: -14px; }
+.wl-track { display: flex; width: max-content; will-change: transform; }
+.wl-list { display: flex; align-items: flex-start; gap: 0; list-style: none; margin: 0; padding: 0; }
+.wl-list > li { position: relative; flex: none; margin-inline: 13px; padding-top: 14px; transform-origin: 50% 4px; }
+.wl-peg { position: absolute; z-index: 2; top: -5px; left: calc(50% - 6px); width: 12px; height: 32px; border-radius: 4px 4px 3px 3px; background: linear-gradient(90deg, var(--pino) 45%, color-mix(in oklab, var(--pino) 62%, var(--grafite)) 45% 55%, var(--pino) 55%); --pino: var(--manga); box-shadow: 0 2px 3px color-mix(in oklab, var(--grafite) 34%, transparent); }
+.wl-list > li:nth-child(3n + 1) .wl-peg { --pino: var(--rosa); }
+.wl-list > li:nth-child(3n + 2) .wl-peg { --pino: var(--menta); }
+
+.wl-photo { padding: 8px 8px 26px; border-radius: 10px; background: var(--papel-foto); box-shadow: var(--vida-sombra-alta); }
+.wl-photo .photo { display: block; width: 188px; height: 188px; object-fit: cover; border-radius: 5px; pointer-events: none; }
+.wl-post, .wl-talk { display: grid; gap: 10px; align-content: start; border-radius: 22px; padding: 18px 16px 14px; background: var(--superficie); color: var(--tinta); box-shadow: var(--vida-sombra-alta); text-align: start; }
+.wl-post { width: 296px; }
+.wl-talk { width: 372px; padding-top: 16px; }
+a.wl-post:hover, a.wl-talk:hover { text-decoration: none; }
+.wl-line a { transition: box-shadow var(--vida-rapido) ease, translate var(--vida-medio) var(--vida-mola); }
+@media (hover: hover) { .wl-line a:hover { translate: 0 4px; box-shadow: 0 0 0 3px var(--manga), var(--vida-sombra-alta); } }
+.wl-line a:focus-visible { outline: 3px solid var(--manga); outline-offset: 3px; }
+.wl-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wl-who > span { display: grid; line-height: 1.2; min-width: 0; }
+.wl-who strong { font-family: var(--f-display); font-weight: 900; font-size: 17px; }
+.wl-who strong, .wl-who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-who small { font-size: 13px; color: var(--tinta-3); }
+.wl-text { font-size: 16px; line-height: 1.42; overflow-wrap: anywhere; }
+.wl-counts { display: flex; gap: 16px; font-size: 14px; font-weight: 800; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.wl-counts > span { display: inline-flex; align-items: center; gap: 6px; }
+.wl-talk-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--tinta-2); }
+.wl-answer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.wl-answer > :first-child { order: 2; }
+.wl-bubble { justify-self: end; padding: 9px 14px; border-radius: 18px; border-end-end-radius: 5px; background: var(--acao-fundo); font-size: 15px; line-height: 1.36; overflow-wrap: anywhere; }
+.wl-answer + .wl-answer .wl-bubble { background: var(--rosa-fundo); }
+.wl-bubble strong { font-weight: 800; }
+@keyframes wl-pop { from { opacity: 0; transform: translateY(12px) scale(0.86); } }
+@keyframes wl-pegged { from { opacity: 0; transform: translateY(-46px) rotate(-7deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .wl-list > li:not([data-kind='photo']) > :last-child { animation: wl-pegged 620ms var(--vida-mola) both; animation-delay: calc(var(--i) * 60ms); transform-origin: 50% 0; }
+  .wl-list > li:not([data-seen]) .wl-answer { opacity: 0; }
+  .wl-list > li[data-seen] .wl-answer { animation: wl-pop 460ms var(--vida-mola) both; animation-delay: calc(900ms + var(--n) * 900ms); }
+}
+.wl-stop { position: absolute; z-index: 4; inset-inline-end: 18px; bottom: 6px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--superficie); color: var(--tinta); box-shadow: var(--vida-sombra-alta); cursor: pointer; }
+.wl-stop:focus-visible { outline: 3px solid var(--manga); outline-offset: 3px; }
+@media (max-width: 759px) {
+  .sky-hero { padding-top: 112px; }
+  .wl { margin-top: 24px; }
+  .wl-line { min-height: 290px; padding-bottom: 22px; }
+  .wl-list > li { margin-inline: 8px; }
+  .wl-photo .photo { width: 146px; height: 146px; }
+  .wl-post { width: 252px; }
+  .wl-talk { width: 300px; }
+  .wl-text { font-size: 15px; }
+  .wl-pulley { width: 34px; height: 34px; border-width: 4px; top: 1px; }
+}
+
+/* ---------- the sections over each hour ---------- */
+.sky-band[data-hour='sunset'] { --titulo: color-mix(in oklab, var(--azul-hangar) 78%, var(--grafite)); --tinta-2: color-mix(in oklab, var(--grafite) 88%, var(--marfim)); }
+:root[data-tema='escuro'] .sky-band[data-hour='sunset'] { --titulo: var(--marfim); --tinta-2: color-mix(in oklab, var(--marfim) 86%, var(--grafite)); }
+.sky-band[data-hour='sunset'] > .sc-main { padding-block: 72px 40px; }
+.sky-band[data-hour='night'] > .sc-main { padding-block: 72px 88px; }
+@media (max-width: 1099px) { .sky-band[data-hour='night'] > .sc-main { padding-top: 104px; } }
+.sky-band[data-hour='night'] :is(.sc-section-head h2, .sc-booth h2, .sc-proof h2, .pub-communities h2, .sc-finale h2) { color: var(--tinta-ceu); }
+.sky-band[data-hour='night'] :is(.sc-section-lead, .sc-booth-text > p:not(.sc-eyebrow), .sc-finale-text) { color: color-mix(in oklab, var(--marfim) 88%, var(--ceu)); }
+/* the last scene has no box: the string of lights goes from side to side of the window */
+.sky-page .sc-finale, :root[data-tema='escuro'] .sky-page .sc-finale { background: none; border-radius: 0; overflow: visible; padding: 110px 0 24px; }
+.sky-page .sc-finale > .garland { inset-inline: calc(50% - 50vw); width: 100vw; height: 84px; }
+.sky-page .sc-finale .btn-primary { background: var(--manga); color: var(--grafite); }
+.sky-page .sc-finale .btn-calm { background: color-mix(in oklab, var(--marfim) 16%, transparent); color: var(--tinta-ceu); }
+.sky-band[data-hour='night'] .garland-wire { stroke: color-mix(in oklab, var(--marfim) 50%, transparent); }
+.sky-band[data-hour='night'] .garland-cap { fill: color-mix(in oklab, var(--marfim) 62%, var(--grafite)); }
+.sky-page .sc-later { min-height: 520px; }
+
+@media (forced-colors: active) {
+  .wl-post, .wl-talk, .wl-photo, .wl-bubble, .wl-stop { border: 1px solid CanvasText; }
+  .sky-clouds, .sky-path, .sky-stars, .sky-balloon { display: none; }
+}

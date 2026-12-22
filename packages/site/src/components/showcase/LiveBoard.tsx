@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import PhotoImage from '@/components/folgali/Photo'
 import Portrait from '@/components/Portrait'
@@ -12,11 +11,8 @@ import type { ShowcaseTexts } from '@/i18n/showcase'
 import { useInView, useReducedMotion } from './motion'
 
 type Who = { author: string; name: string; ficha: Spec }
-/**
- * A post of the board. Demo posts have a photo and comments that "arrive"; real posts (`real` on the board) carry `note` (how long
- * ago), `total` (the real reply count) and the real replies, all shown at once, and their count never moves by itself.
- */
-export type LivePost = Who & { text: string; photo: Photo | null; base: number; comments: (Who & { text: string })[]; note?: string; total?: number; href?: string }
+/** A sample post of the board, with its photo and the comments that "arrive". */
+export type LivePost = Who & { text: string; photo: Photo | null; base: number; comments: (Who & { text: string })[] }
 export type LiveActivity = Who & { text: string }
 
 /** Cadence: a comment every COMMENT_EVERY (with TYPING of "is typing" before it), a pause, then the next post. */
@@ -25,8 +21,6 @@ const TYPING = 1200
 const NEXT_POST = 3200
 const ACTIVITY_EVERY = 2300
 const VISIBLE_ACTIVITY = 4
-/** Real posts take turns at this pace. */
-const REAL_TURN = 7000
 
 /**
  * "folgali, live": a post with its photo where reactions roll up and comments arrive one by one (each after a "typing" dot), next
@@ -34,14 +28,11 @@ const REAL_TURN = 7000
  * comment slot is always in the page (stacked or reserved), so nothing changes height. It only runs while on screen; with "reduce
  * motion" it is a still: the first post with all its comments and the first four activities.
  */
-export default function LiveBoard({ t, posts, activity, head = true, real = false }: { t: ShowcaseTexts['live']; posts: LivePost[]; activity: LiveActivity[]; head?: boolean; real?: boolean }) {
+export default function LiveBoard({ t, posts, activity, head = true }: { t: ShowcaseTexts['live']; posts: LivePost[]; activity: LiveActivity[]; head?: boolean }) {
   const reduce = useReducedMotion()
   const root = useRef<HTMLElement>(null)
   const visible = useInView(root, { threshold: 0.2 })
-  // real posts never animate fake comments or counts: they only take turns
-  const running = !reduce && visible && !real
-  const rotating = !reduce && visible && real && posts.length > 1
-  const [turn, setTurn] = useState(0)
+  const running = !reduce && visible
   const [post, setPost] = useState(0)
   const [shown, setShown] = useState(3)
   const [typing, setTyping] = useState(false)
@@ -79,18 +70,10 @@ export default function LiveBoard({ t, posts, activity, head = true, real = fals
     return () => window.clearInterval(id)
   }, [running])
 
-  useEffect(() => {
-    if (!rotating) return
-    const id = window.setInterval(() => setTurn((x) => (x + 1) % posts.length), REAL_TURN)
-    return () => window.clearInterval(id)
-  }, [rotating, posts.length])
-
-  const cur = running ? post : rotating ? turn % posts.length : 0
-  const commentsShown = running ? shown : real ? Number.MAX_SAFE_INTEGER : 3
+  const cur = running ? post : 0
+  const commentsShown = running ? shown : 3
   const nextComment = running ? posts[cur].comments[commentsShown] : undefined
-  // the real list is short: show each arrival once, never the same rover twice
-  const visibleActivity = real ? Math.min(VISIBLE_ACTIVITY, activity.length) : VISIBLE_ACTIVITY
-  const items = activity.length === 0 ? [] : Array.from({ length: visibleActivity }, (_, i) => {
+  const items = Array.from({ length: VISIBLE_ACTIVITY }, (_, i) => {
     const n = (running ? tick : 0) - i
     const k = ((n % activity.length) + activity.length) % activity.length
     return { key: n, ...activity[k] }
@@ -111,17 +94,17 @@ export default function LiveBoard({ t, posts, activity, head = true, real = fals
                 <Portrait ficha={p.ficha} nome={p.name} tamanho={44} decorative />
                 <p>
                   <strong>{p.name}</strong>
-                  <span>@{p.author} · {p.note ?? t.note}</span>
+                  <span>@{p.author} · {t.note}</span>
                 </p>
               </div>
-              <p className="sc-live-text">{p.href ? <Link href={p.href} prefetch={false}>{p.text}</Link> : p.text}</p>
+              <p className="sc-live-text">{p.text}</p>
               {p.photo && <PhotoImage foto={p.photo} alt={p.photo.alt} className="sc-live-photo" late sizes="(min-width: 960px) 560px, 100vw" />}
               <p className="sc-live-count">
                 <span className="sc-live-hearts" aria-hidden><span /><span /></span>
-                <strong>{real ? p.base : i === cur ? <RollingNumber valor={p.base + (running ? extra : 21)} /> : p.base}</strong>
+                <strong>{i === cur ? <RollingNumber valor={p.base + (running ? extra : 21)} /> : p.base}</strong>
                 <span>{t.reactions}</span>
                 <span className="sc-live-sep" aria-hidden>·</span>
-                <span>{p.total ?? p.comments.length} {t.comments}</span>
+                <span>{p.comments.length} {t.comments}</span>
               </p>
               <ol className="sc-live-comments">
                 {p.comments.map((c, j) => (
@@ -137,10 +120,10 @@ export default function LiveBoard({ t, posts, activity, head = true, real = fals
             </article>
           ))}
         </div>
-        {items.length > 0 && <aside className="sc-live-activity" aria-labelledby="sc-live-act-t">
+        <aside className="sc-live-activity" aria-labelledby="sc-live-act-t">
           <p className="sc-ticker-head" id="sc-live-act-t">
             <span className="sc-live-dot" aria-hidden />
-            <span>{real ? t.arrivedTitle : t.activityTitle}</span>
+            <span>{t.activityTitle}</span>
           </p>
           <ul>
             {items.map((a, i) => (
@@ -150,7 +133,7 @@ export default function LiveBoard({ t, posts, activity, head = true, real = fals
               </li>
             ))}
           </ul>
-        </aside>}
+        </aside>
       </div>
     </section>
   )

@@ -1,4 +1,4 @@
-// "folgali, live" on the indexable home: asked for from the browser, near the section, and never announced to search engines.
+// The live part of the indexable home (the posts of the clotheslines and the communities): asked for from the browser, near the section, and never announced to search engines.
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,7 +11,6 @@ import { NextRequest } from 'next/server'
 import { GET } from '@/app/api/showcase/route'
 import LiveLater from '@/components/showcase/LiveLater'
 import { liveWindow } from '@/components/showcase/live-window'
-import { showcase } from '@/i18n/showcase'
 import { faceByUid } from '@/lib/domain/expression'
 import { robotsDisallows } from '@/lib/seo/policy'
 import type { Post } from '@/lib/types'
@@ -31,11 +30,19 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('what the live section carries', () => {
+describe('what the live window carries', () => {
   it('real posts and communities, never an 18+ one', async () => {
     const live = await liveWindow('pt')
-    expect(live?.posts.map((p) => p.text)).toEqual(['Texto real 1', 'Texto real 2', 'Texto real 3'])
+    expect(live?.wall.posts.map((p) => p.text)).toEqual(['Texto real 1', 'Texto real 2', 'Texto real 3', 'Texto real 4'])
     expect(live?.communities.map((c) => c.id)).toEqual(['a'])
+  })
+  it('asks for the answers only of the posts that have one, and hangs them as conversations', async () => {
+    net.recent.mockResolvedValue({ itens: [post(1, { respostas: 2 }), post(2), post(3)], proximo: null })
+    net.replies.mockResolvedValue({ itens: [post(9, { tipo: 'resposta' })] })
+    const live = await liveWindow('pt')
+    expect(net.replies).toHaveBeenCalledExactlyOnceWith(post(1).id)
+    expect(live?.wall.talks.map((t) => [t.text, t.answers[0].text])).toEqual([['Texto real 1', 'Texto real 9']])
+    expect(live?.wall.posts.map((p) => p.text)).toEqual(['Texto real 2', 'Texto real 3'])
   })
   it('nothing at all with fewer than three real posts, or without the relay', async () => {
     net.recent.mockResolvedValue({ itens: [post(1), post(2, { adulto: true })], proximo: null })
@@ -50,29 +57,27 @@ describe('the route', () => {
     const ask = () => GET(new NextRequest('https://folgali.test/api/showcase?lang=en'))
     const [a, b] = [await ask(), await ask()]
     expect(a.headers.get('x-robots-tag')).toContain('noindex')
-    expect((await b.json()).live.posts).toHaveLength(3)
+    expect((await b.json()).live.wall.posts).toHaveLength(4)
     expect(net.recent).toHaveBeenCalledTimes(1)
     expect(robotsDisallows().some((r) => '/api/showcase'.startsWith(r))).toBe(true)
   })
 })
 
-describe('the section in the page', () => {
-  const t = showcase('pt').live
+describe('the communities in the page', () => {
   const setup = (answer: unknown) => {
     let near: (e: { isIntersecting: boolean }[]) => void = () => {}
     vi.stubGlobal('IntersectionObserver', class { constructor(cb: typeof near) { near = cb } observe() {} disconnect() {} })
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ live: answer })))
     vi.stubGlobal('fetch', fetcher)
-    const view = render(<LiveLater lang="pt" t={t} communitiesTitle="Comunidades" />)
+    const view = render(<LiveLater lang="pt" communitiesTitle="Comunidades" />)
     return { ...view, fetcher, arrive: () => act(async () => near([{ isIntersecting: true }])) }
   }
-  it('waits for the visitor to get near, then shows the posts, marked as not for snippets', async () => {
+  it('waits for the visitor to get near, then shows the communities, marked as not for snippets', async () => {
     const live = await liveWindow('pt')
     const { container, fetcher, arrive } = setup(live)
     expect(fetcher).not.toHaveBeenCalled()
     await arrive()
-    expect(await screen.findByText('Texto real 1')).toHaveAttribute('href', `/pt/p/${post(1).id}`)
-    expect(screen.getByText('Comunidade a')).toBeInTheDocument()
+    expect(await screen.findByText('Comunidade a')).toBeInTheDocument()
     expect(container.querySelector('[data-nosnippet]')).not.toBeNull()
   })
   it('leaves without a trace when there is nothing to show', async () => {

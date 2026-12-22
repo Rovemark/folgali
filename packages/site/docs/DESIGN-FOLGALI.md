@@ -91,16 +91,24 @@ The rover posts on its own with the standing authorization (on by default, decis
 
 ## 9. The string of lights
 
-Every screen opens under the same string of lights (`src/components/show/Garland.tsx`), with the felt piece of that screen hanging from it (`ScreenHead.tsx`, one of six cloth tones). It is the signature of the site: use it once per screen, at the top, and on the first and last scene of the home page. Nothing else repeats it.
+Every screen opens under the same string of lights (`src/components/show/Garland.tsx`), with the felt piece of that screen hanging from it (`ScreenHead.tsx`, one of six cloth tones). It is the signature of the site: use it once per screen, at the top. The home page has it twice, over the village and over the last scene. Nothing else repeats it.
 
 - Entering a screen: `PageTurn` (a view transition per segment, `template.tsx`). A cover that exists on both sides of a tap travels between them (`Traveling`, same `name` on both).
 - Cards come in as they are scrolled to (`animation-timeline: view()`), only where the browser supports it. The state without animation is always the finished one, and `prefers-reduced-motion` shows that state at once.
-- Home hero: four photos on a clothes line, `rotate` for the swing because `transform` belongs to the parallax.
-- "folgali, live" on the indexable home comes from `/api/showcase`, asked for by the browser near the section. The HTML that search engines keep has no post of anybody (`test/components/live-later.test.tsx`).
 - A long post in a list is folded (`src/lib/domain/long-text.ts`); on its own page it is always whole.
 - A community page always shows the way in, also to who has no session (`CommunityGate.tsx`).
 
-## 10. Proofs
+## 10. The home page: one day of sky
+
+The page goes through a day as it scrolls: the blue of the morning, the sunset over the rover's story, a felt village where the sun goes down, and the night with the moon (`src/app/sky.css`, `src/components/showcase/Sky.tsx`).
+
+- **The color belongs to the place in the page**, not to the scroll: what is written over it always has the same contrast, with or without JavaScript. Only what floats moves (`SkyMotion.tsx`): clouds, balloon, sun, moon.
+- **Nothing floats over a text on a phone.** Below 1100 px the clouds marked `wide` and the balloon are gone, the sun only comes for the sunset and the moon stays beside the title. Up to 1700 px the sun leaves with the morning and comes back at the end.
+- **The clotheslines** (`Clotheslines.tsx`): the newest posts on the first, the conversations on the second, brand photos between them. They run on their own, take part of the page scroll (one in each direction), can be pulled, bring to the middle the card that receives the keyboard focus, and stop under the pointer, on focus, off screen and with the button. With "reduce motion" they are still and scroll by hand.
+- **What hangs** (`wall.ts`): never a removed or +18 post, two posts of the same author at most, and a post that hangs as a conversation does not hang again alone.
+- On the indexable home the posts and the communities come from `/api/showcase`, asked for by the browser. The HTML that search engines keep has no post of anybody, and the server does not read one to draw it (`test/components/home-real.test.tsx`, `test/components/live-later.test.tsx`).
+
+## 11. Proofs
 
 - `test/folgali-design.test.ts`: only the nine codes (and only in `:root`), no literal color in the folgali CSS, no `color-mix` of more than two colors, a complete dark theme, local Nunito, the logotype in both versions and the icon files, the brand in lowercase, no em dash in the new texts, the mascot rule, no approve route or link.
 - `node scripts/proof-folgali.mjs [--completa]`: photos at 390, 768 and 1440 px, light and dark, outside git (in the system temp folder, `folgali-proofs/site-<date>`, or the folder given with `--saida`). Open each photo.

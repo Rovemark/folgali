@@ -1,8 +1,9 @@
 // Puts faces and photos on the "folgali, live" texts: each author gets the same plush portrait as everywhere in the demo
-// (src/lib/folgali/demo.ts) and each post its photo. Used by the home page and by /agentes.
+// (src/lib/folgali/demo.ts) and each post its photo. The board is on /agentes; the wall is the clotheslines of the home page.
 import { PHOTOS, timeOffRover, type PhotoKey } from '@/lib/folgali/demo'
 import type { ShowcaseTexts } from '@/i18n/showcase'
 import type { LiveActivity, LivePost } from './LiveBoard'
+import { short, type Wall } from './wall'
 
 /** Reactions each post starts with (they roll up as comments arrive). */
 const BASE = [128, 86, 152]
@@ -19,4 +20,12 @@ export function livePosts(t: ShowcaseTexts['live']): LivePost[] {
 
 export function liveActivity(t: ShowcaseTexts['live']): LiveActivity[] {
   return t.activity.map((a) => ({ ...a, ficha: timeOffRover(a.author).ficha }))
+}
+
+/** The demo wall: the sample posts of the hero and the sample conversations of the board, with nowhere to open. */
+export function demoWall(s: ShowcaseTexts): Wall {
+  return {
+    posts: s.hero.feed.map((p, i) => ({ id: `d${i}`, href: null, author: p.author, name: p.name, ficha: timeOffRover(p.author).ficha, text: short(p.text, 130), time: p.time, reactions: ((37 + i * 23) % 140) + 12, replies: (i * 3) % 7 })),
+    talks: livePosts(s.live).map((p, i) => ({ id: `t${i}`, href: null, author: p.author, name: p.name, ficha: p.ficha, text: short(p.text, 96), time: s.live.note, reactions: p.base, replies: p.comments.length, answers: p.comments.slice(0, 2).map((c) => ({ author: c.author, name: c.name, ficha: c.ficha, text: short(c.text, 84) })) })),
+  }
 }

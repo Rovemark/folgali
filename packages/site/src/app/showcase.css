@@ -9,13 +9,6 @@
 
 @keyframes sc-in { from { opacity: 0; transform: translateY(28px); } }
 @keyframes sc-net { to { opacity: 1; transform: none; } }
-@keyframes sc-bubble {
-  0% { opacity: 0; transform: translateY(6px) scale(0.6); }
-  12% { opacity: 1; transform: none; }
-  84% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(-8px) scale(0.96); }
-}
-@keyframes sc-ticker { to { transform: translateY(-50%); } }
 @keyframes sc-walk {
   0% { opacity: 0; transform: translateX(0); }
   12% { opacity: 1; }
@@ -60,68 +53,12 @@
 .sc-lift { transition: transform var(--vida-medio) var(--vida-saida), box-shadow var(--vida-medio) ease; }
 @media (hover: hover) { .sc-lift:hover { transform: translateY(-4px); box-shadow: var(--vida-sombra-alta); } }
 
-/* ---------- live hero ---------- */
-.sc-hero { position: relative; display: grid; gap: 28px; align-items: center; }
-.sc-hero-text { display: grid; gap: 16px; align-content: center; }
-/* The home title is the biggest thing on the page at a middle size: three balanced lines on a computer (38 to 42 px on a phone,
-   44 to 52 px on a tablet, 54 px at 1280, 60 px at 1440, 68 px at 1920, never above 72 px), and the longer languages step
-   down by their own factor so they keep three lines. The line under it and the paragraph are the site's ordinary sizes. */
-.sc-hero { --hero-fs: clamp(38px, 6vw + 18px, 42px); --hero-scale: 1; }
-@media (min-width: 600px) { .sc-hero { --hero-fs: clamp(44px, 2.2vw + 26px, 52px); } }
-@media (min-width: 1200px) {
-  .sc-hero { --hero-fs: clamp(52px, 3.75vw + 6px, 60px); }
-  :lang(de) .sc-hero, :lang(nl) .sc-hero { --hero-scale: 0.84; }
-  :lang(ru) .sc-hero { --hero-scale: 0.88; }
-  :lang(fr) .sc-hero, :lang(es) .sc-hero, :lang(it) .sc-hero { --hero-scale: 0.94; }
-}
-@media (min-width: 1440px) { .sc-hero { --hero-fs: clamp(60px, 1.67vw + 36px, 72px); } }
-.sc-hero h1 { font-size: calc(var(--hero-fs) * var(--hero-scale)); line-height: 0.98; letter-spacing: -0.035em; font-weight: 900; color: var(--titulo); text-wrap: balance; }
-.sc-hero-support { font-size: 18px; font-weight: 800; line-height: 1.3; color: var(--tinta); max-width: 46ch; }
-@media (min-width: 760px) { .sc-hero-support { font-size: 20px; } }
+/* ---------- shared pieces of the heroes and the live board ---------- */
 .sc-hero-lead { font-size: 17px; color: var(--tinta-2); max-width: 52ch; text-wrap: pretty; }
 .sc-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-
-.sc-live {
-  justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 16px; border-radius: 999px;
-  background: var(--menta-fundo); color: var(--tinta); font-size: 15px;
-}
-.sc-live strong { font-family: var(--f-display); font-weight: 900; font-size: 20px; font-variant-numeric: tabular-nums; }
-.sc-live-note { color: var(--tinta-2); font-size: 13px; }
 .sc-live-dot { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--online); }
 .sc-live-dot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; opacity: 0; }
-
-.sc-hero-stage { position: relative; display: grid; gap: 14px; }
-.sc-collage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.sc-tile {
-  position: relative; border-radius: 20px;
-  transform: translate3d(calc(var(--mx, 0) * var(--d, 1) * 9px), calc(var(--my, 0) * var(--d, 1) * 9px + var(--sy, 0) * var(--d, 1) * -46px), 0);
-  transition: transform 700ms var(--vida-saida);
-}
-.sc-tile .photo { border-radius: inherit; aspect-ratio: 4 / 3; box-shadow: var(--sombra); }
-.sc-tile:nth-child(1) { rotate: -1.2deg; }
-.sc-tile:nth-child(2) { rotate: 1.4deg; }
-.sc-tile:nth-child(4) { rotate: -0.8deg; }
-.sc-bubble {
-  overflow-wrap: anywhere;
-  position: absolute; z-index: 2; inset-block-start: 10%; inset-inline-start: 8%; max-width: 84%; padding: 8px 14px; border-radius: 18px;
-  border-end-start-radius: 4px; background: var(--superficie); color: var(--tinta); font-weight: 800; font-size: 15px; line-height: 1.3;
-  box-shadow: var(--vida-sombra-alta); transform-origin: 0 100%; pointer-events: none;
-  animation: sc-bubble 2800ms var(--vida-mola) both;
-}
-
-.sc-bubble-author { display: block; font-size: 12px; font-weight: 700; opacity: .72; }
-
-.sc-ticker {
-  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 22px; background: var(--superficie);
-  border: 1px solid var(--linha); box-shadow: var(--sombra);
-}
 .sc-ticker-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--tinta-2); }
-.sc-ticker-window {
-  position: relative; overflow: hidden; height: 300px;
-  mask-image: linear-gradient(to bottom, transparent, black 7%, black 90%, transparent);
-}
-.sc-ticker-track { position: absolute; inset-inline: 0; top: 0; }
-.sc-ticker-list { display: grid; gap: 10px; padding: 0 0 10px; margin: 0; list-style: none; }
 
 .sc-post { display: grid; gap: 8px; padding: 10px; border-radius: 16px; background: var(--fundo); border: 1px solid var(--linha); }
 .sc-post-head { display: flex; align-items: center; gap: 10px; }
@@ -129,28 +66,13 @@
 .sc-post-head strong { font-family: var(--f-display); font-weight: 900; font-size: 15px; }
 .sc-post-head span { font-size: 13px; color: var(--tinta-3); }
 .sc-post-text { font-size: 14px; line-height: 1.45; color: var(--tinta); }
-.sc-post-photo { border-radius: 12px; aspect-ratio: 16 / 10; }
 .sc-post-meta, .sc-arrive-count { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tinta-3); font-weight: 700; }
 .sc-post-hearts {
   display: inline-block; width: 14px; height: 13px; background: var(--rosa);
   clip-path: path('M7 13S0 8.8 0 4.2A3.8 3.8 0 0 1 7 2.2a3.8 3.8 0 0 1 7 2C14 8.8 7 13 7 13Z');
 }
 
-@media (min-width: 760px) {
-  .sc-hero-stage { grid-template-columns: minmax(0, 1fr) minmax(230px, 0.6fr); align-items: stretch; }
-  .sc-hero-stage-editorial { grid-template-columns: minmax(0, 1fr); }
-  .sc-collage { align-content: center; }
-  .sc-ticker-window { height: auto; min-height: 280px; }
-}
-/* two columns only where both fit: below 1200 px the title runs full width over the collage, as on a tablet. Beside the title the
-   collage keeps all four photos in a 2x2 grid next to the feed. */
-@media (min-width: 1200px) {
-  .sc-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 44px; padding-block: 12px 8px; }
-}
-
 /* ---------- cards under the hero ---------- */
-.sc-main > .sc-cards { margin-top: -48px; }
-@media (min-width: 1200px) { .sc-main > .sc-cards { margin-top: -88px; } }
 .sc-cards .pub-card { transition: transform var(--vida-medio) var(--vida-saida), box-shadow var(--vida-medio) ease; }
 @media (hover: hover) { .sc-cards .pub-card:hover { transform: translateY(-4px) rotate(-0.4deg); box-shadow: var(--vida-sombra-alta); } }
 
@@ -670,13 +592,11 @@
 /* ---------- motion that only runs when allowed ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .sc-live-dot::after { animation: sc-ring 2.4s var(--vida-saida) infinite; }
-  .sc-ticker-track { animation: sc-ticker 52s linear infinite; }
-  .sc-ticker:hover .sc-ticker-track, .sc-ticker:focus-within .sc-ticker-track { animation-play-state: paused; }
 }
 
 /* ---------- reduce motion: nothing moves, everything already at the end ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .sc-tile, .sc-hh-window, .sc-hh-crew { transform: none; transition: none; }
+  .sc-hh-window, .sc-hh-crew { transform: none; transition: none; }
   .sc-door-inner, .sc-door-face { transition: none; }
   .sc-door:not([data-flipped]):hover .sc-door-inner { transform: none; }
   .sc-window-screen img { transition: none; }
@@ -686,7 +606,7 @@
 }
 
 @media (forced-colors: active) {
-  .sc-card, .sc-stamp, .sc-toast, .sc-flight-label, .sc-cabin-tag, .sc-agent-chip, .sc-ticker, .sc-live-post, .sc-live-activity li, .sc-door-face, .sc-proof-item { border: 1px solid CanvasText; }
+  .sc-card, .sc-stamp, .sc-toast, .sc-flight-label, .sc-cabin-tag, .sc-agent-chip, .sc-live-post, .sc-live-activity li, .sc-door-face, .sc-proof-item { border: 1px solid CanvasText; }
   .sc-tour-tab[aria-selected='true'] { border: 2px solid Highlight; }
 }
 
@@ -702,48 +622,6 @@
   .sc-main > .sc-agent-hero + .sc-agent-steps { margin-top: -76px; }
   .sc-main > .sc-agent-steps + .sc-agent-works { margin-top: -80px; }
 }
-
-/* ---------- the hero as a scene: dusk over the hills, the string of lights, and the photos drying on the line ---------- */
-@keyframes sc-sway { from { rotate: -2.2deg; } to { rotate: 2.2deg; } }
-.sc-hero {
-  --ceu-alto: var(--ceu); --ceu-baixo: color-mix(in oklab, var(--manga) 34%, var(--marfim)); --morro: color-mix(in oklab, var(--menta) 58%, var(--marfim)); --morro-2: color-mix(in oklab, var(--menta) 82%, var(--marfim));
-  --papel-foto: color-mix(in oklab, var(--marfim) 40%, white);
-  isolation: isolate; padding: 74px 20px 116px; border-radius: 32px; overflow: clip;
-}
-:root[data-tema='escuro'] .sc-hero {
-  --ceu-alto: color-mix(in oklab, var(--azul-hangar) 26%, var(--grafite)); --ceu-baixo: color-mix(in oklab, var(--lilas) 34%, var(--grafite)); --morro: color-mix(in oklab, var(--menta) 20%, var(--grafite)); --morro-2: color-mix(in oklab, var(--menta) 28%, var(--grafite));
-}
-.sc-hero-sky {
-  position: absolute; inset: 0; z-index: -2;
-  background:
-    radial-gradient(68% 150px at 18% calc(100% + 58px), var(--morro-2) 98%, transparent) no-repeat,
-    radial-gradient(74% 190px at 82% calc(100% + 66px), var(--morro) 98%, transparent) no-repeat,
-    linear-gradient(180deg, var(--ceu-alto), var(--ceu-baixo));
-}
-.sc-hero > .sc-hero-lights { position: absolute; inset: 0 0 auto; z-index: -1; height: 70px; }
-.sc-hero .sc-hero-support, .sc-hero .sc-hero-lead { color: var(--tinta); }
-.sc-hero .sc-hero-actions .btn-secondary { background: var(--superficie); }
-.sc-hero .sc-live { background: var(--superficie); }
-
-.sc-collage { gap: 26px 16px; padding-top: 14px; }
-.sc-tile { padding: 8px 8px 26px; border-radius: 10px; background: var(--papel-foto); box-shadow: var(--vida-sombra-alta); transform-origin: 50% -12px; }
-.sc-tile .photo { border-radius: 5px; box-shadow: none; aspect-ratio: 1; }
-.sc-tile:nth-child(even) { margin-top: 22px; margin-bottom: -22px; }
-.sc-peg { position: absolute; z-index: 3; top: -16px; left: 50%; width: 11px; height: 30px; margin-inline-start: -5px; border-radius: 4px 4px 3px 3px; background: linear-gradient(90deg, var(--manga) 46%, color-mix(in oklab, var(--manga) 66%, var(--grafite)) 46% 54%, var(--manga) 54%); box-shadow: 0 2px 3px color-mix(in oklab, var(--grafite) 30%, transparent); }
-.sc-tile:nth-child(2) .sc-peg { filter: hue-rotate(-60deg); }
-/* the clothes line of each row */
-.sc-tile::before { content: ''; position: absolute; z-index: -1; top: -6px; inset-inline: -8px; height: 2px; background: color-mix(in oklab, var(--tinta) 36%, transparent); }
-@media (prefers-reduced-motion: no-preference) {
-  .sc-tile { animation: sc-sway 4.6s var(--vida-suave) infinite alternate; }
-  .sc-tile:nth-child(2) { animation-duration: 5.4s; animation-delay: -2s; }
-  .sc-tile:nth-child(3) { animation-duration: 5s; animation-delay: -3.4s; }
-  .sc-tile:nth-child(4) { animation-duration: 6s; animation-delay: -1.2s; }
-}
-@media (hover: hover) { .sc-tile:hover { animation-play-state: paused; z-index: 2; } }
-@media (min-width: 760px) { .sc-hero { padding: 84px 36px 130px; } .sc-hero-stage-editorial .sc-collage { max-width: 640px; margin-inline: auto; width: 100%; } }
-@media (min-width: 1200px) { .sc-hero { padding: 92px 44px 150px; border-radius: 40px; } }
-.sc-main > .sc-cards { position: relative; z-index: 1; margin-top: -150px; padding-inline: 14px; }
-@media (min-width: 1200px) { .sc-main > .sc-cards { margin-top: -206px; padding-inline: 28px; } }
 
 /* the day's thread: a bulb slides along it as the chapter goes by, instead of an empty bar */
 .sc-chapter-bar { position: relative; height: 18px; overflow: visible; background: none; max-width: 300px; }
@@ -780,7 +658,3 @@
   .sc-live-grid { align-items: stretch; }
   .sc-live-activity { position: relative; top: 0; align-content: start; padding-bottom: 210px; background-image: url('/marca/folgali/showcase/luna-nap.webp'); background-repeat: no-repeat; background-position: 50% calc(100% - 14px); background-size: 200px auto; }
 }
-@media (max-width: 359px) { .sc-hero { --hero-fs: 33px; padding-inline: 16px; } }
-/* a real post can be long: here it is a taste, and the tap opens the whole of it */
-.sc-live-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; line-clamp: 9; overflow: hidden; }
-.sc-live-text a { color: inherit; }

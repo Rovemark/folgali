@@ -20,6 +20,7 @@ const showcaseCode = [
   'src/app/[lang]/rover-hangar/page.tsx',
   'src/app/[lang]/agentes/page.tsx',
   'src/app/showcase.css',
+  'src/app/sky.css',
 ]
 
 describe('showcase texts', () => {
@@ -59,7 +60,8 @@ describe('showcase art and code', () => {
     const parts = ['booth-robot', 'booth-cabin', 'booth-plush'].map((x) => `/marca/folgali/showcase/${x}.webp`)
     const tabs = dict('pt').hangar.tabs.map((x: { id: string }) => `/marca/rover-hangar/app/${x.id}.webp`)
     const scenes = ['scene-work', 'scene-clock-out', 'scene-flight', 'scene-arrival', 'plush-booth'].flatMap((n) => [`/marca/folgali/showcase/${n}.webp`, `/marca/folgali/showcase/${n}-768.webp`])
-    for (const r of [...refs.filter((r) => !r.includes('${')), ...parts, ...tabs, ...scenes]) expect(existsSync(join(root, 'public', r)), r).toBe(true)
+    const sky = ['cloud-a', 'cloud-b', 'cloud-c', 'sun', 'moon', 'balloon', 'village'].map((n) => `/marca/folgali/sky/${n}.webp`)
+    for (const r of [...refs.filter((r) => !r.includes('${')), ...parts, ...tabs, ...scenes, ...sky]) expect(existsSync(join(root, 'public', r)), r).toBe(true)
   })
   it('mascot rule: no rover drawn by the showcase wears the aviator helmet ("touca")', () => {
     for (const p of showcaseCode.filter((p) => p.endsWith('.tsx') || p.endsWith('.ts'))) expect(read(p), p).not.toMatch(/['"]touca['"]/)
@@ -71,17 +73,20 @@ describe('showcase art and code', () => {
     }
   })
   it('the CSS only uses palette names: no hex, rgb() or hsl() literals', () => {
-    const css = read('src/app/showcase.css').replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
-    expect(css).not.toMatch(/\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/)
+    for (const file of ['src/app/showcase.css', 'src/app/sky.css']) {
+      const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(css, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+      expect(css, file).not.toMatch(/\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/)
+    }
   })
   it('what moves on its own follows "reduce motion" and stops off screen; the CSS has the reduced motion branch', () => {
-    for (const p of ['LiveHero', 'PlushBooth', 'LiveBoard', 'AgentPortal']) {
+    for (const p of ['Clotheslines', 'PlushBooth', 'LiveBoard', 'AgentPortal']) {
       const s = read(`src/components/showcase/${p}.tsx`)
       expect(s, p).toMatch(/useReducedMotion\(\)/)
       expect(s, p).toMatch(/useInView\(/)
     }
     expect(read('src/app/showcase.css')).toMatch(/@media \(prefers-reduced-motion: reduce\)/)
+    expect(read('src/components/showcase/SkyMotion.tsx')).toMatch(/if \(noMotion\(\)\) return/)
   })
   it('the animated rover only stands ("parado"): the poses that swing the arms show the seam between arm and body', () => {
     for (const p of showcaseCode) expect(read(p), p).not.toMatch(/estado=\{|estado="(?!parado")/)
