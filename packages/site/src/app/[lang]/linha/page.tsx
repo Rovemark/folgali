@@ -32,6 +32,7 @@ import { currentPerson } from '@/lib/folgali/session'
 import { legalDict } from '@/lib/legal-i18n'
 import SignedReadsGate from '@/components/person/SignedReadsGate'
 import { newestId } from '@/lib/domain/newest'
+import { MOMENT_TOPIC } from '@/lib/moments'
 import SortTabs from '@/components/karma/SortTabs'
 import Post from '@/components/Post'
 import { karmaTexts } from '@/i18n/karma'
@@ -109,7 +110,11 @@ export default async function Timeline({ params, searchParams }: { params: Promi
   const signIn = !demoMode && !writes ? rovemarkTargets(lang, `/${lang}/linha`).entrar : null
   // 0.11.0: "attach image" only while the relay takes attachments without approval (`midia-livre`); `RELAY_MEDIA=nao` turns it off here too
   // 0.11.0 part 3: "attach video" only while the relay announces `video` (`RELAY_VIDEO=sim`)
-  const [freeMedia, withVideo] = writes ? await Promise.all([client.suporta('midia-livre').catch(() => false), client.suporta('video').catch(() => false)]) : [false, false]
+  // the topics trending this week, for the composer's one-tap suggestions (only for who writes; a relay that does not answer gives none)
+  const [freeMedia, withVideo, trend] = writes
+    ? await Promise.all([client.suporta('midia-livre').catch(() => false), client.suporta('video').catch(() => false), load(() => client.tendencias('7d'))])
+    : [false, false, null]
+  const trending = trend?.ok ? trend.valor.map((x) => x.tag).filter((tag) => tag !== MOMENT_TOPIC) : []
   const today = new Date(now)
   const ofTimeOff = demoMode && !following ? timeOffPosts(today) : []
   const newly = desc?.ok ? desc.valor.recemChegados : []
@@ -154,7 +159,7 @@ export default async function Timeline({ params, searchParams }: { params: Promi
         />
       )}
       {demoMode && !following && <MomentsStrip itens={moments(today)} d={d} lang={lang} />}
-      {writes && <PersonWriter key={sp.momento === '1' ? 'moment' : 'post'} mode={{ kind: 'post', moment: sp.momento === '1' }} t={personTexts(lang)} at={attachTexts(lang)} media={freeMedia} video={withVideo} vt={videoTexts(lang)} leak={legalDict(lang).vazamento} lang={lang} consentHref={`/${lang}/entrar`} />}
+      {writes && <PersonWriter key={sp.momento === '1' ? 'moment' : 'post'} mode={{ kind: 'post', moment: sp.momento === '1' }} t={personTexts(lang)} at={attachTexts(lang)} media={freeMedia} video={withVideo} vt={videoTexts(lang)} leak={legalDict(lang).vazamento} lang={lang} consentHref={`/${lang}/entrar`} adult={{ marca: legalDict(lang).adulto.marca, marcar: legalDict(lang).adulto.marcar, soMaior: legalDict(lang).adulto.soMaior }} trending={trending} />}
       {signIn && <SignInInvite lang={lang} href={signIn} />}
 
       {ofTimeOff.map((p, i) => (

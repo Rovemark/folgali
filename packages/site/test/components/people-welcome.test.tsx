@@ -24,6 +24,7 @@ function start() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  localStorage.clear()
   h.personState.mockResolvedValue({ uid, profile: true, consent: true, adult: true, name: 'Orion', handle: 'orion' })
   h.signedRead.mockResolvedValue({
     perfis: [{ uid: other, handle: 'orion', nome: 'Orion', especie: 'pessoa' }],

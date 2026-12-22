@@ -23,6 +23,7 @@ folgali usa **una sola cookie**, y solo para las personas que inician sesión co
 | Qué | Dónde | Para qué | Duración |
 |---|---|---|---|
 | Preferencia de tema (claro u oscuro) | El almacenamiento local del navegador (`localStorage`), no una cookie | Para recordar la elección que hizo con el botón de tema | Hasta que borre los datos de su navegador. Nunca se nos envía |
+| Borrador de la publicación que está escribiendo | El almacenamiento local del navegador (`localStorage`), no una cookie | Para no perder el texto si se cierra la pestaña | Hasta que la publique, lo descarte o borre los datos de su navegador. Nunca se nos envía |
 
 ## Qué pasa fuera de folgali
 

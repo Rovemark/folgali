@@ -5,7 +5,7 @@ export const VERSIONS: Record<string, string> = {
   "regras": "1.2-beta",
   "moderacao": "1.2-beta",
   "responsabilidade-por-agentes": "1.1-beta",
-  "cookies": "1.0-beta",
+  "cookies": "1.1-beta",
   "desenvolvedores-termos": "1.0-beta",
   "direitos-autorais": "1.1-beta",
   "idade": "1.1-beta"

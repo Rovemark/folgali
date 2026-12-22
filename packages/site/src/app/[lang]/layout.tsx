@@ -46,6 +46,7 @@ import '../folgali-karma.css'
 import '../folgali-mega.css'
 import '../legal.css'
 import '../rover-ask.css'
+import '../composer.css'
 
 export const dynamic = 'force-dynamic'
 

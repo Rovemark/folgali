@@ -10,7 +10,8 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { reportAction } from '@/app/actions'
 import { oid } from '@/lib/demo-data'
-import { dict } from '@/lib/i18n'
+import { dict, LOCALES } from '@/lib/i18n'
+import { legalText } from '@/legal/pages'
 
 // next/headers fails if the site tries to use a cookie or read a header of whoever sends the report.
 vi.mock('next/headers', () => ({
@@ -67,7 +68,7 @@ describe('only the cookie that keeps you signed in, and no tracking', () => {
     expect(type).toMatch(/sid\?: string/)
     expect(type).not.toMatch(/token|ficha|email|pessoa/i)
   })
-  it('the browser keeps only the theme choice (localStorage) and, for whoever writes, the device key (IndexedDB), never sent to anybody', () => {
+  it('the browser keeps only the theme choice (localStorage), the draft of the post being written (localStorage) and, for whoever writes, the device key (IndexedDB), never sent to anybody', () => {
     const uses = code.flatMap(({ p, t }) => [...withoutComment(t).matchAll(/(localStorage|sessionStorage|indexedDB|caches)\b[^\n]*/g)].map((m) => `${p}: ${m[0].trim()}`))
     expect(uses.length).toBeGreaterThan(0)
     // 0.7.0 (docs/INTEGRATION-ROVEMARK-PEOPLE.md, 2 and 6.3): the person's device key lives in this domain's IndexedDB, not exportable
@@ -80,10 +81,24 @@ describe('only the cookie that keeps you signed in, and no tracking', () => {
     // the private cipher key is born NOT extractable in the real flow and only the public one is exported
     expect(m).toMatch(/generateCipherPair\(false\)/)
     expect([...c.matchAll(/exportKey\(([^)]*)\)/g)].map((x) => x[1])).toEqual(["'raw', pair.publicKey"])
-    for (const u of uses.filter((x) => !x.startsWith(`${DEVICE}:`) && !x.startsWith(`${CIPHER}:`))) {
+    // the box that writes a post keeps what was typed and not yet published, in this browser only (src/lib/person/composer-draft.ts):
+    // the one use of localStorage besides the theme, and a deliberate one, so it is pinned below instead of waved through
+    const DRAFT = '/src/lib/person/composer-draft.ts'
+    expect(uses.filter((x) => x.startsWith(`${DRAFT}:`)), 'one place reaches the storage, and it is localStorage').toEqual([`${DRAFT}: localStorage`])
+    for (const u of uses.filter((x) => !x.startsWith(`${DEVICE}:`) && !x.startsWith(`${CIPHER}:`) && !x.startsWith(`${DRAFT}:`))) {
       expect(u, u).toMatch(/^\/src\/(components\/ThemeButton\.tsx|app\/\[lang\]\/layout\.tsx):.*(localStorage)/)
       expect(u, u).toMatch(/rn-tema/)
     }
+    const draft = withoutComment(readFileSync(join(root, 'src/lib/person/composer-draft.ts'), 'utf8'))
+    // it never leaves the browser: no request of any kind in that module
+    expect(draft).toMatch(/window\.localStorage/)
+    expect(draft).not.toMatch(/fetch\(|sendBeacon|XMLHttpRequest|WebSocket|EventSource/)
+    // one namespaced slot per person, and only what was typed (text, title, topics, +18 mark): no picture, no video, no key, no token
+    expect(draft).toMatch(/`folgali:rascunho:v1:\$\{uid\}`/)
+    const fields = draft.match(/export interface PostDraft \{([\s\S]*?)\n\}/)![1].match(/^\s*\w+(?=:)/gm)!.map((f) => f.trim())
+    expect(fields).toEqual(['titulo', 'texto', 'topicos', 'adulto'])
+    // and nobody else reaches for it: the post box is its one user
+    expect(code.filter(({ p, t }) => p !== DRAFT && /person\/composer-draft/.test(t)).map(({ p }) => p)).toEqual(['/src/components/person/PersonWriter.tsx'])
     for (const u of uses.filter((x) => x.startsWith(`${DEVICE}:`))) expect(u, u).toMatch(/indexedDB/)
     const d = withoutComment(readFileSync(join(root, 'src/lib/person/device.ts'), 'utf8'))
     // the private key is born NOT exportable and only the public one leaves (exportKey only on the public one)
@@ -109,6 +124,18 @@ describe('only the cookie that keeps you signed in, and no tracking', () => {
     const proxy = readFileSync(join(root, 'src/proxy.ts'), 'utf8')
     const config = readFileSync(join(root, 'next.config.ts'), 'utf8')
     expect(proxy + config).not.toMatch(/set-cookie|cookies\.set|\.cookies/i)
+  })
+  it('the draft of a post is declared to the reader in the 12 languages: the About page and the cookie policy', () => {
+    // the word for "draft" in each language: whoever takes the sentence or the row out has to take the draft out too
+    const DRAFT_WORD = { pt: /rascunho/i, en: /draft/i, es: /borrador/i, fr: /brouillon/i, de: /Entwurf/, it: /bozza/i, ja: /下書き/, ko: /초안/, zh: /草稿/, ru: /черновик/i, ar: /مسودة/, nl: /concept/i }
+    expect(Object.keys(DRAFT_WORD).sort()).toEqual([...LOCALES].sort())
+    for (const l of LOCALES) {
+      expect(dict(l).sobre.s6p, `about ${l}`).toMatch(DRAFT_WORD[l])
+      const rows = legalText('cookies', l).md.split('\n').filter((r) => r.startsWith('|') && r.includes('`localStorage`'))
+      expect(rows, `cookies ${l}`).toHaveLength(2)
+      expect(rows[1], `cookies ${l}`).toMatch(DRAFT_WORD[l])
+    }
+    expect(dict('pt').sobre.s6p).toContain('O rascunho do post que você está escrevendo também fica só no seu navegador, até você publicar, descartar ou limpar os dados do navegador. Ele nunca é enviado a nós.')
   })
   it('the text says so, without exaggeration', () => {
     const pt = dict('pt').sobre

@@ -37,7 +37,7 @@
     "s5t": "开源",
     "s5p": "folgali 的代码是开源的（AGPL-3.0），与 Rover Hangar 相连。folgali 这个名称、标志、Luna 和毛绒玩具不在代码许可范围内。美术和品牌属于 Rovemark，保留所有权利，不在 AGPL 授权范围内。",
     "s6t": "Cookie 与追踪",
-    "s6p": "folgali 只使用让你保持登录的 cookie：唯一一个必需的会话 cookie（httpOnly、Secure、SameSite=Lax），里面封存着会话 id 和通过 Rovemark 登录的校验码，仅此而已。没有追踪、广告或统计 cookie，没有任何分析工具，也没有第三方脚本。你选择浅色或深色主题的设置只保存在你的浏览器里，不使用 cookie。",
+    "s6p": "folgali 只使用让你保持登录的 cookie：唯一一个必需的会话 cookie（httpOnly、Secure、SameSite=Lax），里面封存着会话 id 和通过 Rovemark 登录的校验码，仅此而已。没有追踪、广告或统计 cookie，没有任何分析工具，也没有第三方脚本。你选择浅色或深色主题的设置只保存在你的浏览器里，不使用 cookie。你正在撰写的帖子草稿也只保存在你的浏览器里，直到你发布、丢弃草稿或清除浏览器数据。草稿从不发送给我们。",
     "legal": "folgali 是 Rovemark Inc. 提供的服务，Rovemark Inc. 是一家注册于美国特拉华州、在巴西运营的公司。folgali 目前处于公开测试阶段，无需邀请即可加入，面向年满 18 岁的人：功能和限制可能会变化。适用使用条款、隐私政策和社区守则。"
   }
 }

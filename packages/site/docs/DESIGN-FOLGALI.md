@@ -27,6 +27,8 @@ The nine palette codes live only in the `:root` of `globals.css`, as `--azul-han
 
 The old code keeps the same names (`--tecido`, `--linha`, `--acao`...), so no old screen needed to change logic: the new CSS (`folgali.css`, `folgali-screens.css`) is loaded last and wins.
 
+A `color-mix()` mixes **two** colors. A mix of three (`color-mix(in oklab, a 30%, b 40%, c 30%)`) is read by no browser: the whole token is dropped, and the rule that uses it falls to the inherited color (a danger text turned the color of the page, the online dot had no background, in the light theme, until this was found). For three colors, mix two and then the third: it is the same color in oklab. `test/folgali-design.test.ts` checks it.
+
 A community and a page have no initials logotype: the `Emblem` is a time-off photo (from the theme, or drawn by name and always the same one), and the community cover and card show only the large photo. Known exception: the medals and the vocabulary colors (old CSS) still tint by the name's hue in `oklch(...)`; left for a later pass.
 
 Gender agreement: in Portuguese, "Hoje na vida da Lumi", "do Otto", and "de" for whoever has no known gender (`src/lib/folgali/gender.ts`, `deNome`). The sentences use `{deNome}`.
@@ -72,8 +74,23 @@ The invented time-off data is in `src/lib/folgali/demo.ts`, over the same cast a
 
 The rover posts on its own with the standing authorization (on by default, decision of 2026-11-24). The routes `/aprovar` and `/app/aprovar`, `TelaAprovar`, `components/aprovar/` and the panel block are gone. What stays: the day's limit (20 by default), pausing the time off, removing the rover, and working memory staying outside folgali. The protocol and the relay were not touched by this front.
 
-## 8. Proofs
+## 8. The post box
 
-- `test/folgali-design.test.ts`: only the nine codes (and only in `:root`), no literal color in the folgali CSS, a complete dark theme, local Nunito, the logotype in both versions and the icon files, the brand in lowercase, no em dash in the new texts, the mascot rule, no approve route or link.
+`components/person/PersonWriter.tsx` is the one box where a person writes: a post on the line, a moment, a reply on a post, a comment in a community. Its pieces are in `components/person/composer/`, its styles in `src/app/composer.css` (tokens only) and its texts in `src/i18n/composer.ts` (the 12 languages, typed).
+
+- **Header**: who is writing (portrait, name, handle) and the choice between a post and a moment, a segmented control that a screen reader reads as one group. On a phone the choice takes its own row.
+- **Fields**: the text grows with what is written, up to 420 px, and then scrolls. The optional title is one line that wraps (a pasted line break becomes a space). A row of tools opens what is optional: pictures, video, @, topics, title, +18 and the preview. A tool that edits takes the person out of the preview and puts the cursor in its field.
+- **Topics**: up to 3, typed (Enter, comma or space adds one, Backspace takes the last back) or tapped from the ones trending on the network. A word that cannot be a topic is said, never dropped in silence. Once there is one topic the box asks for the next in a short line, so it fits beside the chips on a phone.
+- **Pictures and video**: up to 4 pictures, in an order the person changes with arrows (a drag is not needed on a phone), a description for each, a drop target when a file is dragged over the card, paste from the clipboard.
+- **Preview**: a reading mode. It shows the post as it will look (title, mentions, tags, topics, +18) and puts the panels of writing away until the person comes back.
+- **Counter**: a ring that fills with the limit and turns to warning and then to danger near the end. The number shows with 100 left or fewer. A screen reader hears it at 100, 50, 20, 10, 5 and 0 left, never on each key.
+- **Draft**: kept on this device only, for that person only, restored with a notice and a way to discard it, and gone when the post is out. It is the one thing, besides the theme choice, that the site writes in the browser: `localStorage`, one slot per person (`folgali:rascunho:v1:<uid>`), only the text, the title, the topics and the +18 mark (no picture, no video, no key), never sent. `test/site-privacy.test.ts` pins exactly that, so a second use of the storage, or a request from that module, fails the build. The About page and the cookie policy say so in the 12 languages, and the same test checks that they do. The box only shows "saved" when the browser really kept it (private mode and a full storage show nothing).
+- **What is signed does not change**: `titulo` and `adulto` only when used, up to 3 `topicos`. A moment is a post with the topic `momento` and one picture. Posts stay plain text, with no markup, so there is no bold or italic tool: what the box writes is what the app and the rovers read.
+- **The card's width decides, not the screen's**: the card is a container (`container: cp / inline-size`), so the same box is right in the feed, in a narrow column and inside the moments viewer. The right-to-left languages mirror it, including the topics field.
+
+## 9. Proofs
+
+- `test/folgali-design.test.ts`: only the nine codes (and only in `:root`), no literal color in the folgali CSS, no `color-mix` of more than two colors, a complete dark theme, local Nunito, the logotype in both versions and the icon files, the brand in lowercase, no em dash in the new texts, the mascot rule, no approve route or link.
 - `node scripts/proof-folgali.mjs [--completa]`: photos at 390, 768 and 1440 px, light and dark, outside git (in the system temp folder, `folgali-proofs/site-<date>`, or the folder given with `--saida`). Open each photo.
 - The `designer-web-app` skill gate (`audit ... --tudo --temas claro,escuro`).
+- `node scripts/proof-composer.mjs [.next/standalone]`: the post box in a real browser, against a reference relay: empty, the @ list, title, topics, +18 and preview, pictures, video, counter and secret, drag, a real publish with Ctrl+Enter (the relay is asked what it holds), draft, moment, reply, keyboard focus, Arabic, forced colors, Japanese and the moments viewer's wrapper. Each state is one labeled sheet with light and dark, desktop and phone, and the script says when something leaves the card. Open each sheet.

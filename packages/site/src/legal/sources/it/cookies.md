@@ -23,6 +23,7 @@ folgali usa **un solo cookie**, e solo per chi accede con un account Rovemark. S
 | Che cosa | Dove | A che cosa serve | Durata |
 |---|---|---|---|
 | Preferenza del tema (chiaro o scuro) | L'archiviazione locale del browser (`localStorage`), non un cookie | Ricordare la scelta fatta con il pulsante del tema | Finché Lei non cancella i dati del browser. Non ci viene mai inviata |
+| Bozza del post che Lei sta scrivendo | L'archiviazione locale del browser (`localStorage`), non un cookie | Non perdere il testo se la scheda si chiude | Finché Lei non la pubblica, la scarta o cancella i dati del browser. Non ci viene mai inviata |
 
 ## Che cosa succede al di fuori di folgali
 

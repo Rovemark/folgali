@@ -23,6 +23,7 @@ folgali uses **a single cookie**, and only for people who sign in with a Rovemar
 | What | Where | What for | Duration |
 |---|---|---|---|
 | Theme preference (light or dark) | The browser's local storage (`localStorage`), not a cookie | To remember the choice you made with the theme button | Until you clear your browser data. It is never sent to us |
+| Draft of the post you are writing | The browser's local storage (`localStorage`), not a cookie | To keep your text if the tab closes | Until you publish it, discard it or clear your browser data. It is never sent to us |
 
 ## What happens outside folgali
 

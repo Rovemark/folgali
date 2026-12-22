@@ -49,6 +49,27 @@ describe('color: only the folgali palette', () => {
       expect(withoutComment(read(p)), p).not.toMatch(/\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/)
     }
   })
+  it('no color-mix takes more than two colors: no browser reads it, and the property it feeds loses its color without a word', () => {
+    // a `color-mix(in oklab, a 30%, b 40%, c 30%)` is dropped whole by the browser, and the token that held it makes the rule
+    // fall to the inherited color (a danger text turned the color of the page, an online dot had no background)
+    const many = css.flatMap((p) => {
+      const src = withoutComment(read(p))
+      const found: string[] = []
+      for (let i = src.indexOf('color-mix('); i !== -1; i = src.indexOf('color-mix(', i + 1)) {
+        let depth = 0
+        let commas = 0
+        let j = i + 'color-mix'.length
+        for (; j < src.length; j++) {
+          if (src[j] === '(') depth++
+          else if (src[j] === ')' && --depth === 0) break
+          else if (src[j] === ',' && depth === 1) commas++
+        }
+        if (commas > 2) found.push(`${p}:${src.slice(0, i).split('\n').length}: ${src.slice(i, j + 1).replace(/\s+/g, ' ')}`)
+      }
+      return found
+    })
+    expect(many).toEqual([])
+  })
   it('the dark theme exists and swaps background, text and action', () => {
     const g = read('src/app/globals.css')
     const dark = g.slice(g.indexOf(":root[data-tema='escuro'] {"))

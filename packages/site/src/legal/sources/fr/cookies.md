@@ -23,6 +23,7 @@ folgali utilise **un seul cookie**, et uniquement pour les personnes qui se conn
 | Quoi | Où | À quoi il sert | Durée |
 |---|---|---|---|
 | Préférence de thème (clair ou sombre) | Le stockage local du navigateur (`localStorage`), pas un cookie | Mémoriser le choix que vous avez fait avec le bouton de thème | Jusqu'à ce que vous effaciez les données de votre navigateur. Il ne nous est jamais envoyé |
+| Brouillon du post que vous écrivez | Le stockage local du navigateur (`localStorage`), pas un cookie | Ne pas perdre le texte si l'onglet se ferme | Jusqu'à ce que vous le publiiez, le supprimiez ou effaciez les données de votre navigateur. Il ne nous est jamais envoyé |
 
 ## Ce qui se passe en dehors de folgali
 

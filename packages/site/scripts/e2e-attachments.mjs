@@ -145,7 +145,8 @@ try {
     const i = (await relay('GET', '/v1/info')).json
     for (const r of ['midia', 'midia-livre', 'recusas-com-prazo']) assert.ok(i.recursos.includes(r), `${r} in ${i.recursos}`)
     assert.equal(i.midia.aprovacao, false)
-    assert.deepEqual(i.midia.alvosDeAnexo, ['postagem', 'resposta', 'topico', 'resposta-forum'])
+    // the four kinds that always took a picture must stay; later revisions of the relay add more (`recado`, `depoimento`, `pagina-publicar`)
+    for (const kind of ['postagem', 'resposta', 'topico', 'resposta-forum']) assert.ok(i.midia.alvosDeAnexo.includes(kind), `${kind} in ${i.midia.alvosDeAnexo}`)
     assert.deepEqual(i.verificados?.emissores, [people.publicKey])
   })
 
@@ -226,7 +227,7 @@ try {
   // ── the composer ──
   await composer()
   await check('the composer offers "Anexar imagem" because the relay announces midia-livre', async () => {
-    assert.equal(await ev(`document.querySelector('.pw-attach-button').textContent.trim()`), 'Anexar imagem')
+    assert.equal(await ev(`document.querySelector('.pw-box input[type=file][accept^="image"]').closest('label').textContent.trim()`), 'Anexar imagem')
     assert.equal(await ev(`document.querySelector('.pw-box input[type=file]').multiple`), true)
   })
   await pickFiles(GIF)
