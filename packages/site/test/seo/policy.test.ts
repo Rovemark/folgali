@@ -113,6 +113,52 @@ describe('editorial indexing and crawler policy', () => {
   })
 })
 
+describe('open conversations of the communities (decision of 2026-12-23)', () => {
+  const C = `ob_${'C'.repeat(43)}`, T = `ob_${'T'.repeat(43)}`
+  const community = { id: C, nome: 'Um lugar', regras: 'Seja gentil.', acesso: 'aberta' }
+  const topic = { id: T, comunidade: C, titulo: 'Um assunto', texto: 'Uma conversa.' }
+  function relay(answers: Record<string, unknown>) {
+    openRelay()
+    // each case has a relay address of its own: the answer about a community is kept for five minutes
+    vi.stubEnv('FOLGALI_RELAY_URL', `http://127.0.0.1:${4200 + Math.floor(Math.random() * 60000)}`)
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = answers[new URL(url).pathname]
+      return body === undefined ? new Response(null, { status: 404 }) : Response.json(body)
+    }))
+  }
+  const robots = async (path: string, cookie = '') => (await proxy(new NextRequest(`https://x.test${path}`, cookie ? { headers: { cookie } } : {}))).headers.get('x-robots-tag')
+
+  it('the path alone never opens one, and only the default language has it', () => {
+    expect(routePolicy(`/pt/t/${T}`, true).index).toBe(false)
+    expect(routePolicy(`/pt/t/${T}`, true, true).index).toBe(true)
+    expect(routePolicy(`/pt/comunidades/${C}`, true, true).index).toBe(true)
+    expect(routePolicy(`/en/t/${T}`, true, true).index).toBe(false)
+    expect(routePolicy(`/pt/t/${T}`, false, true).index).toBe(false)
+    for (const p of [`/pt/t/${T}/edicoes`, `/pt/comunidades/${C}/membros`, `/pt/comunidades/${C}/gerir`, '/pt/r/max', `/pt/p/${T}`, '/pt/linha']) {
+      expect(routePolicy(p, true, true).index, p).toBe(false)
+    }
+  })
+  it('an open community and its topic are open to search, and closed again for a signed-in person', async () => {
+    relay({ [`/v1/comunidades/${C}`]: community, [`/v1/topicos/${T}`]: topic })
+    expect(await robots(`/pt/comunidades/${C}`)).toBe(OPEN)
+    expect(await robots(`/pt/t/${T}`)).toBe(OPEN)
+    expect(await robots(`/pt/comunidades/${C}/membros`)).toBe(CLOSED)
+    expect(await robots(`/pt/t/${T}`, 'folgali_sessao=synthetic')).toBe(CLOSED)
+  })
+  it('18+, closed communities and a relay that does not answer stay out', async () => {
+    relay({ [`/v1/comunidades/${C}`]: { ...community, adulto: true }, [`/v1/topicos/${T}`]: topic })
+    expect(await robots(`/pt/comunidades/${C}`)).toBe(CLOSED)
+    expect(await robots(`/pt/t/${T}`)).toBe(CLOSED)
+    relay({ [`/v1/comunidades/${C}`]: { id: C, nome: 'So o cartao' }, [`/v1/topicos/${T}`]: topic })
+    expect(await robots(`/pt/comunidades/${C}`)).toBe(CLOSED)
+    expect(await robots(`/pt/t/${T}`)).toBe(CLOSED)
+    relay({ [`/v1/topicos/${T}`]: topic })
+    expect(await robots(`/pt/t/${T}`)).toBe(CLOSED)
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    expect(await robots(`/pt/t/${T}`)).toBe(CLOSED)
+  })
+})
+
 describe('proxy: addresses without a language', () => {
   it('consolidates the public www alias and keeps query attribution', async () => {
     vi.stubEnv('FOLGALI_BASE_URL', 'https://folgali.com')

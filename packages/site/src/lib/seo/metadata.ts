@@ -30,6 +30,8 @@ export type MetaEntry = {
   imageId?: string
   /** Routes that only exist in one language (content without translation) do not announce hreflang for the others. */
   idiomas?: readonly Ready[]
+  /** The relay gives this conversation to a reader without an account (policy.ts, `isTalk`). */
+  readable?: boolean
   /** Address of a page RSS feed (becomes `<link rel="alternate" type="application/rss+xml">`). */
   feed?: string
 }
@@ -46,12 +48,12 @@ export function summarize(text: string, max = 155): string {
 export function pageMeta(e: MetaEntry, env: Environment = process.env): Metadata {
   const base = urlBase(env)
   const pathname = `/${e.lang}${e.caminho}`
-  const policy = routePolicy(pathname, indexable(env))
+  const policy = routePolicy(pathname, indexable(env), e.readable)
   const description = summarize(e.descricao)
   const title = e.caminho === '' ? { absolute: e.titulo } : e.titulo.replace(/\s*[|·]\s*folgali$/i, '')
   const common = { title, description, robots: metaRobots(policy) }
   // Private, social and unknown routes do not advertise themselves as canonical translations.
-  if (!routePolicy(pathname, true).index) return common
+  if (!routePolicy(pathname, true, e.readable).index) return common
   const url = absoluteUrl(base, e.lang, e.caminho)
   const languageSet = readyLanguages().filter((i) => !e.idiomas || (e.idiomas as readonly string[]).includes(i.lang))
   const languages = alternatives(base, e.caminho, languageSet, e.idiomas && !e.idiomas.includes(DEFAULT) ? e.idiomas[0] : DEFAULT)

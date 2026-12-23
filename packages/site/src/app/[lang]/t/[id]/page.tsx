@@ -31,6 +31,7 @@ import { dict, isReady, plural, relativeTime } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
 import { load, stateType } from '@/lib/social/load'
 import type { ForumReply } from '@/lib/social/types'
+import { isPublicCommunity, isPublicTopic } from '@/lib/seo/closed-404'
 import { screenMeta } from '@/lib/seo/meta-screens'
 import { EditButton, Editable, EditableText } from '@/components/edit/Editable'
 import EditedMark from '@/components/edit/EditedMark'
@@ -54,7 +55,8 @@ type P = { params: Promise<{ lang: string; id: string }>; searchParams?: Promise
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { lang, id } = await params
   const t = ID_OK.test(id) ? await load(() => getNetwork().cliente.topico(id)) : null
-  return screenMeta(lang, `/t/${id}`, t?.ok ? t.valor.titulo : 'Tópico', t?.ok ? t.valor.texto : undefined)
+  const c = t?.ok ? await readCommunity(t.valor.comunidade) : null
+  return screenMeta(lang, `/t/${id}`, t?.ok ? t.valor.titulo : 'Tópico', t?.ok ? t.valor.texto : undefined, t?.ok === true && isPublicTopic(t.valor) && c?.ok === true && isPublicCommunity(c.valor))
 }
 
 export default async function TopicPage({ params, searchParams }: P) {

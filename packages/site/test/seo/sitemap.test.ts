@@ -51,10 +51,17 @@ describe('sitemap', () => {
   })
   it('excludes login, feeds and social sections, even if publicly readable', () => {
     const list = buildSitemap(base())
-    expect(list.some((e) => /\/(?:entrar|linha|comunidades|paginas|ranking)(?:\/|$)/.test(new URL(e.url).pathname))).toBe(false)
+    expect(list.some((e) => /\/(?:entrar|linha|comunidades\/ob_|t\/ob_|paginas|ranking)(?:\/|$)?/.test(new URL(e.url).pathname))).toBe(false)
     for (const e of list.filter((entry) => !entry.url.includes('/guias/'))) {
       expect(routePolicy(new URL(e.url).pathname, true).index, e.url).toBe(true)
     }
+  })
+  it('an open conversation enters once, in the default language, without announcing translations', () => {
+    const at = `/t/ob_${'T'.repeat(43)}`
+    const found = buildSitemap(base({ conversas: [{ caminho: at, atualizadoEm: '2026-12-20T10:00:00Z' }] })).filter((e) => e.url.includes('/t/'))
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ url: `https://x.test/pt${at}`, lastModified: new Date('2026-12-20T10:00:00Z') })
+    expect(Object.keys(found[0].alternates?.languages ?? {})).toEqual(['pt-BR', 'x-default'])
   })
   it('does not repeat an address', () => {
     const urls = buildSitemap(base()).map((e) => e.url)

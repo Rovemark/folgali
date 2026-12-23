@@ -6,7 +6,7 @@ import { indexable, urlBase } from '@/lib/site'
 import { readyLanguages } from './metadata'
 import type { SitemapData } from './sitemap'
 
-/** Only reviewed first-party content is eligible. Public relay visibility is not consent for indexing. */
+/** The reviewed first-party content. The open conversations of the communities are added apart (talks.ts, decision of 2026-12-23). */
 export function sitemapData(env: Readonly<Record<string, string | undefined>> = process.env): SitemapData {
   return {
     aberto: indexable(env),

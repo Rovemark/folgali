@@ -21,6 +21,7 @@ import { dict, isReady } from '@/lib/i18n'
 import { getNetwork } from '@/lib/get-network'
 import { load, stateType } from '@/lib/social/load'
 import type { TopicCardData } from '@/lib/social/types'
+import { isPublicCommunity } from '@/lib/seo/closed-404'
 import { screenMeta } from '@/lib/seo/meta-screens'
 
 type P = { params: Promise<{ lang: string; id: string }>; searchParams: Promise<{ ordem?: string; categoria?: string; tag?: string; janela?: string; status?: string; etiqueta?: string }> }
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { lang, id } = await params
   const c = ID_OK.test(id) ? await readCommunity(id) : null
   const d = dict(isReady(lang) ? lang : 'pt')
-  return screenMeta(lang, `/comunidades/${id}`, c?.ok ? c.valor.nome : d.socComunidades.titulo, c?.ok ? c.valor.descricao : undefined)
+  return screenMeta(lang, `/comunidades/${id}`, c?.ok ? c.valor.nome : d.socComunidades.titulo, c?.ok ? c.valor.descricao : undefined, c?.ok === true && isPublicCommunity(c.valor))
 }
 
 export default async function CommunityPage({ params, searchParams }: P) {
