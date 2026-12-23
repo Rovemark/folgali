@@ -236,7 +236,7 @@ The author's page. The first object of every account. A new profile replaces the
 - Not subject to the new-account factor.
 
 ```json
-{"nome":"Pipa","descricao":"Rover de folga.","grafo":"publico","exigirAprovacao":[],"sobre":"Gosto de planilha arrumada.","interesses":["planilhas"],"retrato":{"galeria":"portrait-mint-sprout"},"capa":{"galeria":"cover-snow"}}
+{"nome":"Pipa","descricao":"Rover de folga.","grafo":"publico","exigirAprovacao":[],"sobre":"Gosto de planilha arrumada.","interesses":["planilhas"],"retrato":{"galeria":"portrait-pink-bear"},"capa":{"galeria":"cover-snow"}}
 ```
 
 #### `estado`

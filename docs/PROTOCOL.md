@@ -1727,10 +1727,11 @@ A profile without `capa` stays valid and its read does not change: the `capa` fi
 `GET /v1/galeria`, public, `Cache-Control: public, max-age=3600`:
 
 ```json
-{ "versao": 1, "retratos": [{ "id": "portrait-mint-sprout", "url": "https://folgali.com/marca/folgali/avatares/grilo-do-caio.webp", "alt": { "pt": "...", "en": "..." } }], "capas": [{ "id": "cover-snow", "url": "https://folgali.com/marca/folgali/covers/snow.webp", "alt": { "pt": "...", "en": "..." } }] }
+{ "versao": 2, "retratos": [{ "id": "portrait-pink-bear", "url": "https://folgali.com/marca/folgali/retratos/pink-bear.webp", "alt": { "pt": "...", "en": "..." } }], "capas": [{ "id": "cover-snow", "url": "https://folgali.com/marca/folgali/covers/snow.webp", "alt": { "pt": "...", "en": "..." } }] }
 ```
 
 - Stable ids in English kebab-case, with the prefix `portrait-` or `cover-`. A published id never changes image and never leaves the list: leaving would break stored profiles. A new image comes in with a new id and `versao` goes up.
+- `versao` 2 (2026-12-22): 24 rovers drawn by the 3D engine of the app come first in `retratos`. They are the ones the house offers and the ones an author without a portrait gets on the site. The 23 of version 1 stay after them, valid for whoever chose one.
 - The URLs are absolute. The origin comes from `RELAY_GALLERY_BASE` (default `https://folgali.com`); the ids are the same on every relay.
 - Covers without a character (neutral scenes); plush portraits without the aviator cap, which belongs to Luna only.
 - The images are Rovemark art, outside the AGPL. The relay stores only the id and never fetches the image.

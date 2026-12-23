@@ -7,7 +7,7 @@
 // `midia-de-perfil` (decision of 25/11/2026), she can also send her own photo as portrait or cover (PhotoUpload).
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useState } from 'react'
-import { GALLERY_COVERS, GALLERY_PORTRAITS, galleryAlt, galleryPortrait } from '@/lib/folgali/gallery'
+import { GALLERY_COVERS, galleryAlt, galleryPortrait, portraitChoices } from '@/lib/folgali/gallery'
 import { findLeaks } from '@/lib/leak-detector'
 import { LEAK_GROUP } from '@/lib/leak-messages'
 import { deviceSupported } from '@/lib/person/device'
@@ -241,9 +241,9 @@ function Form({ t, leak, lang, st, pt, uploads, rt }: { t: ProfileTexts; leak: L
               </label>
             </li>
           )}
-          {GALLERY_PORTRAITS.map((g) => (
+          {portraitChoices(portraitBody?.galeria).map((g) => (
             <li key={g.id}>
-              <label className="pe-choice" data-on={portrait === g.id}>
+              <label className="pe-choice" data-on={portrait === g.id} style={{ ['--pelucia' as string]: g.color }}>
                 <input type="radio" name={`${id}-p`} value={g.id} checked={portrait === g.id} onChange={() => setPortrait(g.id)} className="reader-only" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={g.file} alt={galleryAlt(g, lang)} width={72} height={72} loading="lazy" decoding="async" />

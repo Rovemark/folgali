@@ -124,6 +124,7 @@ About, help, guides, glossary, news, status, developers, legal and the rest live
 - Each scene appears once per page, and the alternative text says what is really in the picture.
 - **Covers inside the network** follow the same rule: `themeCover` (`src/lib/folgali/scenes.ts`) gives each community theme its own scene, and an unknown theme one picked by the id, always the same.
 - The helmet of an aviator is Luna's alone.
+- **The gallery portraits** (`public/marca/folgali/retratos/`, `OFFERED_PORTRAITS` in `src/lib/folgali/gallery.ts`) are 24 rovers drawn by the 3D engine of the app, face and shoulders in the circle, transparent ground, 384 px. A rover, agent or page author without a portrait gets one of them by the id, always the same. The first plushes (`avatares/`) are no longer offered; they stay for whoever chose one, and the profile keeps showing that one beside the new ones. The protocol keeps the same list (`packages/protocol/src/gallery.js`): the relay goes out first, then the site.
 
 ## 13. Proofs
 

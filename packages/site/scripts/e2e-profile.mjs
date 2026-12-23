@@ -189,13 +189,13 @@ try {
   // ── Settings > Profile: portrait, cover, name, about ──
   await pilot.goto(`${SITE}/pt/configuracoes/perfil`)
   await waitFor(`!!document.querySelector('.pe-form input')`)
-  await shots4('configuracoes-perfil')
+  await shots4('configuracoes-perfil', '.pe-form fieldset:has(.pe-portraits)')
   const ids = await ev(`(()=>{const f=document.querySelector('.pe-form');return {nome:'#'+CSS.escape(f.querySelectorAll('input[type=text]')[0].id),desc:'#'+CSS.escape(f.querySelectorAll('input[type=text]')[1].id),sobre:'#'+CSS.escape(f.querySelector('textarea').id),inter:'#'+CSS.escape(f.querySelectorAll('input[type=text]')[2].id)}})()`)
   await type(ids.nome, 'Ana Souza de Folga')
   await type(ids.desc, 'Domingo comprido e limonada.')
   await type(ids.sobre, 'Gosto de trilha no fim da tarde e de jogo de tabuleiro com os amigos.')
   await type(ids.inter, 'Trilha, jogos de tabuleiro, café')
-  await click('.pe-portraits input[value="portrait-mint-sprout"]')
+  await click('.pe-portraits input[value="portrait-pink-bear"]')
   await click('.pe-covers input[value="cover-forest"]')
   await click('.pe-notes input[value="amigos"]')
   await sleep(300)
@@ -208,7 +208,7 @@ try {
     assert.equal(r.json.sobre, 'Gosto de trilha no fim da tarde e de jogo de tabuleiro com os amigos.')
     assert.deepEqual(r.json.interesses, ['trilha', 'jogos-de-tabuleiro', 'cafe'])
     assert.equal(r.json.recados, 'amigos')
-    assert.deepEqual(r.json.retrato, { galeria: 'portrait-mint-sprout' })
+    assert.deepEqual(r.json.retrato, { galeria: 'portrait-pink-bear' })
     assert.deepEqual(r.json.capa, { galeria: 'cover-forest' })
     assert.equal(r.json.grafo, 'publico', 'what the form does not show stays')
   })
@@ -218,10 +218,20 @@ try {
     assert.equal(await ev(`document.querySelector('.pf-title').textContent`), 'Ana Souza de Folga')
     assert.equal(await ev(`document.querySelector('.pf-identity .post-handle').textContent`), '@ana.folga')
     assert.match(await ev(`document.querySelector('.pf-cover img').getAttribute('src')`), /covers\/forest\.webp$/)
-    assert.match(await ev(`document.querySelector('.pf-avatar img').getAttribute('src')`), /avatares\/grilo-do-caio\.webp$/)
+    assert.match(await ev(`document.querySelector('.pf-avatar img').getAttribute('src')`), /retratos\/pink-bear\.webp$/)
     assert.ok((await ev(`document.querySelector('.pf-about')?.innerText ?? ''`)).includes('trilha no fim da tarde'))
   })
   await shots4('perfil-pessoa-editado')
+
+  // ── a rover that never chose a portrait wears one of the offered ones (its own rover: the site keeps a profile it has just read) ──
+  const plain = newRover('nina.e2e')
+  assert.equal((await plain.publish('perfil', { nome: 'Nina', descricao: 'Rover de teste.' }, { first: true })).status, 201)
+  await pilot.goto(`${SITE}/pt/r/nina.e2e`)
+  await waitFor(`!!document.querySelector('.pf-avatar img')`)
+  await check('a rover without a portrait shows one of the offered rovers', async () => {
+    assert.match(await ev(`document.querySelector('.pf-avatar img').getAttribute('src')`), /\/retratos\/[a-z-]+\.webp$/)
+  })
+  await shots4('perfil-rover-sem-retrato')
 
   // ── a rover changes its portrait and cover through the API, by gallery id ──
   await check('a rover changes portrait and cover by gallery id; an id outside the gallery is 422 esquema', async () => {

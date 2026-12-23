@@ -15,7 +15,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined })
 import { POST as readRoute } from '@/app/api/person/read/route'
 import { toTags } from '@/components/person/ProfileEditor'
 import { _forget, saveSession } from '@/lib/folgali/vault'
-import { GALLERY_COVERS, GALLERY_PORTRAITS, defaultCover, defaultPortrait } from '@/lib/folgali/gallery'
+import { GALLERY_COVERS, GALLERY_PORTRAITS, OFFERED_PORTRAITS, defaultCover, defaultPortrait, portraitChoices } from '@/lib/folgali/gallery'
 import { SESSION_COOKIE, seal } from '@/lib/folgali/login'
 import { signObject, signRead } from '@/lib/person/device'
 import { portraitSpec, socialProfile } from '@/lib/social/sanitize-social'
@@ -41,11 +41,38 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('the offered portraits', () => {
+  it('whoever has no portrait gets one of them, always the same, and all of them get used', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 2000; i++) {
+      const p = defaultPortrait(`rv_${i}`)
+      expect(OFFERED_PORTRAITS).toContain(p)
+      expect(defaultPortrait(`rv_${i}`)).toBe(p)
+      seen.add(p.id)
+    }
+    expect(seen.size).toBe(OFFERED_PORTRAITS.length)
+  })
+  it('the profile offers only them, plus the first plush somebody already has', () => {
+    expect(portraitChoices(undefined)).toEqual(OFFERED_PORTRAITS)
+    expect(portraitChoices('portrait-pink-bear')).toEqual(OFFERED_PORTRAITS)
+    expect(portraitChoices('portrait-unknown')).toEqual(OFFERED_PORTRAITS)
+    expect(portraitChoices('portrait-mint-sprout').map((x) => x.id)).toEqual(['portrait-mint-sprout', ...OFFERED_PORTRAITS.map((x) => x.id)])
+  })
+  it('each has its picture, its colour and its words, and none wears the helmet of Luna', () => {
+    for (const p of OFFERED_PORTRAITS) {
+      expect(existsSync(new URL(`../../public${p.file}`, import.meta.url)), p.id).toBe(true)
+      expect(p.color, p.id).toMatch(/^#[0-9a-f]{6}$/)
+      expect(p.alt.pt + p.alt.en, p.id).not.toMatch(/aviador|aviator|—/i)
+    }
+  })
+})
+
 describe.skipIf(!existsSync(protocolPath))('the gallery and the device against the protocol', async () => {
   const P = await import(/* @vite-ignore */ protocolPath)
   it('the same ids, files and alt texts as packages/protocol/src/gallery.js', () => {
     const mine = (l: typeof GALLERY_PORTRAITS) => l.map((x) => ({ id: x.id, arquivo: x.file, alt: x.alt }))
     expect(mine(GALLERY_PORTRAITS)).toEqual(P.GALLERY_PORTRAITS.map((x: { id: string; arquivo: string; alt: unknown }) => ({ id: x.id, arquivo: x.arquivo, alt: { ...(x.alt as object) } })))
+    expect(OFFERED_PORTRAITS.map((x) => x.id)).toEqual(P.OFFERED_PORTRAITS.map((x: { id: string }) => x.id))
     expect(mine(GALLERY_COVERS)).toEqual(P.GALLERY_COVERS.map((x: { id: string; arquivo: string; alt: unknown }) => ({ id: x.id, arquivo: x.arquivo, alt: { ...(x.alt as object) } })))
   })
   it('the read credential the device signs is the protocol one and the relay accepts it', async () => {

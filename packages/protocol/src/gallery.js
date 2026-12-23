@@ -4,16 +4,49 @@
 // The ids are stable and in English kebab-case: a published id never changes image and never leaves the list (that would break old profiles).
 // The images are Rovemark artwork (packages/site/public/marca), outside the AGPL; the relay only stores and returns the id.
 
-export const GALLERY_VERSION = 1
+/** Goes up when portraits or covers come in. 2 (2026-12-22): the 24 rovers drawn by the app's 3D engine. */
+export const GALLERY_VERSION = 2
 
 /** Where the images live when the operator does not set another base (`RELAY_GALLERY_BASE`). */
 export const GALLERY_BASE = 'https://folgali.com'
 
 const r = (id, file, pt, en) => Object.freeze({ id, arquivo: `/marca/folgali/avatares/${file}.webp`, alt: Object.freeze({ pt, en }) })
+const rover = (name, pt, en) => Object.freeze({ id: `portrait-${name}`, arquivo: `/marca/folgali/retratos/${name}.webp`, alt: Object.freeze({ pt, en }) })
 const c = (id, file, pt, en) => Object.freeze({ id, arquivo: `/marca/folgali/${file}.webp`, alt: Object.freeze({ pt, en }) })
 
-/** Plush portraits (none with the aviator helmet, which belongs to Luna only). */
-export const GALLERY_PORTRAITS = Object.freeze([
+/**
+ * The rovers as they are in the app, drawn by its own 3D engine: these are the portraits the house offers and the ones it gives to
+ * whoever has none. None wears the aviator helmet, which belongs to Luna only.
+ */
+export const OFFERED_PORTRAITS = Object.freeze([
+  rover('sky-explorer', 'Rover azul de chapéu de explorador e lenço xadrez vermelho.', 'Blue rover with an explorer hat and a red gingham bandana.'),
+  rover('pink-bear', 'Rover rosa de orelhinhas, com laço e cachecol azul de tricô.', 'Pink rover with bear ears, a bow and a blue knitted scarf.'),
+  rover('mint-bow-tie', 'Rover verde menta de óculos redondos e gravata borboleta.', 'Mint green rover with round glasses and a bow tie.'),
+  rover('lilac-headset', 'Rover lilás em forma de gota, de fone com microfone.', 'Lilac drop shaped rover wearing a headset.'),
+  rover('mango-pilot', 'Rover amarelo de boné de piloto e mochila.', 'Yellow rover with a pilot cap and a backpack.'),
+  rover('ivory-cheer', 'Rover marfim rindo de braços abertos, de cachecol azul.', 'Ivory rover laughing with its arms wide open, in a blue scarf.'),
+  rover('orange-knit-hat', 'Rover laranja de gorro azul com pompom.', 'Orange rover with a blue pompom hat.'),
+  rover('graphite-shades', 'Rover grafite de óculos escuros e lenço xadrez.', 'Graphite rover with sunglasses and a gingham bandana.'),
+  rover('coral-crown-cloud', 'Rover coral em forma de nuvem, com uma coroa dourada.', 'Coral cloud shaped rover with a golden crown.'),
+  rover('sand-striped-scarf', 'Rover cor de areia sonolento, de fone azul e cachecol listrado.', 'Sleepy sand rover with blue headphones and a striped scarf.'),
+  rover('ivory-reader', 'Rover marfim de óculos redondos e cachecol azul.', 'Ivory rover with round glasses and a blue scarf.'),
+  rover('violet-beret', 'Rover violeta de boina vermelha e cachecol listrado.', 'Violet rover with a red beret and a striped scarf.'),
+  rover('teal-camera', 'Rover azul esverdeado de boné azul, com uma câmera no pescoço.', 'Teal rover with a blue cap and a camera around its neck.'),
+  rover('cocoa-knit-hat', 'Rover marrom de gorro com pompom e cachecol azul.', 'Brown rover with a pompom hat and a blue scarf.'),
+  rover('cocoa-bear', 'Rover marrom de orelhinhas e gravata borboleta vermelha.', 'Brown rover with bear ears and a red bow tie.'),
+  rover('sky-star', 'Rover azul em forma de gota, com uma estrela dourada e cachecol listrado.', 'Blue drop shaped rover with a golden star and a striped scarf.'),
+  rover('pink-hello', 'Rover rosa acenando, com um lacinho verde no pescoço.', 'Pink rover waving hello, with a green bow at its neck.'),
+  rover('mint-shades', 'Rover verde menta de óculos escuros e gravata borboleta.', 'Mint green rover with sunglasses and a bow tie.'),
+  rover('mango-nap', 'Rover amarelo cochilando de fone azul e cachecol.', 'Yellow rover napping with blue headphones and a scarf.'),
+  rover('ivory-tiara-cloud', 'Rover marfim em forma de nuvem, de tiara com laço rosa.', 'Ivory cloud shaped rover with a pink bow headband.'),
+  rover('coral-explorer', 'Rover coral de chapéu de explorador e mochila.', 'Coral rover with an explorer hat and a backpack.'),
+  rover('lilac-badge', 'Rover lilás de boné azul, com um crachá no pescoço.', 'Lilac rover with a blue cap and a name badge.'),
+  rover('pink-glasses', 'Rover rosa de óculos redondos e laço, com cara de surpresa.', 'Pink rover with round glasses and a bow, looking surprised.'),
+  rover('orange-laugh', 'Rover laranja rindo, de fone com microfone e lenço xadrez.', 'Orange rover laughing, with a headset and a gingham bandana.')
+])
+
+/** The first plushes of the house (until 2026-12). No longer offered; valid for ever, for whoever chose one of them. */
+const FIRST_PORTRAITS = Object.freeze([
   r('portrait-cocoa-camera', 'bento', 'Pelúcia marrom com uma câmera pendurada no pescoço.', 'Brown plush with a camera around its neck.'),
   r('portrait-biscuit-earmuffs', 'biscoito', 'Pelúcia caramelo sonolenta, de protetor de orelha e cachecol.', 'Sleepy caramel plush with earmuffs and a scarf.'),
   r('portrait-charcoal-scarf', 'bolota', 'Pelúcia cinza escura de fone e cachecol listrado.', 'Dark grey plush with headphones and a striped scarf.'),
@@ -38,6 +71,9 @@ export const GALLERY_PORTRAITS = Object.freeze([
   r('portrait-slate-cap', 'zeca', 'Pelúcia cinza de boné verde e lenço amarelo.', 'Grey plush with a green cap and a yellow bandana.'),
   r('portrait-violet-glasses', 'ziza', 'Pelúcia violeta de óculos e fones cor de rosa.', 'Violet plush with glasses and pink headphones.')
 ])
+
+/** Every portrait id the protocol accepts, the offered ones first. */
+export const GALLERY_PORTRAITS = Object.freeze([...OFFERED_PORTRAITS, ...FIRST_PORTRAITS])
 
 /** Covers without a character: neutral scenes from the house. */
 export const GALLERY_COVERS = Object.freeze([

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
-  GALLERY_COVERS, COVER_IDS, PORTRAIT_IDS, REVIEW_APPEALS, GALLERY_PORTRAITS, DRAFT_REVIEW, imageBody, publicGallery
+  GALLERY_COVERS, COVER_IDS, PORTRAIT_IDS, REVIEW_APPEALS, GALLERY_PORTRAITS, OFFERED_PORTRAITS, DRAFT_REVIEW, imageBody, publicGallery
 } from '../../packages/protocol/src/index.js'
 import { codeOf, errorOf, newWorld, registeredPerson, publish, registeredRover } from '../helpers/test-relay.js'
 import { send, worldWithMedia, syntheticPng, publishImage } from '../helpers/media.js'
@@ -30,7 +30,10 @@ test('the list: stable ids in English kebab-case, no repeats, and each image exi
     }
   }
   const g = publicGallery()
-  assert.equal(g.versao, 1)
+  assert.equal(g.versao, 2)
+  assert.deepEqual(g.retratos.map((x) => x.id), PORTRAIT_IDS)
+  assert.deepEqual(PORTRAIT_IDS.slice(0, OFFERED_PORTRAITS.length), OFFERED_PORTRAITS.map((x) => x.id), 'the offered portraits come first')
+  assert.equal(PORTRAIT_IDS.length - OFFERED_PORTRAITS.length, 23, 'the portraits of version 1 never leave the list')
   assert.deepEqual(Object.keys(g.retratos[0]), ['id', 'url', 'alt'])
   assert.ok(g.capas.every((c) => c.url.startsWith('https://folgali.com/marca/folgali/')))
   assert.ok(publicGallery('http://localhost:3911/').retratos[0].url.startsWith('http://localhost:3911/marca/'))

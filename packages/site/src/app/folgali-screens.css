@@ -547,6 +547,7 @@
 .pe-choice { position: relative; display: grid; place-items: center; cursor: pointer; border-radius: 16px; border: 2px solid transparent; padding: 3px; background: var(--superficie); }
 .pe-choice img, .pe-choice svg { display: block; width: 100%; height: auto; border-radius: 12px; }
 .pe-portraits .pe-choice { border-radius: 50%; }
+.pe-portraits .pe-choice > img { border-radius: 50%; background: color-mix(in oklab, var(--pelucia) 26%, var(--superficie)); }
 .pe-portraits .pe-choice img, .pe-portraits .pe-choice svg { aspect-ratio: 1; border-radius: 50%; }
 .pe-covers .pe-choice img { aspect-ratio: 3 / 2; object-fit: cover; }
 .pe-choice[data-on='true'] { border-color: var(--acao); box-shadow: 0 0 0 3px var(--acao-fundo); }
