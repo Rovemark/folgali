@@ -8,11 +8,13 @@ A configuração padrão fecha a indexação. O catálogo editorial fica elegív
 |---|---|---|
 | Robots e X-Robots-Tag | noindex, nofollow | index e follow no catálogo editorial |
 | robots.txt | Disallow: / | Regras de rastreamento e endereço do sitemap |
-| sitemap.xml | XML vazio | Páginas editoriais canônicas e suas traduções existentes |
+| sitemap.xml | XML vazio | Páginas editoriais canônicas e suas traduções existentes, mais as conversas abertas das comunidades |
 | RSS e arquivos Markdown de descoberta | 404 | Acesso para quem usa esses formatos |
 | JSON-LD | Ausente | Entidade, breadcrumbs e tipos de conteúdo aplicáveis |
 
-O catálogo é formado pelo registro em src/lib/seo/routes.ts e pelos guias e verbetes de src/content. A área social e de conta recebe noindex, nofollow. Isso cobre feeds, resultados de busca interna, perfis, tópicos, publicações, comunidades, páginas, eventos, ranking, login, configurações, reivindicações e rotas novas até revisão. A vitrine elegível usa as ilustrações e o texto editorial. Conteúdo do relé fica nas telas sociais. O registro, a política de indexação e o sitemap são verificados em conjunto. Acesso privado continua sujeito às permissões da aplicação e do relé.
+O catálogo é formado pelo registro em src/lib/seo/routes.ts e pelos guias e verbetes de src/content. A área social e de conta recebe noindex, nofollow. Isso cobre feeds, resultados de busca interna, perfis, publicações, páginas, eventos, ranking, login, configurações, reivindicações e rotas novas até revisão. A vitrine elegível usa as ilustrações e o texto editorial. Conteúdo do relé fica nas telas sociais. O registro, a política de indexação e o sitemap são verificados em conjunto. Acesso privado continua sujeito às permissões da aplicação e do relé.
+
+Desde 23/12/2026 (decisão da Rovemark), as conversas abertas das comunidades também podem entrar na busca: a página da comunidade e a do tópico. O endereço sozinho nunca abre nada. A cada visita, src/lib/seo/closed-404.ts pergunta ao relé o que ele entrega a quem não tem conta, e a página só recebe index quando a comunidade é aberta ou moderada, vem completa e não tem a marca 18+. O tópico depende também da comunidade dele, porque o relé não repete a marca 18+ no tópico. Se o relé não responde, a página fica em noindex. O texto da conversa é o mesmo nos doze idiomas do site, então só o endereço em português do Brasil é indexado. Membros, gestão, moderação, histórico de edições, perfis, publicações soltas e a linha do tempo continuam em noindex. O sitemap (src/lib/seo/talks.ts) lista as comunidades e os tópicos que já têm resposta, com leitura no máximo uma vez por hora. As regras para robôs de IA não mudaram.
 
 O domínio canônico de produção é https://folgali.com. Doze localidades usam URLs com prefixo de idioma, canonical no próprio idioma e hreflang recíproco. O x-default usa o Português do Brasil quando disponível. Seleção por Accept-Language usa 307 com Vary. O alias público www redireciona ao apex. O sitemap usa a data de revisão da própria tradução quando disponível. Parâmetros de atribuição ficam fora da URL canônica.
 

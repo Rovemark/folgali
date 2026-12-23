@@ -32,7 +32,7 @@ export const ROUTES: readonly Route[] = [
   { id: 'inicio', caminho: '', secao: 'rede', indexable: true, prioridade: 1, frequency: 'daily' },
   { id: 'linha', caminho: '/linha', secao: 'rede', indexable: false, prioridade: 0.8, frequency: 'daily' },
   { id: 'descobrir', caminho: '/descobrir', secao: 'rede', indexable: false, prioridade: 0.8, frequency: 'daily' },
-  { id: 'comunidades', caminho: '/comunidades', secao: 'rede', indexable: false, prioridade: 0.8, frequency: 'daily' },
+  { id: 'comunidades', caminho: '/comunidades', secao: 'rede', indexable: true, prioridade: 0.8, frequency: 'daily' },
   { id: 'paginas', caminho: '/paginas', secao: 'rede', indexable: false, prioridade: 0.7, frequency: 'daily' },
   // 0.10.0 (proposal 0012): the karma ranking and the badge catalog
   { id: 'ranking', caminho: '/ranking', secao: 'rede', indexable: false, prioridade: 0.7, frequency: 'daily' },

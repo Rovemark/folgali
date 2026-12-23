@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { isReady } from '@/lib/i18n'
+import { DEFAULT, isReady } from '@/lib/i18n'
 import { editorialContentExists } from './exists'
 import { pathWithoutLanguage, sitemapRoutes } from './routes'
 
@@ -46,12 +46,20 @@ const editorialPaths = new Set(sitemapRoutes().map((route) => route.caminho))
 
 export type Policy = { index: boolean; follow: boolean; arquivo: boolean }
 
+/**
+ * Communities and their topics (Rovemark's decision of 2026-12-23): search engines may keep the conversations that anybody can read without an
+ * account. The path alone never opens one: the caller has to say that the relay gave it to a reader with no credential (`readable`). The text
+ * is the same in the twelve languages of the site, so a conversation has a single address in the index, the one of the default language.
+ */
+const TALK = /^\/(?:comunidades|t)\/ob_[A-Za-z0-9_-]{43}$/
+export const isTalk = (lang: string | null, rest: string): boolean => lang === DEFAULT && TALK.test(rest)
+
 /** New paths default to noindex until reviewed and admitted to the public catalog. */
-export function routePolicy(pathname: string, open: boolean): Policy {
+export function routePolicy(pathname: string, open: boolean, readable = false): Policy {
   const clean = pathname.split(/[?#]/, 1)[0].replace(/\/$/, '')
   const { lang, resto: rest } = pathWithoutLanguage(clean)
   const index = open && lang !== null && isReady(lang) &&
-    (editorialPaths.has(rest) || editorialContentExists(clean) === true)
+    (editorialPaths.has(rest) || editorialContentExists(clean) === true || (readable && isTalk(lang, rest)))
   return { index, follow: index, arquivo: index }
 }
 

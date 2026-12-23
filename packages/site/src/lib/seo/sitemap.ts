@@ -12,6 +12,8 @@ export type SitemapData = {
   padrao: string
   guias: Record<string, readonly Pick<Guide, 'slug' | 'atualizadoEm'>[]>
   verbetes: Record<string, readonly Pick<GlossaryEntry, 'slug' | 'atualizadoEm'>[]>
+  /** communities and topics anybody can read (talks.ts): one address each, in the default language */
+  conversas?: readonly { caminho: string; atualizadoEm?: string }[]
 }
 
 type Entry = MetadataRoute.Sitemap[number]
@@ -55,5 +57,6 @@ export function buildSitemap(d: SitemapData): MetadataRoute.Sitemap {
   }
   bySlug(d.guias, '/guias')
   bySlug(d.verbetes, '/glossario')
+  for (const c of d.conversas ?? []) output.push(...entries(d, c.caminho, new Map([[d.padrao, c.atualizadoEm ?? '']])))
   return output
 }

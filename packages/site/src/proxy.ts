@@ -5,7 +5,7 @@ import { HANDLE_RE } from '@/lib/domain/handle'
 import { hasSessionCookie } from '@/lib/folgali/session'
 import { PageBudget } from '@/lib/seo/page-budget'
 import { CrawlBudget } from '@/lib/seo/crawl-budget'
-import { missingOnRelay } from '@/lib/seo/closed-404'
+import { askRelay } from '@/lib/seo/closed-404'
 import { primarySocialRead } from '@/lib/person/signable'
 import { robotsHeader, routePolicy } from '@/lib/seo/policy'
 import { DEFAULT_BASE_URL, indexable, urlBase } from '@/lib/site'
@@ -56,7 +56,7 @@ export function retiredGuide(pathname: string): string | null {
   return m && isReady(m[1]) ? `/${m[1]}/guias` : null
 }
 
-function localizedPage(req: NextRequest, pathname: string, lang: string, missing = false): NextResponse {
+function localizedPage(req: NextRequest, pathname: string, lang: string, missing = false, readable = false): NextResponse {
   const { header, csp } = forwarded(req)
   header.set('x-pathname', pathname)
   const res = missing
@@ -64,7 +64,7 @@ function localizedPage(req: NextRequest, pathname: string, lang: string, missing
     ? NextResponse.rewrite(new URL(`/${lang}/endereco-inexistente${new URL(req.url).search}`, req.url), { status: 404, request: { headers: header } })
     : NextResponse.next({ request: { headers: header } })
   res.headers.set('Content-Security-Policy', csp)
-  res.headers.set('X-Robots-Tag', missing ? 'noindex, nofollow' : robotsHeader(routePolicy(pathname, indexable() && !hasSessionCookie(req))))
+  res.headers.set('X-Robots-Tag', missing ? 'noindex, nofollow' : robotsHeader(routePolicy(pathname, indexable() && !hasSessionCookie(req), readable)))
   if (missing || hasSessionCookie(req)) res.headers.set('Cache-Control', 'private, no-store')
   return res
 }
@@ -132,7 +132,7 @@ export function proxy(req: NextRequest) {
     }
     const read = primarySocialRead(pathname)
     if (read) {
-      return missingOnRelay(req, read).then((missing) => localizedPage(req, pathname, first, missing))
+      return askRelay(req, read).then((a) => localizedPage(req, pathname, first, a.missing, a.readable))
     }
     return localizedPage(req, pathname, first)
   } else {
