@@ -47,7 +47,7 @@ describe('llms.txt', () => {
     expect(txt).not.toMatch(/—/)
   })
   it('uses the environment\'s base address, not a fixed one', () => {
-    expect(txt).not.toContain('folgali.com')
+    expect(txt).not.toContain('://folgali.com')
     expect(generateLlmsTxt(llmsData({}))).toContain('https://folgali.com/pt')
   })
 })

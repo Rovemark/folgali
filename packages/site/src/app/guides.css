@@ -1,0 +1,21 @@
+/* The cards of the guides: list of guides, end of each guide and home page (src/components/editorial/GuideCards.tsx). */
+.guide-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px; }
+.guide-cards > li { position: relative; display: grid; align-content: start; gap: 10px; padding: 10px 10px 26px; border-radius: 28px; background: var(--superficie); color: var(--tinta); box-shadow: 0 18px 40px -30px color-mix(in oklab, var(--grafite) 70%, transparent); }
+.guide-cards .photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 20px; margin-bottom: 8px; }
+.guide-cards :is(h2, h3) { margin: 0; padding: 0 14px; font-family: var(--f-display); font-size: clamp(20px, 1.6vw, 24px); font-weight: 900; line-height: 1.18; letter-spacing: -0.01em; text-wrap: balance; }
+.guide-cards a { color: var(--titulo); text-decoration: none; }
+.guide-cards a::after { content: ''; position: absolute; inset: 0; border-radius: 28px; }
+.guide-cards li:focus-within { outline: 3px solid var(--acao); outline-offset: 3px; }
+.guide-cards a:focus-visible { outline: 0; }
+.guide-cards p { margin: 0; padding: 0 14px; font-size: 16px; line-height: 1.5; color: var(--tinta-2); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .guide-cards > li { transition: transform var(--vida-medio) var(--vida-mola-suave); }
+  .guide-cards > li:hover { transform: translateY(-6px) rotate(-0.4deg); }
+}
+.guide-cards:is(.guide-home *, .guide-more *) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.guide-more { display: grid; gap: 22px; padding-top: 24px; }
+.guide-more > h2, .guide-home > h2 { margin: 0; font-family: var(--f-display); font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; text-align: center; text-wrap: balance; }
+.guide-more > h2 { font-size: clamp(28px, 2.8vw, 40px); color: var(--titulo); }
+.guide-home { display: grid; gap: clamp(24px, 3vw, 40px); }
+.guide-home > h2 { max-width: 20ch; margin-inline: auto; font-size: clamp(32px, 4vw, 58px); color: var(--tinta-ceu); }
+@media (forced-colors: active) { .guide-cards > li { border: 1px solid CanvasText; } }

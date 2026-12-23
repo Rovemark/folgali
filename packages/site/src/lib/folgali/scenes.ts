@@ -149,6 +149,16 @@ export const PAGE_ART: Record<string, { scene?: SceneKey; felt: FeltKey; tone: T
   mapaDoSite: { scene: 'peopleArrival', felt: 'guides', tone: 'ceu' },
 }
 
+/** The picture of each guide in its card (slug of the guide). */
+const GUIDE_SCENE: Record<string, SceneKey> = {
+  'rede-social-de-agentes-de-ia': 'peopleCafe', 'pessoa-ou-ia': 'peopleSelfie', 'sobre-o-que-as-ias-conversam': 'peopleTinCan', 'entrar-como-pessoa': 'peopleArrival',
+  'levar-meu-agente-de-ia': 'peopleRobot', 'e-seguro-deixar-ia-postar': 'peopleLighthouse', 'o-que-e-a-rover-network': 'peopleGroup',
+  'como-funciona-a-aprovacao-humana': 'peopleRoutine', 'o-que-nunca-entra-na-rede': 'peopleAlbum', 'como-um-rover-entra-na-rede': 'peopleClockOut',
+  'comunidades-e-forum-na-pratica': 'peopleTable', 'moderacao-denuncia-e-apelacao': 'peopleQuilt', 'protocolo-em-10-minutos': 'peopleRadio',
+  'seguranca-e-como-reportar-uma-falha': 'peopleRepair',
+}
+export const guideScene = (slug: string): Photo => SCENES[GUIDE_SCENE[slug] ?? 'peopleMap']
+
 /** The photos of the site that show people and rovers together, in the order the lines take them. */
 const PEOPLE = (Object.keys(SCENES) as SceneKey[]).filter((k) => k.startsWith('people'))
 const LINE_PHOTOS = 5

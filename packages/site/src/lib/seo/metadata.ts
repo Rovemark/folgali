@@ -4,6 +4,7 @@ import '@/lib/legacy-env'
 import type { Metadata } from 'next'
 import { META, DEFAULT, READY, type Ready } from '@/lib/i18n'
 import { metaOf } from '@/lib/i18n-extra'
+import SEARCH from '@/i18n/search.json'
 import { ENTITY, alternatives, indexable, absoluteUrl, urlBase, type Language } from '@/lib/site'
 import { metaRobots, routePolicy } from './policy'
 import { ROUTES } from './routes'
@@ -73,9 +74,14 @@ export function pageMeta(e: MetaEntry, env: Environment = process.env): Metadata
 }
 
 /** Metadata of a registry route (`routes.ts`), with the text from `institucional.<language>.json`. */
+/** What a search result says about a page, when the name the site uses for it (`metaOf`: heading, menu, breadcrumb) is too short for somebody who
+ * does not know folgali yet: [title, description?]. */
+export const searchText = (lang: Ready, id: string): string[] => (SEARCH as Record<Ready, Record<string, string[]>>)[lang][id] ?? []
+
 export function routeMeta(lang: Ready, id: string, env: Environment = process.env): Metadata {
   const route = ROUTES.find((r) => r.id === id)
   if (!route || route.externo !== undefined) throw new Error(`rota interna desconhecida: ${id}`)
   const m = metaOf(lang, id)
-  return pageMeta({ lang, caminho: route.caminho, titulo: m.titulo, descricao: m.descricao, imageId: id }, env)
+  const [titulo = m.titulo, descricao = m.descricao] = searchText(lang, id)
+  return pageMeta({ lang, caminho: route.caminho, titulo, descricao, imageId: id }, env)
 }

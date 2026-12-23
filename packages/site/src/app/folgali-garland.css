@@ -15,8 +15,6 @@
 @keyframes varal-pisca { 0%, 100% { opacity: 0.55; } 45% { opacity: 0.15; } 60% { opacity: 0.7; } }
 @keyframes varal-balanca { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes varal-desce { from { transform: translateY(-70%) rotate(-10deg); opacity: 0; } }
-@keyframes pagina-sai { to { opacity: 0; } }
-@keyframes pagina-entra { from { opacity: 0; transform: translateY(14px); } }
 @keyframes degrau-sobe { from { transform: scaleY(0); } }
 @keyframes carta-chega { from { opacity: 0; transform: translateY(18px) rotate(-1.2deg) scale(0.97); } }
 
@@ -72,9 +70,7 @@
   .garland { height: 52px; }
 }
 
-/* ---------- one screen giving way to the next ---------- */
-::view-transition-old(.page-out) { animation: pagina-sai var(--vida-rapido) ease both; }
-::view-transition-new(.page-in) { animation: pagina-entra var(--vida-lento) var(--vida-saida) both; }
+/* ---------- a cover that travels to the screen it opens ---------- */
 ::view-transition-group(.traveling) { animation-duration: 420ms; animation-timing-function: var(--vida-mola-suave); }
 ::view-transition-image-pair(.traveling) { overflow: clip; border-radius: 18px; }
 ::view-transition-old(.traveling), ::view-transition-new(.traveling) { width: 100%; height: 100%; object-fit: cover; }

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { cache } from 'react'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Sources } from './EditorialPage'
+import GuideCards, { GENERAL } from './GuideCards'
 import { FAQ_GROUPS } from '@/content/required'
 import { contentOf, type Faq } from '@/content'
 import { karmaTexts } from '@/i18n/karma'
@@ -83,14 +84,7 @@ export function ExtraGuides({ lang }: A) {
       {guides.length === 0 ? (
         <p>{e.semResultados}</p>
       ) : (
-        <ul className="editorial-list">
-          {guides.map((g) => (
-            <li key={g.slug}>
-              <Link href={`/${lang}/guias/${g.slug}`}>{g.titulo}</Link>
-              <p>{g.respostaCurta}</p>
-            </li>
-          ))}
-        </ul>
+        <GuideCards lang={lang} guides={[...guides].sort((a, b) => Number(b.slug in GENERAL) - Number(a.slug in GENERAL))} />
       )}
     </>
   )

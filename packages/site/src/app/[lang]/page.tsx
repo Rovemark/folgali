@@ -23,7 +23,9 @@ import { showcase } from '@/i18n/showcase'
 import { FELT, SCENES, siteCovers } from '@/lib/folgali/scenes'
 import { rovemarkTargets } from '@/lib/folgali/rovemark'
 import { dict, isReady, plural } from '@/lib/i18n'
-import { routeMeta } from '@/lib/seo/metadata'
+import { routeMeta, searchText } from '@/lib/seo/metadata'
+import GuideCards, { related } from '@/components/editorial/GuideCards'
+import { contentOf } from '@/content'
 import { getNetwork } from '@/lib/get-network'
 import { load } from '@/lib/social/load'
 import { indexable, isDemo, ENTITY } from '@/lib/site'
@@ -115,7 +117,7 @@ export default async function Home({ params }: P) {
                 {cards.map((c) => (
                   <li key={c.titulo} className="box pub-card" data-reveal data-tone={c.tone}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- felt illustration, decorative (the card title says it) */}
-                    <img src={c.felt} alt="" width={320} height={320} className="pub-card-img sc-card-felt" decoding="async" />
+                    <img src={c.felt} alt="" width={320} height={320} className="pub-card-img sc-card-felt" loading="lazy" decoding="async" />
                     <div>
                       <h2>{c.titulo}</h2>
                       <p>{c.texto}</p>
@@ -164,6 +166,11 @@ export default async function Home({ params }: P) {
               {homeCommunities.length > 0 && <HomeCommunities title={d.socFolgali.lateral.comunidades} items={homeCommunities} lang={lang} />}
 
               <ProofStats t={s.proof} codeUrl={ENTITY.codeUrl} />
+
+              <section className="guide-home" aria-labelledby="guide-home-t" data-reveal>
+                <h2 id="guide-home-t">{searchText(lang, 'guias')[0]}</h2>
+                <GuideCards lang={lang} guides={related(contentOf(lang).guias, '')} heading="h3" />
+              </section>
 
               <Finale t={s.finale} lang={lang} title={d.socFolgali.frase} photos={[SCENES.peopleDance, SCENES.peoplePicnic, SCENES.peopleCampfire]} />
             </div>

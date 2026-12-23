@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import EditorialPage, { Sections } from '@/components/editorial/EditorialPage'
+import GuideCards, { related } from '@/components/editorial/GuideCards'
 import { contentOf } from '@/content'
 import { META, READY, isReady, type Ready } from '@/lib/i18n'
 import { instDict, metaOf } from '@/lib/i18n-extra'
@@ -59,6 +60,10 @@ export default async function GuidePage({ params }: P) {
           ))}
         </section>
       )}
+      <section className="guide-more" aria-labelledby="mais-guias-t">
+        <h2 id="mais-guias-t">{metaOf(lang, 'guias').titulo}</h2>
+        <GuideCards lang={lang} guides={related(contentOf(lang).guias, slug)} heading="h3" />
+      </section>
     </EditorialPage>
   )
 }

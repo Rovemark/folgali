@@ -15,7 +15,7 @@ export function Clouds({ items }: { items: Cloud[] }) {
       {items.map((c, i) => (
         <span key={i} className="sky-piece" data-depth={c.depth} data-slide={c.slide} data-wide={c.wide || undefined} style={{ '--x': `${c.x}%`, '--y': `${c.y}%`, '--w': c.w, '--i': i } as CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element -- brand art, already compressed to webp */}
-          <img src={`${ART}/cloud-${c.kind}.webp`} alt="" width={CLOUDS[c.kind][0]} height={CLOUDS[c.kind][1]} decoding="async" />
+          <img src={`${ART}/cloud-${c.kind}.webp`} alt="" width={CLOUDS[c.kind][0]} height={CLOUDS[c.kind][1]} fetchPriority="low" decoding="async" />
         </span>
       ))}
     </div>
@@ -38,7 +38,7 @@ export function SkyBody({ kind }: { kind: 'sun' | 'moon' }) {
   return (
     <div className={`sky-path sky-path-${kind}`} aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element -- brand art, already compressed to webp */}
-      <img src={`${ART}/${kind}.webp`} alt="" width={480} height={480} decoding="async" />
+      <img src={`${ART}/${kind}.webp`} alt="" width={480} height={480} fetchPriority="low" decoding="async" />
     </div>
   )
 }
